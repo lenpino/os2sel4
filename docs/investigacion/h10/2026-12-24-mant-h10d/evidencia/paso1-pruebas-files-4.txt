@@ -1,0 +1,115 @@
+autonomía (files.c, ram.c, bootfs.c, fat16.c): nm -u vacío salvo lib/objref, cpio_* y files_nombres_iguales
+713 comprobaciones, 0 fallas
+871 comprobaciones, 0 fallas
+503 comprobaciones, 0 fallas
+caso1_conocidos                                  ok
+casos_2_a_6                                      ok
+nombres                                          ok
+entradas                                         ok
+montaje                                          ok
+entradas_corruptas                               ok
+cadenas                                          ok
+fallas_dispositivo                               ok
+subdirectorio                                    ok
+538 comprobaciones, 0 fallas
+  fallas: crear y escribir 10 bytes: 10 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 2 (raiz): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 3 (datos): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 4 (datos): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 5 (datos): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 6 (datos): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 7 (FAT1): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 8 (FAT2): hallazgos=2 copias=1 perdido=1; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 9 (raiz): hallazgos=1 perdido=1; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 10 (datos): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 10 bytes
+  fallas: crear con cbFile 5000: 17 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 2 (raiz): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 3 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 4 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 5 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 6 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 7 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 8 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 9 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 10 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 11 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 12 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 13 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 14 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 15 (FAT1), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 16 (FAT2), luego quitar: hallazgos=4 copias=1 perdido=3; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 17 (raiz), luego quitar: hallazgos=3 perdido=3; otro archivo: OK, NUEVO.TXT releido 0 bytes
+  fallas: reemplazar VARIOS.TXT con cbFile 3000: 14 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 22400 bytes
+    falla en la escritura 2 (FAT1): hallazgos=11 perdido=11; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 3 (FAT2): hallazgos=1 copias=1; otro archivo: CORRUPT, VARIOS.TXT releido 0 bytes
+    falla en la escritura 4 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 5 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 6 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 7 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 8 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 9 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 10 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 11 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 12 (FAT1): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 13 (FAT2): hallazgos=3 copias=1 perdido=2; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 14 (raiz): hallazgos=2 perdido=2; otro archivo: OK, VARIOS.TXT releido 0 bytes
+  fallas: reemplazar VARIOS.TXT con cbFile 0: 3 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 22400 bytes
+    falla en la escritura 2 (FAT1): hallazgos=11 perdido=11; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 3 (FAT2): hallazgos=1 copias=1; otro archivo: CORRUPT, VARIOS.TXT releido 0 bytes
+  fallas: reemplazar H9A.TXT de 12 clusteres en dos sectores de FAT con cbFile 0: 5 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, H9A.TXT releido 24576 bytes
+    falla en la escritura 2 (FAT1): hallazgos=12 perdido=12; otro archivo: OK, H9A.TXT releido 0 bytes
+    falla en la escritura 3 (FAT1): hallazgos=6 copias=1 perdido=5; otro archivo: CORRUPT, H9A.TXT releido 0 bytes
+    falla en la escritura 4 (FAT2): hallazgos=1 copias=1; otro archivo: CORRUPT, H9A.TXT releido 0 bytes
+    falla en la escritura 5 (FAT2): hallazgos=1 copias=1; otro archivo: OK, H9A.TXT releido 0 bytes
+  fallas: quitar VARIOS.TXT: 3 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 22400 bytes
+    falla en la escritura 2 (FAT1): hallazgos=11 perdido=11; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 3 (FAT2): hallazgos=1 copias=1; otro archivo: CORRUPT, VARIOS.TXT releido 0 bytes
+  fallas: quitar H9A.TXT de 12 clusteres en dos sectores de FAT: 5 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, H9A.TXT releido 24576 bytes
+    falla en la escritura 2 (FAT1): hallazgos=12 perdido=12; otro archivo: OK, H9A.TXT releido 0 bytes
+    falla en la escritura 3 (FAT1): hallazgos=6 copias=1 perdido=5; otro archivo: CORRUPT, H9A.TXT releido 0 bytes
+    falla en la escritura 4 (FAT2): hallazgos=1 copias=1; otro archivo: CORRUPT, H9A.TXT releido 0 bytes
+    falla en la escritura 5 (FAT2): hallazgos=1 copias=1; otro archivo: OK, H9A.TXT releido 0 bytes
+  fallas: crecer H9A.TXT de 40 a 4040 bytes: 19 escrituras
+    falla en la escritura 1 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 2 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 3 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 4 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 5 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 6 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 7 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 8 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 9 (FAT1): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 10 (FAT2): hallazgos=2 copias=1 tamano=1; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 11 (raiz): hallazgos=1 tamano=1; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 12 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 13 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 14 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 15 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 16 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 17 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 18 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 19 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+  fallas: el otro archivo crecio en 69 casos y dio CORRUPT en 7
+  corrupto (cadena corta): hallazgos del comprobador=2
+  corrupto (cadena larga, como la copia X): hallazgos del comprobador=1
+  corrupto (bucle): hallazgos del comprobador=1
+  corrupto (cluster libre dentro): hallazgos del comprobador=6
+  corrupto (cluster fuera del volumen): hallazgos del comprobador=7
+  corrupto (FAT2 distinta en la cadena): hallazgos del comprobador=1
+  espacio b: B se rechaza entero y A escribe sus 3 bytes; reservado del volumen=0
+  espacio c: sin clusteres libres, 1 byte dentro del ultimo cluster de H9A.TXT se escribe; un cluster nuevo da 0 bytes (D-255, 1)
+test_fat16_escritura.c:2073: free_bytes(vol) = 0 (0x0), se esperaba 2048 (0x800)
+test_fat16_escritura.c:2076: e = 0 (0x0), se esperaba 2048 (0x800)
+test_fat16_escritura.c:2195: crecer_calls = 1 (0x1), se esperaba 0 (0x0)
+test_fat16_escritura.c:2202: crecer_calls = 1 (0x1), se esperaba 0 (0x0)
+test_fat16_escritura.c:2208: crecer_calls = 1 (0x1), se esperaba 0 (0x0)
+test_fat16_escritura.c:2216: crecer_calls = 1 (0x1), se esperaba 0 (0x0)
+fat16 escritura: 157497 comprobaciones, 6 fallas
+make: *** [Makefile:107: run] Error 1

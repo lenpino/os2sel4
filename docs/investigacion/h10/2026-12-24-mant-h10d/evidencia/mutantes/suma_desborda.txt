@@ -1,0 +1,2 @@
+salida=124
+ultima linea:   fallas: el otro archivo c

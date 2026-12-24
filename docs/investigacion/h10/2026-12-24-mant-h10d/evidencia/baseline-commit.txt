@@ -1,0 +1,15 @@
+Baseline of the maintenance before H10e (Spec H10, «Maintenance before H10e»).
+
+This is a copy of the green run of the closing of H10d d3: scripts/ci.sh --run,
+attempt 1, on code 3c560f8 (out/ci-d3-intento1; output in ci-salida.txt).
+
+It is not repeated, because 3c560f8..2bbc283 change only documentation and
+comments:
+- eebfb7b: the report of d3 and its evidence (docs/investigacion/).
+- 37cadaf: documentation and comments for the end of D-310. In the .c, .h,
+  .toml and .py files only comment lines change (git diff 3c560f8 2bbc283,
+  without comment lines, is empty). out/gen was identical after regenerating
+  it, and scripts/ci.sh (without --run) passed. No __LINE__ nor assert is
+  used in lib/consola nor servers/console, so the line shifts do not reach
+  any output.
+- 45cbb08 and 2bbc283: docs/specs/H10.md and docs/decisiones.md.

@@ -1,0 +1,13 @@
+salida=1
+test_fat16_escritura.c:2211: e = 10 (0xa), se esperaba 0 (0x0)
+test_fat16_escritura.c:2212: crecer_calls = 1 (0x1), se esperaba 0 (0x0)
+test_fat16_escritura.c:2219: crecer_calls = 1 (0x1), se esperaba 0 (0x0)
+test_fat16_escritura.c:2225: crecer_calls = 1 (0x1), se esperaba 0 (0x0)
+test_fat16_escritura.c:2226: libre_calls = 1 (0x1), se esperaba 0 (0x0)
+test_fat16_escritura.c:2233: crecer_calls = 1 (0x1), se esperaba 0 (0x0)
+test_fat16_escritura.c:2234: size_of("O       TXT") = 10 (0xa), se esperaba 0 (0x0)
+test_fat16_escritura.c:2076: free_bytes(vol) = 2048 (0x800), se esperaba 4096 (0x1000)
+test_fat16_escritura.c:2079: e = 0 (0x0), se esperaba 4096 (0x1000)
+test_fat16_escritura.c:2237: others_can_use failed for this caller
+fat16 escritura: 157505 comprobaciones, 9 fallas
+ultima linea: fat16 escritura: 157505 comprobaciones, 9 fallas

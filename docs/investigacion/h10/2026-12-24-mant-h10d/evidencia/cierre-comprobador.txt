@@ -1,0 +1,32 @@
+rc=0 out/discos-h10a/h10a-B.img inicio=63 hallazgos=0 archivos=13 directorios=0 usados=50 libres=64060 | otras=0
+rc=0 out/discos-h10b/h10b-B.img inicio=63 hallazgos=0 archivos=22 directorios=9 usados=59 libres=64051 | otras=0
+rc=0 out/discos-h10bn/h10bn-A-antes.img inicio=63 hallazgos=0 archivos=8 directorios=9 usados=40 libres=64070 | otras=0
+rc=0 out/discos-h10bn/h10bn-A.img inicio=63 hallazgos=0 archivos=10 directorios=9 usados=43 libres=64067 | otras=0
+rc=0 out/discos-h10bn/h10bn-B-antes.img inicio=63 hallazgos=0 archivos=8 directorios=9 usados=40 libres=64070 | otras=0
+rc=0 out/discos-h10bn/h10bn-B.img inicio=63 hallazgos=0 archivos=10 directorios=9 usados=43 libres=64067 | otras=0
+rc=0 out/discos-h9a/A-tras1.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9a/A.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9a/B-tras1.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9a/B.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9a/plantilla.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9b/h9b-B.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9b/h9bn-A.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9b/h9bn-B.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9c-B-plantilla-antes.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9c-B-plantilla-tras1.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9c-B-plantilla-tras2.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9c-B-plantilla.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9c-B-w-antes.img inicio=63 hallazgos=0 archivos=5 directorios=0 usados=64050 libres=60 | otras=0
+rc=0 out/discos-h9c/h9c-B-w-tras1.img inicio=63 hallazgos=0 archivos=13 directorios=0 usados=64110 libres=0 | otras=0
+rc=0 out/discos-h9c/h9c-B-w.img inicio=63 hallazgos=0 archivos=13 directorios=0 usados=64110 libres=0 | otras=0
+rc=1 out/discos-h9c/h9c-B-x-antes.img inicio=63 hallazgos=1 archivos=5 directorios=0 usados=18 libres=64092 tamano=1 | otras=1
+rc=1 out/discos-h9c/h9c-B-x-tras1.img inicio=63 hallazgos=1 archivos=5 directorios=0 usados=18 libres=64092 tamano=1 | otras=1
+rc=1 out/discos-h9c/h9c-B-x.img inicio=63 hallazgos=1 archivos=5 directorios=0 usados=18 libres=64092 tamano=1 | otras=1
+rc=0 out/discos-h9c/h9cn-A-plantilla-antes.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9cn-A-plantilla-tras1.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9cn-A-plantilla-tras2.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9cn-A-plantilla.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9cn-B-plantilla-antes.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9cn-B-plantilla-tras1.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9cn-B-plantilla-tras2.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095 | otras=0
+rc=0 out/discos-h9c/h9cn-B-plantilla.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095 | otras=0

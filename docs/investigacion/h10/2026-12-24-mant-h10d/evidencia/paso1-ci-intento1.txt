@@ -1,0 +1,18 @@
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+== ci: analisis (salida en out/ci/analisis.log)
+--- últimas líneas de out/ci/analisis.log
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: nuevo test/files/test_fat16_escritura.c:2213: [arrayIndexOutOfBounds] Array 'fs.ab[256]' accessed at index 256, which is out of bounds.
+cppcheck: nuevo test/files/test_fat16_escritura.c:2218: [arrayIndexOutOfBounds] Array 'fs.ab[256]' accessed at index 256, which is out of bounds.
+cppcheck: FALLA, 2 nuevos, 0 excepciones obsoletas, 0 sin compilar, 3 excepciones (detalle en /os2sel4/out/calidad/cppcheck.txt)
+ci: test-host ok 830
+sanitizadores: ok, 33 de 33 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 123
+ci: build-B ok 328
+ci: analisis falla 770
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: FALLA, 2 nuevos, 0 excepciones obsoletas, 0 sin compilar, 3 excepciones (detalle en /os2sel4/out/calidad/cppcheck.txt)
+ci: arquitectura omitido 0
+ci: FALLA

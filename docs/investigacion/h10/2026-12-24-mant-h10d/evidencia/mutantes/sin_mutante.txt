@@ -1,0 +1,3 @@
+salida=0
+fat16 escritura: 157505 comprobaciones, 0 fallas
+ultima linea: fat16 escritura: 157505 comprobaciones, 0 fallas

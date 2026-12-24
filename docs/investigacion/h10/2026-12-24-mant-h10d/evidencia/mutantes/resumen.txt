@@ -1,0 +1,28 @@
+  Traceback (most recent call last):
+    File "/Users/lenpino/os2sel4/docs/investigacion/h10/2026-12-24-mant-h10d/evidencia/mutantes/mapa.py", line 2, in <module>
+      src=open('test/files/test_fat16_escritura.c').read().split('\n')
+          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  FileNotFoundError: [Errno 2] No such file or directory: 'test/files/test_fat16_escritura.c'
+bytes: salida=1 callers:  last: ultima linea: fat16 escritura: 157505 comprobaciones, 45 fallas
+sin_redondeo_antes: salida=1 callers:  last: ultima linea: fat16 escritura: 157505 comprobaciones, 56 fallas
+sin_redondeo_despues: salida=1 callers:  last: ultima linea: fat16 escritura: 157505 comprobaciones, 62 fallas
+suma_desborda: salida=124 callers:  last: ultima linea:   fallas: el otro archivo c
+producto_desborda: salida=1 callers: 2237  last: ultima linea: fat16 escritura: 157505 comprobaciones, 9 fallas
+libera_libre: salida=1 callers: 2136  last: ultima linea: fat16 escritura: 157505 comprobaciones, 3 fallas
+libera_sin_memoria: salida=1 callers: 2178  last: ultima linea: fat16 escritura: 157505 comprobaciones, 4 fallas
+libera_falla_pfs: salida=1 callers: 2166  last: ultima linea: fat16 escritura: 157505 comprobaciones, 9 fallas
+libera_ultimo: salida=1 callers:  last: ultima linea: fat16 escritura: 157505 comprobaciones, 2 fallas
+libera_abandonada: salida=1 callers: 2115  last: ultima linea: fat16 escritura: 157505 comprobaciones, 3 fallas
+libera_drenar: salida=1 callers: 2121  last: ultima linea: fat16 escritura: 157505 comprobaciones, 3 fallas
+libera_proceso: salida=1 callers: 2127  last: ultima linea: fat16 escritura: 157505 comprobaciones, 3 fallas
+bytes 45 fallas {'bordes': 2, 'espacio': 14, 'free_space_read_failure_later': 1, 'unit_arcaos': 6, 'unit_limits': 9, 'unit_same_file': 6, 'unit_two_writers': 7}
+sin_redondeo_antes 56 fallas {'bordes': 2, 'espacio': 16, 'unit_arcaos': 6, 'unit_limits': 12, 'unit_same_file': 12, 'unit_two_writers': 8}
+sin_redondeo_despues 62 fallas {'bordes': 4, 'caso_a': 5, 'caso_e': 1, 'corrupto_sin_escribir': 6, 'espacio': 17, 'free_space_read_failure': 2, 'free_space_read_failure_later': 2, 'hueco': 1, 'primer_trozo_sin_clusteres': 3, 'unit_arcaos': 6, 'unit_limits': 6, 'unit_overflow': 1, 'unit_same_file': 2, 'unit_two_writers': 6}
+producto_desborda 9 fallas {'others_can_use_at': 2, 'unit_overflow': 8}
+libera_libre 3 fallas {'others_can_use_at': 3, 'unit_release': 1}
+libera_sin_memoria 4 fallas {'others_can_use_at': 3, 'primer_trozo_sin_clusteres': 1, 'unit_release': 1}
+libera_falla_pfs 9 fallas {'espacio': 1, 'others_can_use_at': 6, 'unit_release': 4}
+libera_ultimo 2 fallas {'unit_same_file': 2}
+libera_abandonada 3 fallas {'others_can_use_at': 3, 'unit_release': 1}
+libera_drenar 3 fallas {'others_can_use_at': 3, 'unit_release': 1}
+libera_proceso 3 fallas {'others_can_use_at': 3, 'unit_release': 1}

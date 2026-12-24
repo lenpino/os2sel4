@@ -1,0 +1,49 @@
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+== ci: analisis (salida en out/ci/analisis.log)
+== ci: arquitectura (salida en out/ci/arquitectura.log)
+== ci: run-A (salida en out/ci/run-A.log)
+--- últimas líneas de out/ci/run-A.log
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_12.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_16.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_16.crear
+nota   nativo arranque 1 tras el mapa = oráculo: f.subdir.abrir no contrastado (caso f): open 5 / 110
+nota   nativo arranque 1 tras el mapa = oráculo: f.subdir.crear no contrastado (caso f): open 5 / 0, close - / 0
+ok     nativo arranque 2 tras el mapa = oráculo: v.base_vacia
+ok     nativo arranque 2 tras el mapa = oráculo: v.dos_puntos
+ok     nativo arranque 2 tras el mapa = oráculo: v.ext_vacia
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9a
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9ca
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cb_mayusculas
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cb_minusculas
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cd
+ok     nativo arranque 2 tras el mapa = oráculo: v.ilegal_12
+ok     nativo arranque 2 tras el mapa = oráculo: v.ilegal_16
+nota   nativo arranque 2 tras el mapa = oráculo: v.nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     nativo arranque 2 tras el mapa = oráculo: v.nombre_largo
+ok     nativo arranque 2 tras el mapa = oráculo: v.sin_punto
+nota   nativo arranque 2 tras el mapa = oráculo: v.subdir no contrastado (caso f): open 5 / 0, read - / 0, reads 0 / 1, close - / 0
+ok     nativo arranque 2 tras el mapa = oráculo: v.varios
+ok     nativo: e.reemplazo_nombre_l rechazado con ACCESS_DENIED (D-334, 6)
+ok     nativo: e.lectura_nombre_l lee los 42 bytes de la plantilla
+ok     nativo: v.nombre_l lee los 42 bytes de la plantilla
+ok     nativo: v.h9ca tras el reinicio = a.escritura (size 11265)
+ok     nativo: v.h9cb_minusculas tras el reinicio = b.minusculas (size 10)
+ok     nativo: v.h9cb_mayusculas tras el reinicio = b.minusculas (size 10)
+ok     nativo: v.h9cd tras el reinicio = d.cbfile (size 5000)
+FALLA  nativo: falta e.reemplazo_varios o v.varios
+rc=1
+h9cn A plantilla: corrida guardada en out/corridas/h9cn/2026-12-24T185312-A-plantilla (rc=1)
+ci: test-host ok 848
+sanitizadores: ok, 33 de 33 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 158
+ci: build-B ok 389
+ci: analisis ok 780
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 4
+arquitectura: ok, 0 nuevos, 23 excepciones
+ci: run-A falla 143
+ci: run-B omitido 0
+ci: FALLA

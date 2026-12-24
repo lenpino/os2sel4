@@ -1,0 +1,5 @@
+salida=1
+test_fat16_escritura.c:2030: fs.vol[vol].reservado = 2048 (0x800), se esperaba 0 (0x0)
+test_fat16_escritura.c:2031: free_bytes(vol) = 0 (0x0), se esperaba 2048 (0x800)
+fat16 escritura: 157505 comprobaciones, 2 fallas
+ultima linea: fat16 escritura: 157505 comprobaciones, 2 fallas

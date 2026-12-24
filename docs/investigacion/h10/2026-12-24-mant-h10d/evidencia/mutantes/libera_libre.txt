@@ -1,0 +1,7 @@
+salida=1
+test_fat16_escritura.c:2075: fs.vol[vol].reservado = 2048 (0x800), se esperaba 0 (0x0)
+test_fat16_escritura.c:2076: free_bytes(vol) = 0 (0x0), se esperaba 2048 (0x800)
+test_fat16_escritura.c:2079: e = 0 (0x0), se esperaba 2048 (0x800)
+test_fat16_escritura.c:2136: others_can_use failed for this caller
+fat16 escritura: 157505 comprobaciones, 3 fallas
+ultima linea: fat16 escritura: 157505 comprobaciones, 3 fallas
