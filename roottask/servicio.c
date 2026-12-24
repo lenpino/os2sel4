@@ -149,6 +149,17 @@ enum os_status kal42_ipc_task_stop_thread(const struct gen_caller *caller, os_pr
     return hilo_detener(t, tid);
 }
 
+/* Spec H10, H10d (D-348, 4): task.notify, the notification of a thread of one of its processes. */
+enum os_status kal42_ipc_task_notify(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+{
+    struct tarea *t;
+    enum os_status st = proceso(caller, proc, &t);
+
+    if (st != OS_OK)
+        return st;
+    return hilo_avisar(t, tid);
+}
+
 enum os_status kal42_ipc_task_quiesce(const struct gen_caller *caller, os_procid_t proc)
 {
     struct tarea *t;

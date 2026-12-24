@@ -1367,6 +1367,15 @@ void gen_monitor_ldt_exit(uint32_t action);
 uint32_t gen_monitor_context(uint32_t pctx);
 
 /*
+ * Monitor action monitor.signal_return (Spec H10, H10d, rule 5): loads the
+ * CONTEXTRECORD in pctx as monitor.context and only then sends
+ * os2proc.signal_return with signal. If it loads it, it does not return to
+ * the stub. If it rejects it, the vCPU does not change, os2 is not told, and
+ * it returns the APIRET of the rejection.
+ */
+uint32_t gen_monitor_signal_return(uint32_t pctx, uint32_t signal);
+
+/*
  * on_bad_pointer = "exception"; su valor se devuelve como APIRET. Spec H7b,
  * R2: escribe es 1 si el despacho escribía en la memoria del invitado y
  * selofs, el valor 16:16 del marco de un ptr16 (0 en un puntero plano), para

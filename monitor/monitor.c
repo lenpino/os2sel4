@@ -77,8 +77,18 @@ struct hilo {
     struct vmcs_campo vmcs[VMCS_NCAMPOS];
     unsigned n_vmcs;
     int contexto;                  /* monitor.context loaded a new state (Spec H7b, R1) */
+#ifdef OS2_PRUEBA_SENAL
+    uint32_t punto;                /* the stop point armed by the guest: 1, 3 or 5 (test image h10de) */
+#endif
     uint32_t tib;                  /* the tib of gdt_llenar, set only in preparar (Spec H7b, R1) */
 };
+
+/* Spec H10, H10d, section 4 (the gate, test/h10dc): interrupt-window exiting
+ * is bit 2 of the primary controls, and its exit has reason 7. */
+#define PPC_VENTANA 0x4u
+#define RAZON_VENTANA 7u
+/* fuentes.md, «H10 R1: Ctrl+C, signal focus…»: XCPT_SIGNAL, with one parameter. */
+#define XCPT_SIGNAL 0xC0010003u
 
 static void hex(const char *antes, uint64_t v)
 {
@@ -105,6 +115,11 @@ static void informar_en(struct hilo *h, uint32_t eip, uint32_t kind, uint32_t ve
                           &action, &number, &nparam, &info0, &info1, &entry);
     esperar_siempre();
 }
+
+/* Spec H10, H10d: the exit with reason 7 after a notification (defined below). */
+#ifndef OS2_PRUEBA_COMPUERTA
+static void senal(struct hilo *h);
+#endif
 
 /* Spec H7b, R2: reports a fault of the guest and delivers it if os2 says so (defined below). */
 static void entregar(struct hilo *h, uint32_t eip_lineal, uint32_t kind, uint32_t vector, uint32_t error,
@@ -459,6 +474,50 @@ static void medida_registrar(const struct hilo *h, uint32_t eax, uint64_t envio_
 /* DOS_XCPT_END (Spec H7b, R1): os2proc.xcpt_end, without reply, as DosExit. */
 #define EAX_DOS_XCPT_END ((1u << 16) | 0xFFF7u)
 
+#ifdef OS2_PRUEBA_SENAL
+/*
+ * Stop points of the test image h10de (Spec H10, H10d, section 5, level 2;
+ * test/h10de/README.md), only in its build: the guest arms P1, P3 or P5 for
+ * its thread with DosAcknowledgeSignalException(PRUEBA_MAGIA | point), which
+ * the monitor takes without sending it. At the point, the monitor asks os2
+ * for one key with the same call (PRUEBA_TECLA) and goes on only when os2 has
+ * processed it. P1: after the exit of the next VMCALL, before its request is
+ * sent. P3: after its reply, before the VM entry. P5: at the next exit with
+ * reason 7, before os2proc.signal_take. Any other value goes to os2.
+ */
+#define EAX_DOS_ACK ((1u << 16) | 418u)   /* DOSCALLS.418, DosAcknowledgeSignalException (fuentes.md, H7b R0) */
+#define PRUEBA_MAGIA 0x5E5E0000u
+#define PRUEBA_MASCARA 0xFFFF0000u
+#define PRUEBA_TECLA 0x10u
+
+static void prueba_tecla(struct hilo *h, const char *punto)
+{
+    kal42_puts("monitor: prueba punto=");
+    kal42_puts(punto);
+    kal42_puts(" tid=");
+    kal42_put_dec(h->tid);
+    kal42_puts("\n");
+    (void)gen_os2proc_ack_signal(PRUEBA_MAGIA | PRUEBA_TECLA);
+}
+
+/* 1 if the VMCALL armed a point of the monitor: it is then answered 0 here. */
+static int prueba_armar(struct hilo *h, uint32_t eax, uint32_t args)
+{
+    uint32_t v = 0;
+
+    if (eax != EAX_DOS_ACK || gen_guest_read(args, &v, sizeof v) != 0 || (v & PRUEBA_MASCARA) != PRUEBA_MAGIA)
+        return 0;
+    v &= 0xFFu;
+    if (v != 1u && v != 3u && v != 5u)
+        return 0;
+    h->punto = v;
+    h->regs.eax = 0;
+    escribir_registros(h);
+    h->eip += LARGO_VMCALL;
+    return 1;
+}
+#endif
+
 /*
  * After DosExit (Spec S10, R9; D-208 and D-210): os2proc.exit has no reply,
  * and the thread never returns to the guest; it waits on its notification
@@ -541,6 +600,14 @@ static void vmcall(struct hilo *h)
     if (eax == EAX_DOS_EXIT)
         medidas_escribir(h);
 #endif
+#ifdef OS2_PRUEBA_SENAL
+    if (prueba_armar(h, eax, args))
+        return;
+    if (h->punto == 1u) {
+        h->punto = 0;
+        prueba_tecla(h, "P1");
+    }
+#endif
     r = gen_dispatch(&h->yo, eax, args);
     if (h->contexto) {
         /* monitor.context (Spec H7b, R1): the vCPU already has the state of the
@@ -558,6 +625,12 @@ static void vmcall(struct hilo *h)
         tras_exit(h);
     escribir_registros(h);
     h->eip += LARGO_VMCALL;
+#ifdef OS2_PRUEBA_SENAL
+    if (h->punto == 3u) {
+        h->punto = 0;
+        prueba_tecla(h, "P3");
+    }
+#endif
 }
 
 static void cpuid(struct hilo *h, uint32_t largo)
@@ -611,6 +684,13 @@ static void bucle(struct hilo *h)
         if (res != SEL4_VMENTER_RESULT_FAULT) {
 #ifdef OS2_PRUEBA_COMPUERTA
             compuerta_notificacion(&g);
+#else
+            /*
+             * Spec H10, H10d, section 4: the notification of the thread (task.notify
+             * of os2) asks for the interrupt window, as the gate does. The guest
+             * leaves before its next instruction with reason 7 and every register.
+             */
+            h->ppc |= PPC_VENTANA;
 #endif
             continue;   /* notification: re-entered unchanged */
         }
@@ -638,6 +718,12 @@ static void bucle(struct hilo *h)
 #ifdef OS2_PRUEBA_COMPUERTA
         if (compuerta_salida(&g, s.razon, s.largo, rflags, interrumpibilidad, s.info_int))
             continue;
+#endif
+#ifndef OS2_PRUEBA_COMPUERTA
+        if (s.razon == RAZON_VENTANA) {
+            senal(h);
+            continue;
+        }
 #endif
         salida_clasificar(&s, &r);
         switch (r.accion) {
@@ -1045,7 +1131,7 @@ static void aplicar_estado(struct hilo *h, const struct ctx_estado *a, const str
  * higher privilege (decision 2, point 8). Called from gen_dispatch, that is,
  * from vmcall() of the current thread.
  */
-uint32_t gen_monitor_context(uint32_t pctx)
+static uint32_t cargar_contexto(uint32_t pctx)
 {
     struct hilo *h = &hilos[kal42_tid()];
     uint8_t r[CTX_TAM];
@@ -1067,6 +1153,31 @@ uint32_t gen_monitor_context(uint32_t pctx)
     }
     aplicar_estado(h, &actual, &nuevo);
     h->contexto = 1;
+    return 0;
+}
+
+uint32_t gen_monitor_context(uint32_t pctx)
+{
+    return cargar_contexto(pctx);
+}
+
+/*
+ * monitor.signal_return (Spec H10, H10d, rule 5): the return of a handler of
+ * signal. The context is loaded first, as monitor.context; only then os2 is
+ * told, so a signal that becomes eligible at the return finds the program
+ * state already in the vCPU, and its notification is attended at the next
+ * VM entry, at depth 1. A rejected context does not tell os2: DOSCALLS ends
+ * the process (D-299).
+ */
+uint32_t gen_monitor_signal_return(uint32_t pctx, uint32_t signal)
+{
+    uint32_t r = cargar_contexto(pctx), st;
+
+    if (r != 0)
+        return r;
+    st = gen_os2proc_signal_return(signal);
+    if (st != 0)
+        interno(&hilos[kal42_tid()], "os2proc.signal_return", (int)st, signal);
     return 0;
 }
 
@@ -1114,13 +1225,14 @@ static const char *motivo_marco(int m)
  *     TIB of the thread; a flat fault keeps its segments [OBS PILA].
  * At most two IPC per fault (D-297, 3). Returns only after a delivery.
  */
+static void entrar_marco(struct hilo *h, uint32_t eip_lineal, uint32_t number, uint32_t nparam, uint32_t info0,
+                         uint32_t info1, uint32_t entry, uint32_t addr);
+
 static void entregar(struct hilo *h, uint32_t eip_lineal, uint32_t kind, uint32_t vector, uint32_t error,
                      uint32_t addr, uint32_t acceso)
 {
-    uint32_t insn = 0, pexchain = 0, action = 0, number = 0, nparam = 0, info0 = 0, info1 = 0, entry = 0, st, f = 0;
-    struct ctx_estado act, nuevo;
-    uint8_t buf[MARCO_TAM], datos[GEN_OS2PROC_DATOS_LEN];
-    int m;
+    uint32_t insn = 0, pexchain = 0, action = 0, number = 0, nparam = 0, info0 = 0, info1 = 0, entry = 0, st;
+    uint8_t datos[GEN_OS2PROC_DATOS_LEN];
 
     if (gen_guest_read(eip_lineal, &insn, sizeof insn) != 0)
         insn = 0;
@@ -1148,6 +1260,28 @@ static void entregar(struct hilo *h, uint32_t eip_lineal, uint32_t kind, uint32_
     }
     if (action == GEN_OS2PROC_ACTION_TERMINATE)
         esperar_siempre();
+    entrar_marco(h, eip_lineal, number, nparam, info0, info1, entry, addr);
+}
+
+/*
+ * The frame (marco.h) below SS:SP of the program, checked with marco_ubicar
+ * and written whole with gen_guest_write (D-86, D-94); if it cannot be
+ * written, one report of kind 7 with the number [PROV, D-299] and the thread
+ * does not return, with the vCPU unchanged. Else the vCPU enters entry with
+ * ESP = the frame, DF unchanged [OBS PILA], TF clear [PROPIA] and RF as it is
+ * (D-349, 3); code that is not the flat one (16-bit) runs the handler with the
+ * flat CS, SS, DS and ES of the GDT and FS = the TIB of the thread; flat code
+ * keeps its segments [OBS PILA]. For an exception and, since Spec H10
+ * (H10d), for a signal.
+ */
+static void entrar_marco(struct hilo *h, uint32_t eip_lineal, uint32_t number, uint32_t nparam, uint32_t info0,
+                         uint32_t info1, uint32_t entry, uint32_t addr)
+{
+    struct ctx_estado act, nuevo;
+    uint8_t buf[MARCO_TAM];
+    uint32_t f = 0;
+    int m;
+
     leer_estado(h, &act);
     m = marco_ubicar(&act.seg[CTX_SS], act.esp, MARCO_TAM, &f);
     if (m == MARCO_OK) {
@@ -1176,6 +1310,45 @@ static void entregar(struct hilo *h, uint32_t eip_lineal, uint32_t kind, uint32_
         nuevo.seg[CTX_SS] = contexto_segmento(SEL_DATOS, gdt_entrada(SEL_DATOS >> 3, h->tib));
     aplicar_estado(h, &act, &nuevo);
 }
+
+#ifndef OS2_PRUEBA_COMPUERTA   /* the gate image keeps its own NOTIF (Spec H10, H10d, d1) */
+/*
+ * The exit with reason 7 that a notification asked for (Spec H10, H10d,
+ * sections 1 and 4): the window is closed, and os2proc.signal_take says
+ * whether there is a signal. Nothing: the guest goes on at the same
+ * instruction, with its registers. A signal: the frame of XCPT_SIGNAL with
+ * one parameter, the type, and ExceptionAddress = the linear EIP where the
+ * program was, then DOS_SIGNAL_ENTRY. The monitor decides nothing: it only
+ * delivers what os2 orders. A second signal that os2 made eligible inside
+ * signal_take is attended at the next VM entry, after this frame (rule 4).
+ */
+static void senal(struct hilo *h)
+{
+    uint32_t deliver = 0, sig = 0, entry = 0, st;
+    struct cs16_cs c;
+
+    h->ppc &= ~(seL4_Word)PPC_VENTANA;
+#ifdef OS2_PRUEBA_SENAL
+    if (h->punto == 5u) {
+        h->punto = 0;
+        prueba_tecla(h, "P5");
+    }
+#endif
+    st = gen_os2proc_signal_take(&deliver, &sig, &entry);
+    if (st != 0)
+        interno(h, "os2proc.signal_take", (int)st, 0);
+    if (deliver == 0)
+        return;
+    if (deliver != 1 || !marco_respuesta_valida(MARCO_ENTREGAR, XCPT_SIGNAL, 1, entry, LIMITE_ENTRADA)) {
+        hex("monitor: respuesta de senal mal formada deliver=", deliver);
+        hex(" entrada=", entry);
+        kal42_puts("\n");
+        informar_en(h, h->eip, KIND_INTERNO, deliver, sig, entry, 0);
+    }
+    c = leer_cs(h);
+    entrar_marco(h, cs16_lineal(&c), XCPT_SIGNAL, 1, sig, 0, entry, 0);
+}
+#endif
 
 /* --- Hooks of the LDT (Spec H6b, R3; D-275, 9; rule A8.2) ------------------------------ */
 

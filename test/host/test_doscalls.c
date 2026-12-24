@@ -84,6 +84,13 @@ uint32_t gen_monitor_context(uint32_t pctx)
     contexto_pctx = pctx;
     return contexto_ret;
 }
+/* Spec H10, H10d, d2, part 2 c: the return of a signal handler, not used here. */
+uint32_t gen_monitor_signal_return(uint32_t pctx, uint32_t signal)
+{
+    (void)pctx;
+    (void)signal;
+    return 0;
+}
 
 /* Spec H6b, R6: the 16-bit maps are tested in test_viokbd16.c. */
 uint32_t gen_monitor_ptr16(uint32_t selofs, int escribe, uint32_t *lineal)
@@ -587,7 +594,7 @@ static void dos_sleep(void)
 
     preparar();
     RESPUESTA(OS_INTERRUPTED);
-    CHECK_EQ(LLAMAR(229, 10), 95);
+    CHECK_EQ(LLAMAR(229, 10), 322);   /* ERROR_TS_WAKEUP (Spec H10, H10d, rule 6); 95 before d2 */
     preparar();
     RESPUESTA(OS_QUOTA_EXCEEDED);
     CHECK_EQ(LLAMAR(229, 10), 8);

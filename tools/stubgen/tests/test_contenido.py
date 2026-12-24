@@ -82,6 +82,8 @@ class Contenido(unittest.TestCase):
         self.assertEqual(clases.pop("DOSCALLS.65528"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65520"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65521"), "private")
+        # Spec H10, H10d, d2, part 2 c: the return of a signal handler (0xFFEE).
+        self.assertEqual(clases.pop("DOSCALLS.65518"), "private")
         # Spec S13, R1: the private termination protocol.
         self.assertEqual(clases.pop("DOSCALLS.65524"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65525"), "private")
@@ -165,6 +167,8 @@ class Contenido(unittest.TestCase):
             "stats": (8, [], [("free", "size"), ("tasks", "u32")]),
             # Spec S10, R9 (D-208).
             "stop_thread": (9, [("proc", "procid"), ("tid", "u32")], []),
+            # Spec H10, H10d, d2, part 2 a: the notification of a thread.
+            "notify": (10, [("proc", "procid"), ("tid", "u32")], []),
         })
         for op in t.values():
             self.assertTrue(op.reply)
@@ -181,6 +185,7 @@ class Contenido(unittest.TestCase):
             "fault_info": ["personality", "proc"],
             "stats": ["personality"],
             "stop_thread": ["personality"],
+            "notify": ["personality"],   # Spec H10, H10d, d2, part 2 a
         })
         # seL4 error other than lack of memory: INTERNAL (decision 28).
         self.assertIn("INTERNAL", t["create"].errores)
@@ -315,8 +320,10 @@ class Contenido(unittest.TestCase):
                                                 "ERROR_INVALID_PARAMETER", "ERROR_INVALID_FUNCTION"]),
             "os2proc.resume_thread": (8, True, ["ERROR_NOT_FROZEN", "ERROR_INVALID_THREADID"]),
             # S10, R8 (D-209); 87 since the precision of D-209 of 2 November 2026.
+            # ERROR_INTERRUPT: a signal cancels the wait of thread 1 (Spec H10, H10d, rule 6).
             "os2proc.wait_thread": (9, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER",
-                                              "ERROR_THREAD_NOT_TERMINATED", "ERROR_INVALID_THREADID"]),
+                                              "ERROR_THREAD_NOT_TERMINATED", "ERROR_INVALID_THREADID",
+                                              "ERROR_INTERRUPT"]),
             # Spec S13, R1: the private termination protocol.
             "os2proc.term_next": (10, True, []),
             "os2proc.term_done": (11, False, []),
@@ -331,7 +338,8 @@ class Contenido(unittest.TestCase):
                                             "ERROR_FILENAME_EXCED_RANGE", "ERROR_INVALID_EXE_SIGNATURE",
                                             "ERROR_NOT_READY"]),
             "os2proc.wait_child": (15, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA",
-                                              "ERROR_WAIT_NO_CHILDREN", "ERROR_CHILD_NOT_COMPLETE"]),
+                                              "ERROR_WAIT_NO_CHILDREN", "ERROR_CHILD_NOT_COMPLETE",
+                                              "ERROR_INTERRUPT"]),   # Spec H10, H10d, rule 6
             "os2proc.kill_process": (16, True, ["ERROR_INVALID_DATA", "ERROR_INVALID_PROCID"]),
             "os2proc.max_fh": (17, True, []),   # Spec H7, R3
             "os2proc.xcpt_end": (18, False, []),   # Spec H7b, R1
@@ -356,6 +364,9 @@ class Contenido(unittest.TestCase):
                                              "ERROR_FILENAME_EXCED_RANGE", "ERROR_INVALID_NAME",
                                              "ERROR_ACCESS_DENIED", "ERROR_SHARING_VIOLATION"]),
             "os2proc.find_close": (28, True, ["ERROR_INVALID_HANDLE"]),
+            # Spec H10, H10d, d2, part 2 a and c: the delivery and the return of a signal.
+            "os2proc.signal_take": (29, True, []),
+            "os2proc.signal_return": (30, True, []),
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -403,6 +414,7 @@ class Contenido(unittest.TestCase):
             220: "os2proc.set_default_disk", 263: "os2proc.find_close", 275: "os2proc.query_current_disk",
             0xFFFB: "os2proc.set_current_dir", 0xFFFC: "os2proc.query_current_dir",
             0xFFFD: "os2proc.find_first", 0xFFFE: "os2proc.find_next",
+            0xFFEE: "monitor.signal_return",   # Spec H10, H10d, d2, part 2 c
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
                          {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private"),
@@ -410,7 +422,8 @@ class Contenido(unittest.TestCase):
                           0xFFF7: ("DOS_XCPT_END", "private"), 0xFFF8: ("DOS_XCPT_CONTEXT", "private"),
                           0xFFFA: ("DOS_SIGNAL_FOCUS", "private"),
                           0xFFFB: ("DOS_SET_DIR", "private"), 0xFFFC: ("DOS_QUERY_DIR", "private"),
-                          0xFFFD: ("DOS_FIND_FIRST", "private"), 0xFFFE: ("DOS_FIND_NEXT", "private")})
+                          0xFFFD: ("DOS_FIND_FIRST", "private"), 0xFFFE: ("DOS_FIND_NEXT", "private"),
+                          0xFFEE: ("DOS_SIGNAL_RETURN", "private")})
         self.assertEqual((self.dos[378].clase, self.dos[378].impl), ("local", "dos_set_signal_exception_focus"))
         self.assertEqual([p.to for p in self.dos[0xFFF4].params], ["hecha", None, None, None])
         self.assertEqual([p.to for p in self.dos[0xFFF0].params], ["hmod", "eax"])
@@ -421,7 +434,9 @@ class Contenido(unittest.TestCase):
                          [("msec", "until", None, "monitor.tick_deadline")])
         self.assertEqual([(e.param, e.valor, e.op.nombre_completo) for e in sleep.especiales],
                          [("msec", 0, "monitor.yield")])
-        self.assertEqual(sleep.status_map, {"QUOTA_EXCEEDED": "ERROR_NOT_ENOUGH_MEMORY"})
+        # Spec H10, H10d, rule 6: a DosSleep cancelled by a signal gives 322.
+        self.assertEqual(sleep.status_map, {"QUOTA_EXCEEDED": "ERROR_NOT_ENOUGH_MEMORY",
+                                            "INTERRUPTED": "ERROR_TS_WAKEUP"})
 
     def test_traducciones_declarativas(self):
         # DosQueryHType: class -> low byte; pAttr: console properties (characters, output

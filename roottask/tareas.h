@@ -105,6 +105,9 @@ enum os_status hilo_arrancar(struct tarea *t, uint32_t tid);
  */
 enum os_status hilo_detener(struct tarea *t, uint32_t tid);
 
+/* Spec H10, H10d (D-348, 4): signals the notification of a live thread of t. */
+enum os_status hilo_avisar(struct tarea *t, uint32_t tid);
+
 /* Suspends all the TCBs of the task. */
 void tarea_suspender(struct tarea *t);
 

@@ -29,6 +29,9 @@
 ;                            fault; DF as at the fault [OBS PILA]. It clears
 ;                            DF for the C code and goes to xcpt_hw_c, which
 ;                            never returns
+;   DOS_SIGNAL_ENTRY         (Spec H10, H10d) where the monitor delivers a
+;                            signal, with the same frame; it clears DF and
+;                            goes to xcpt_signal_c, which never returns
 ;
 ; The CONTEXTRECORD layout is that of bsexcpt.h (monitor/contexto.h has the
 ; same offsets).
@@ -40,6 +43,7 @@ extrn xcpt_via_salida:near
 extrn xcpt_salida_c:near
 extrn xcpt_dosexit_reentrada:near
 extrn xcpt_hw_c:near
+extrn xcpt_signal_c:near
 extrn DosExit:near
 
 CTX_TAM     equ 0B0h
@@ -199,6 +203,12 @@ DOS_XCPT_ENTRY proc near
     cld
     jmp xcpt_hw_c
 DOS_XCPT_ENTRY endp
+
+public DOS_SIGNAL_ENTRY
+DOS_SIGNAL_ENTRY proc near
+    cld
+    jmp xcpt_signal_c
+DOS_SIGNAL_ENTRY endp
 
 _TEXT ends
 end

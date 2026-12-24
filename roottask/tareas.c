@@ -823,6 +823,23 @@ enum os_status hilo_detener(struct tarea *t, uint32_t tid)
     return OS_OK;
 }
 
+/*
+ * Spec H10, H10d (D-348, 4): the notification of the thread lives in the
+ * CNode of the task, so it is signalled through a copy of its cap, as
+ * hilo_detener empties it.
+ */
+enum os_status hilo_avisar(struct tarea *t, uint32_t tid)
+{
+    if (tid == 0 || tid >= GEN_MAX_THREADS || !t->hilos[tid].creado || t->hilos[tid].detenido || t->quieta)
+        return OS_INVALID_ARGUMENT;
+    if (seL4_CNode_Copy(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH, t->cnode, GEN_SLOT_NOTIFY(tid), t->cnode_bits,
+                        seL4_AllRights) != seL4_NoError)
+        return OS_INTERNAL;
+    seL4_Signal(tmp);
+    seL4_CNode_Delete(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH);
+    return OS_OK;
+}
+
 void tarea_quiesce(struct tarea *t)
 {
     uint32_t tid;

@@ -160,6 +160,12 @@ name = "ERROR_INVALID_THREADID"
 value = 309
 source = "fuentes.md, «DosResumeThread»: cp1.inf, «DosResumeThread Return Value» (nodo toc:1497); «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda HILOS» (D-208)"
 
+# Spec H10, H10d, rule 6: DosSleep interrupted by a signal.
+[[error]]
+name = "ERROR_TS_WAKEUP"
+value = 322
+source = "fuentes.md, «DosSleep»: Control Program API, pp. 356–357 (returns 0 or 322, ERROR_TS_WAKEUP)"
+
 [[error]]
 name = "ERROR_INVALID_ADDRESS"
 value = 487

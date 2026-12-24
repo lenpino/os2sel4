@@ -4,9 +4,11 @@
 # DOS_THREAD_ENTRY at 0xFFF3, the entry of the threads of DosCreateThread,
 # and since Spec S13 (R2) DOS_TERM_ENTRY at 0xFFF6, the entry of thread 1
 # restarted for the exit routines, and since Spec H7b (R2) DOS_XCPT_ENTRY at
-# 0xFFF9, where the monitor delivers an exception of the hardware.
+# 0xFFF9, where the monitor delivers an exception of the hardware, and since
+# Spec H10 (H10d) DOS_SIGNAL_ENTRY at 0xFFEF, where it delivers a signal.
 # The loader rejects any import of 0xFF00-0xFFFF.
 export DOS_TRAMPOLINE.65522
 export DOS_THREAD_ENTRY.65523
 export DOS_TERM_ENTRY.65526
 export DOS_XCPT_ENTRY.65529
+export DOS_SIGNAL_ENTRY.65519

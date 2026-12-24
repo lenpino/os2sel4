@@ -76,8 +76,9 @@ name = "request_mutex"
 id = 4
 reply = true
 deferred = true
+# ERROR_INTERRUPT: the wait of thread 1 cancelled by a signal (Spec H10, H10d, rule 6).
 errors = ["ERROR_INVALID_HANDLE", "ERROR_TOO_MANY_SEM_REQUESTS", "ERROR_SEM_OWNER_DIED", "ERROR_TIMEOUT",
-          "ERROR_NOT_ENOUGH_MEMORY"]
+          "ERROR_NOT_ENOUGH_MEMORY", "ERROR_INTERRUPT"]
 in = [
   { name = "hmtx",     type = "u32" },
   { name = "deadline", type = "instant" },

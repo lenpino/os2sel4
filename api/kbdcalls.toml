@@ -48,6 +48,8 @@ fields = [
 # fWait: IO_WAIT (0) and IO_NOWAIT (1); IO_PEEK does not exist in 16 bits, and
 # any other value, 2 included, gives 375 without reaching key_read (spec H6,
 # note of R7 for H6b).
+# Spec H10, H10d, rule 6: a read interrupted by a signal (INTERRUPTED of
+# text.key_read) gives 95 ERROR_INTERRUPT, the map by default [PROV].
 [[export]]
 ordinal = 4
 name = "KbdCharIn"

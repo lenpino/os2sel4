@@ -122,6 +122,14 @@ uint32_t gen_monitor_context(uint32_t pctx)
     return 0;
 }
 
+/* Spec H10, H10d, d2, part 2 c: the return of a signal handler, not used here. */
+uint32_t gen_monitor_signal_return(uint32_t pctx, uint32_t signal)
+{
+    (void)pctx;
+    (void)signal;
+    return 0;
+}
+
 uint32_t gen_monitor_ptr16(uint32_t selofs, int escribe, uint32_t *lineal)
 {
     (void)selofs;

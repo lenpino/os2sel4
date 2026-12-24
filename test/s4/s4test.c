@@ -384,6 +384,24 @@ uint32_t os2proc_find_close(const struct gen_caller *caller, uint32_t hdir)
     return ERROR_INVALID_HANDLE;
 }
 
+/* Spec H10, H10d, d2, part 2 a and c: this image gives no signal, so the
+ * monitor never asks; if it did, there would be nothing to deliver. */
+uint32_t os2proc_signal_take(const struct gen_caller *caller, uint32_t *deliver, uint32_t *signal, uint32_t *entry)
+{
+    (void)caller;
+    *deliver = 0;
+    *signal = 0;
+    *entry = 0;
+    return 0;
+}
+
+uint32_t os2proc_signal_return(const struct gen_caller *caller, uint32_t signal)
+{
+    (void)caller;
+    (void)signal;
+    return 0;
+}
+
 void os2proc_term_done(const struct gen_caller *caller)
 {
     falla("os2proc.term_done inesperado", caller->pid);

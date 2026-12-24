@@ -99,6 +99,7 @@
 #include "gen_cspace.h"
 #include "gen_errors.h"
 #include "gen_files_client.h"
+#include "gen_interrupt_client.h"
 #include "gen_objects_client.h"
 #include "gen_os2mem_demux.h"
 #include "gen_os2proc_demux.h"
@@ -106,6 +107,7 @@
 #include "gen_os2sem_demux.h"
 #include "gen_os2sys_demux.h"
 #include "gen_task_client.h"
+#include "gen_text_client.h"
 #include "gen_time_client.h"
 #include "gen_vmctl_client.h"
 #include "os2bloque.h"
@@ -115,6 +117,7 @@
 #include "os2mem.h"
 #include "os2path.h"
 #include "os2sem.h"
+#include "os2signal.h"
 #include "os2term.h"
 #include "kal42_boot.h"
 #include "os2tick.h"
@@ -165,6 +168,8 @@ static struct os2hijos hijos;
 #define TC_HARDERROR 1u
 #define TC_KILLPROCESS 3u
 #define TC_EXCEPTION 4u
+#define SIG_SETFOCUS 1u                /* fuentes.md, «H10 R1: Ctrl+C, signal focus…»: bsedos.h */
+#define XCPT_SIGNAL_NUM 0xC0010003u   /* XCPT_SIGNAL: fuentes.md, «H10 R1: Ctrl+C, signal focus…» (cp2.inf toc:861) */
 #define RESULT_HARDERROR 14u   /* observed codeResult of TC_HARDERROR (D-203), no meaning attributed */
 
 /*
@@ -200,6 +205,13 @@ static void codigos_fin(const struct fin *f, uint32_t *terminate, uint32_t *resu
         *result = resultado_excepcion(f);
         return;
     case FIN_XCPT:
+        /* Spec H10, H10d, rule 7: a signal that no handler resolved ends with
+         * TC_KILLPROCESS and 0 [OBS n1 to n3]. */
+        if (f->vector == XCPT_SIGNAL_NUM && f->codigo == XCPT_FIN_SIN_RESOLVER) {
+            *terminate = TC_KILLPROCESS;
+            *result = 0;
+            return;
+        }
         /* Spec H7b, R1 (D-303, 1): the 16 low bits of the number that the
          * dispatcher of DOSCALLS gives, the same inferred rule. */
         *terminate = TC_EXCEPTION;
@@ -207,6 +219,10 @@ static void codigos_fin(const struct fin *f, uint32_t *terminate, uint32_t *resu
         return;
     }
 }
+
+/* Spec H10, H10d: the hooks of the signals (section «Signals», below). */
+enum espera1_kind { ESPERA1_NINGUNA, ESPERA1_HIJO, ESPERA1_MUTEX, ESPERA1_HILO, ESPERA1_EXEC };
+static void espera1_respondida(uint64_t ficha);
 
 /* Sends the replies that the end of a child made due (EXEC_SYNC and DosWaitChild). */
 static void responder_hijos(const struct os2hijos_respuesta *r, uint32_t n)
@@ -218,6 +234,7 @@ static void responder_hijos(const struct os2hijos_respuesta *r, uint32_t n)
             gen_os2proc_exec_pgm_reply(r[i].ficha, 0, 0, r[i].terminate, r[i].result);
         else
             gen_os2proc_wait_child_reply(r[i].ficha, r[i].apiret, r[i].terminate, r[i].result, r[i].pid);
+        espera1_respondida(r[i].ficha);
     }
 }
 
@@ -248,6 +265,30 @@ static struct os2find_table finds[OS2EXEC_MAX_PROCS];
 static const struct os2path_map mapa = { gen_drive_volume };
 static struct fin causas[OS2EXEC_MAX_PROCS];
 static enum { EV_NINGUNO, EV_INTERRUMPIDA, EV_LIBERAR, EV_FALLO } eventos[OS2EXEC_MAX_PROCS];
+
+/*
+ * Signals (Spec H10, H10d; D-348): the core of lib/os2signal decides who gets
+ * a signal and when; os2 runs its effects in their order. The slot of the
+ * core is the slot of the process. The wait of thread 1 inside os2, with its
+ * token, so that a CANCEL_WAIT answers it 95 and a reply of its module ends it
+ * for the core (os2signal_wait_end).
+ */
+#define SESSION_DEFAULT 0u   /* the one session of os2sel4 (D-301, 3): the value text.break_take gives */
+static struct os2signal senales;
+static struct os2signal_proc senales_procs[OS2EXEC_MAX_PROCS];
+static struct {
+    uint8_t kind;              /* enum espera1_kind */
+    uint32_t arg;              /* DosWaitThread: the TID it waits for, which the reply of 95 gives back */
+    uint64_t ficha;
+} espera1[OS2EXEC_MAX_PROCS];
+static uint64_t ultima_ficha;   /* the token of the last deferral (guardar_espera, guardar_espera_hijo, guardar_pedido) */
+static void senal_esperando(struct os2exec_proc *p, uint32_t tcb, enum espera1_kind kind, uint32_t arg,
+                            uint64_t ficha);
+static void espera1_respondida(uint64_t ficha);
+static void senal_terminando(struct os2exec_proc *p);
+static void senal_limpiar(struct os2exec_proc *p);
+static struct os2sem_ops ops_sem(void *ctx);
+
 static uint32_t ejecutadas[OS2EXEC_MAX_PROCS];   /* routines logged (D-228) */
 
 /* Startup list (D-147): next entry and whether «os2: arranque terminado» was logged. */
@@ -542,6 +583,100 @@ static void estadisticas(void)
 }
 #endif
 
+static void tecla_atender(uint32_t count, uint32_t session);
+
+#ifdef OS2_PRUEBA_SENAL
+static uint32_t matar(struct os2exec_proc *p, uint32_t action, uint32_t pid);
+
+/*
+ * Stop points of the test image h10de (Spec H10, H10d, section 5, level 2;
+ * test/h10de/README.md), only in its build. The guest arms a point with
+ * DosAcknowledgeSignalException(PRUEBA_MAGIA | point); os2 takes that value
+ * before the check of the number. At the point, os2 attends one key of the
+ * session in the same turn (tecla_atender), as if text.break_take had given
+ * it, so the thread or the event stops there until os2 has processed the
+ * signal: nothing is synchronized by time. The monitor of the image arms and
+ * runs P1, P3 and P5 itself and asks for the key with PRUEBA_TECLA.
+ */
+#define PRUEBA_MAGIA 0x5E5E0000u
+#define PRUEBA_MASCARA 0xFFFF0000u
+enum prueba_punto {
+    PR_P2 = 0x02,            /* with the wait of thread 1 deferred inside os2 */
+    PR_P7_ANTES = 0x07,      /* DosWaitChild: os2 ends the child at the deferral; the key before the reply */
+    PR_P8_ANTES = 0x08,      /* DosExit(EXIT_PROCESS): the key before the end is scheduled */
+    PR_P9_ANTES = 0x09,      /* DosKillProcess: the key before the kill */
+    PR_TECLA = 0x10,         /* one key now */
+    PR_P7_DESPUES = 0x17,    /* as 0x07, the key after the reply */
+    PR_P8_DESPUES = 0x18,    /* as 0x08, the key after the end is scheduled */
+    PR_P9_DESPUES = 0x19,    /* as 0x09, the key after the kill */
+    PR_INFORME = 0x20,       /* the state of the core for the process, on COM2 */
+    PR_P7X_ANTES = 0x27,     /* DosExecPgm (EXEC_SYNC): the end of the child; the key before the reply */
+    PR_P7X_DESPUES = 0x37,   /* as 0x27, the key after the reply */
+};
+static uint8_t armado[OS2EXEC_MAX_PROCS];
+
+static void prueba_tecla(const char *punto, const struct os2exec_proc *p)
+{
+    kal42_puts("os2: prueba punto=");
+    kal42_puts(punto);
+    kal42_puts(" pid=");
+    kal42_put_dec(pid_de(p));
+    kal42_puts("\n");
+    tecla_atender(1, SESSION_DEFAULT);
+}
+
+/* The armed point of slot k, if it is one of a or b: cleared and returned; else 0. */
+static uint32_t prueba_tomar(uint32_t k, uint32_t a, uint32_t b)
+{
+    uint32_t v = armado[k];
+
+    if (v == 0 || (v != a && v != b))
+        return 0;
+    armado[k] = 0;
+    return v;
+}
+
+/* A slot armed with a or b, or OS2EXEC_MAX_PROCS. */
+static uint32_t prueba_buscar(uint32_t a, uint32_t b)
+{
+    uint32_t k;
+
+    for (k = 0; k < OS2EXEC_MAX_PROCS; k++) {
+        if (armado[k] != 0 && (armado[k] == a || armado[k] == b))
+            return k;
+    }
+    return OS2EXEC_MAX_PROCS;
+}
+
+/* DosAcknowledgeSignalException of the test: 1 if v was a value of the test. */
+static int prueba_ack(struct os2exec_proc *p, uint32_t v)
+{
+    uint32_t k = (uint32_t)(p - x.procs);
+
+    if ((v & PRUEBA_MASCARA) != PRUEBA_MAGIA)
+        return 0;
+    v &= 0xFFu;
+    if (v == PR_TECLA) {
+        prueba_tecla("tecla", p);
+    } else if (v == PR_INFORME) {
+        kal42_puts("os2: prueba informe pid=");
+        kal42_put_dec(pid_de(p));
+        kal42_puts(" pendiente=");
+        kal42_put_dec((uint64_t)os2signal_pending(&senales, k));
+        kal42_puts(" retenida=");
+        kal42_put_dec((uint64_t)os2signal_held(&senales, k));
+        kal42_puts(" entregas=");
+        kal42_put_dec(os2signal_deliveries(&senales, k));
+        kal42_puts(" espera=");
+        kal42_put_dec(espera1[k].kind);
+        kal42_puts("\n");
+    } else {
+        armado[k] = (uint8_t)v;
+    }
+    return 1;
+}
+#endif
+
 static void lanzar(void);
 static void sem_hilo_fin(const struct os2exec_proc *p, struct os2sem_quien q);
 static void sem_proceso_fin(uint32_t slot, uint64_t proc);
@@ -592,6 +727,8 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
     }
     os2term_init(&terms[slot]);
     os2find_init(&finds[slot]);   /* Spec H10, H10b (D-344, 4): its search handles go with it */
+    os2signal_end(&senales, slot);   /* Spec H10, H10d: no signal and no place in the focus is left */
+    espera1[slot].kind = ESPERA1_NINGUNA;
     eventos[slot] = EV_NINGUNO;
     ejecutadas[slot] = 0;
     for (i = 0; i < nfichas; i++)
@@ -604,7 +741,23 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         uint32_t terminate = 0, result = 0;
 
         codigos_fin(f, &terminate, &result);
+#ifdef OS2_PRUEBA_SENAL
+        {
+            uint32_t k = prueba_buscar(PR_P7_ANTES, PR_P7X_ANTES), d = prueba_buscar(PR_P7_DESPUES, PR_P7X_DESPUES);
+
+            if (k < OS2EXEC_MAX_PROCS) {
+                armado[k] = 0;
+                prueba_tecla("P7.antes", &x.procs[k]);
+            }
+            responder_hijos(r, os2hijos_fin(&hijos, procid, terminate, result, r));
+            if (d < OS2EXEC_MAX_PROCS) {
+                armado[d] = 0;
+                prueba_tecla("P7.despues", &x.procs[d]);
+            }
+        }
+#else
         responder_hijos(r, os2hijos_fin(&hijos, procid, terminate, result, r));
+#endif
     }
     kal42_puts("os2: fin pid=");
     kal42_put_dec(pid);
@@ -648,6 +801,10 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         break;
     }
     kal42_puts("\n");
+#ifdef OS2_PRUEBA_SENAL
+    armado[slot] = 0;
+    srv_defer_report("os2", 0);
+#endif
     if (nfichas + nhijos > 0) {
         kal42_puts("os2: esperas liberadas pid=");
         kal42_put_dec(pid);
@@ -757,6 +914,7 @@ static int reiniciar_uno(struct os2exec_proc *p)
     for (i = 0; i < nf; i++)
         gen_defer_drop(fichas[i]);
     soltar_esperas_de_hijos(os_procid_v(p->proc));   /* Spec H7, R2: its stopped threads wait no more */
+    senal_limpiar(p);   /* Spec H10, H10d, section 3: thread 1 restarts with the same PID and TID */
     sem_terminando(p);
     if (os2exec_reiniciar_uno(&x, p, &e) != OS_OK) {
         fallo_os2exec(p, &e);
@@ -777,6 +935,7 @@ static void iniciar_terminacion(struct os2exec_proc *p, const struct fin *f)
 
     if (!os2term_iniciar(&terms[k]))
         return;
+    senal_terminando(p);
     causas[k] = *f;
     /* Without DOS_TERM_ENTRY in its DOSCALLS no routine can run: the list is empty (Spec S13, R1). */
     if (con_rutinas(f) && p->eip_term != 0)
@@ -865,6 +1024,7 @@ static void programar(struct os2exec_proc *p, const struct fin *f)
         return;
     *g = *f;
     g->pendiente = 1;
+    senal_terminando(p);   /* Spec H10, H10d, rule 2: from now on it is not a candidate */
     srv_after_reply(terminar_pendientes);
 }
 
@@ -942,8 +1102,19 @@ void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t res
         return;
     h = os2exec_hilo_de_tcb(p, caller->tid);
     if (action != EXIT_THREAD || h == 0 || h == &p->hilos[0]) {
+#ifdef OS2_PRUEBA_SENAL
+        uint32_t punto = prueba_tomar((uint32_t)(p - x.procs), PR_P8_ANTES, PR_P8_DESPUES);
+
+        if (punto == PR_P8_ANTES)
+            prueba_tecla("P8.antes", p);
+        fin_exit(p, result);
+        if (punto == PR_P8_DESPUES)
+            prueba_tecla("P8.despues", p);
+        return;
+#else
         fin_exit(p, result);
         return;
+#endif
     }
     qs.pid = pid_de(p);
     qs.tid = h->tid;
@@ -953,8 +1124,10 @@ void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t res
         fallo_hilo(p, &e);
         return;
     }
-    for (i = 0; i < n; i++)
+    for (i = 0; i < n; i++) {
         gen_os2proc_wait_thread_reply(r[i].ficha, 0, r[i].tid);
+        espera1_respondida(r[i].ficha);
+    }
     if (drop != 0)
         gen_defer_drop(drop);
     sem_hilo_fin(p, qs);   /* owner died for its mutexes (D-246, 1) */
@@ -1150,7 +1323,7 @@ uint32_t os2proc_resume_thread(const struct gen_caller *caller, uint32_t tid)
 /* Deferral of the request in progress (D-200): ctx is its caller. */
 static uint64_t guardar_espera(void *ctx)
 {
-    return gen_os2proc_wait_thread_defer((const struct gen_caller *)ctx);
+    return ultima_ficha = gen_os2proc_wait_thread_defer((const struct gen_caller *)ctx);
 }
 
 /*
@@ -1168,6 +1341,8 @@ uint32_t os2proc_wait_thread(const struct gen_caller *caller, uint32_t tid, uint
     if (p == 0)
         return ERROR_INVALID_THREADID;
     r = os2exec_esperar_hilo(&x, p, caller->tid, tid, option, &d, &e);
+    if (r == OS2EXEC_ESPERA_DIFERIDA)
+        senal_esperando(p, caller->tid, ESPERA1_HILO, tid, ultima_ficha);
     if (r != OS2EXEC_HILO_INTERNO)
         return r;   /* OS2EXEC_ESPERA_DIFERIDA is ignored: the generated demux does not answer */
     fallo_hilo(p, &e);
@@ -1348,15 +1523,295 @@ uint32_t os2proc_signal_focus(const struct gen_caller *caller, uint32_t flag, ui
 {
     struct os2exec_proc *p = proceso(caller);
 
+    uint32_t r;
+
     *times = 0;
-    return p == 0 ? ERROR_INVALID_FUNCTION : os2exec_foco_senales(p, flag, times);
+    if (p == 0)
+        return ERROR_INVALID_FUNCTION;
+    r = os2exec_foco_senales(p, flag, times);
+    /* Spec H10, H10d, rule 2: the counter, and the place in the order with SIG_SETFOCUS. */
+    if (r == 0)
+        os2signal_focus(&senales, (uint32_t)(p - x.procs), *times, flag == SIG_SETFOCUS);
+    return r;
 }
 
-/* DosAcknowledgeSignalException (Spec H7b, R4; D-304): no signal is ever pending (D-106). */
+static void senal_soltar(struct os2exec_proc *p, uint32_t signal, int ret);
+
+/* DosAcknowledgeSignalException (Spec H7b, R4; D-304): since H10d (rule 4) it releases its type if held. */
 uint32_t os2proc_ack_signal(const struct gen_caller *caller, uint32_t signal)
 {
-    (void)caller;
-    return os2exec_confirmar_senal(signal);
+    struct os2exec_proc *p = proceso(caller);
+    uint32_t r;
+
+#ifdef OS2_PRUEBA_SENAL
+    if (p != 0 && prueba_ack(p, signal))
+        return 0;
+#endif
+    r = os2exec_confirmar_senal(signal);
+    if (r == 0 && p != 0)
+        senal_soltar(p, signal, 0);
+    return r;
+}
+
+/* --- Signals (Spec H10, H10d, sections 1 to 3; D-348) ------------------------------------ */
+
+static void tecla_atender(uint32_t count, uint32_t session);
+
+
+
+
+static void senal_falla(const char *op, const struct os2exec_proc *p, enum os_status st)
+{
+    kal42_puts("os2: senal falla ");
+    kal42_puts(op);
+    kal42_puts(" pid=");
+    kal42_put_dec(pid_de(p));
+    kal42_puts(" ");
+    kal42_puts(os_status_name(st));
+    kal42_puts("\n");
+}
+
+/*
+ * The mark of thread 1 of p in every server of the image that implements
+ * interrupt (Spec H10, H10d, section 3: console, pipes and time; an image
+ * without pipes has two), by ascending id: raise (on) or clear.
+ */
+static void marcas(const struct os2exec_proc *p, int on)
+{
+    uint32_t s;
+    enum os_status st;
+
+    for (s = 0; s < 32u; s++) {
+        if ((GEN_IMPLEMENTS_INTERRUPT & (1u << s)) == 0)
+            continue;
+        st = on ? gen_interrupt_raise(s, p->proc, p->hilos[0].tcb) : gen_interrupt_clear(s, p->proc, p->hilos[0].tcb);
+        if (st != OS_OK)
+            senal_falla(on ? "interrupt.raise" : "interrupt.clear", p, st);
+    }
+}
+
+/*
+ * CANCEL_WAIT (rule 6): the wait of thread 1 of p inside os2 leaves its module,
+ * unanswered, and os2 answers it 95. A synchronous DosExecPgm is never
+ * cancelled (D-346, 3): the core does not ask for it.
+ */
+static void cancelar_espera(struct os2exec_proc *p)
+{
+    uint32_t k = (uint32_t)(p - x.procs);
+    uint64_t f = 0;
+    int ok = 0;
+
+    switch (espera1[k].kind) {
+    case ESPERA1_HIJO:
+        f = espera1[k].ficha;
+        if ((ok = os2hijos_interrupt(&hijos, f)) != 0)
+            gen_os2proc_wait_child_reply(f, ERROR_INTERRUPT, 0, 0, 0);
+        break;
+    case ESPERA1_MUTEX: {
+        const struct os2sem_ops o = ops_sem(0);
+
+        if ((ok = os2sem_interrupt(&sems, k, os_procid_v(p->proc), hilo_uno(p), &o, &f)) != 0)
+            gen_os2sem_request_mutex_reply(f, ERROR_INTERRUPT);
+        break;
+    }
+    case ESPERA1_HILO:
+        if ((ok = os2exec_interrupt_wait_thread(p, p->hilos[0].tcb, &f)) != 0)
+            gen_os2proc_wait_thread_reply(f, ERROR_INTERRUPT, espera1[k].arg);
+        break;
+    default:
+        break;
+    }
+    if (!ok || f != espera1[k].ficha) {
+        kal42_puts("os2: senal falla cancelar pid=");
+        kal42_put_dec(pid_de(p));
+        kal42_puts(" espera=");
+        kal42_put_dec(espera1[k].kind);
+        kal42_puts("\n");
+    }
+    espera1[k].kind = ESPERA1_NINGUNA;
+}
+
+/*
+ * Runs the effects of the core in their order (section 3): NOTIFY is
+ * task.notify of thread 1, RAISE and CLEAR go to the three servers, CANCEL_WAIT
+ * answers the wait inside os2, and REPLY is the answer of the request in
+ * course (signal_take): *deliver 1 with the type in *signal (1 or 3), or 0.
+ */
+static void senal_efectos(const struct os2signal_effect *e, uint32_t n, uint32_t *deliver, uint32_t *signal)
+{
+    uint32_t i;
+
+    for (i = 0; i < n; i++) {
+        struct os2exec_proc *q = &x.procs[e[i].slot];
+        enum os_status st;
+
+        switch (e[i].kind) {
+        case OS2SIGNAL_NOTIFY:
+            if ((st = gen_task_notify(q->proc, q->hilos[0].tcb)) != OS_OK)
+                senal_falla("task.notify", q, st);
+            break;
+        case OS2SIGNAL_RAISE:
+            marcas(q, 1);
+            break;
+        case OS2SIGNAL_CLEAR:
+            marcas(q, 0);
+            break;
+        case OS2SIGNAL_CANCEL_WAIT:
+            cancelar_espera(q);
+            break;
+        case OS2SIGNAL_REPLY:
+            if (deliver != 0 && e[i].reply == OS2SIGNAL_DELIVER) {
+                *deliver = 1;
+                *signal = e[i].sig == OS2SIGNAL_KILLPROC ? OS2SIGNAL_XCPT_KILLPROC : OS2SIGNAL_XCPT_INTR;
+            }
+            break;
+        }
+    }
+}
+
+/* Thread 1 (TCB tcb) of p waits now inside os2 with token ficha: the core may cancel it at once. */
+static void senal_esperando(struct os2exec_proc *p, uint32_t tcb, enum espera1_kind kind, uint32_t arg,
+                            uint64_t ficha)
+{
+    struct os2signal_effect e[OS2SIGNAL_MAX_EFFECTS(OS2EXEC_MAX_PROCS)];
+    uint32_t k = (uint32_t)(p - x.procs), n;
+
+    if (tcb != p->hilos[0].tcb || ficha == 0)
+        return;
+    espera1[k].kind = (uint8_t)kind;
+    espera1[k].arg = arg;
+    espera1[k].ficha = ficha;
+    n = os2signal_wait(&senales, k, kind == ESPERA1_EXEC ? OS2SIGNAL_WAIT_EXEC : OS2SIGNAL_WAIT_INTERRUPTIBLE, e);
+    senal_efectos(e, n, 0, 0);
+#ifdef OS2_PRUEBA_SENAL
+    if (kind != ESPERA1_EXEC && prueba_tomar(k, PR_P2, PR_P2) != 0)
+        prueba_tecla("P2", p);
+    /* P7 with DosWaitChild: os2 ends the child it waits for now, so that its
+     * end comes after this deferral; the key comes in the turn of that end. */
+    if (kind == ESPERA1_HIJO && (armado[k] == PR_P7_ANTES || armado[k] == PR_P7_DESPUES))
+        matar(p, 0, arg);
+#endif
+}
+
+/* A reply of a module answered ficha: if it was the wait of a thread 1, it is over for the core. */
+static void espera1_respondida(uint64_t ficha)
+{
+    uint32_t k;
+
+    for (k = 0; k < OS2EXEC_MAX_PROCS; k++) {
+        if (espera1[k].kind != ESPERA1_NINGUNA && espera1[k].ficha == ficha) {
+            espera1[k].kind = ESPERA1_NINGUNA;
+            os2signal_wait_end(&senales, k);
+        }
+    }
+}
+
+/* The termination of p starts (rule 2): its signals are dropped and it is not a candidate. */
+static void senal_terminando(struct os2exec_proc *p)
+{
+    uint32_t k = (uint32_t)(p - x.procs);
+
+    os2signal_ending(&senales, k);
+    espera1[k].kind = ESPERA1_NINGUNA;
+}
+
+/* Death of the mark by the end (section 3): with thread 1 stopped, before it restarts. */
+static void senal_limpiar(struct os2exec_proc *p)
+{
+    marcas(p, 0);
+}
+
+/* The acknowledgement (ret 0) or the return of a handler (ret 1) of signal: only 1 and 3 have a type. */
+static void senal_soltar(struct os2exec_proc *p, uint32_t signal, int ret)
+{
+    struct os2signal_effect e[OS2SIGNAL_MAX_EFFECTS(OS2EXEC_MAX_PROCS)];
+    uint32_t n;
+
+    if (signal != OS2SIGNAL_XCPT_INTR && signal != OS2SIGNAL_XCPT_KILLPROC)
+        return;
+    n = os2signal_release(&senales, (uint32_t)(p - x.procs),
+                          signal == OS2SIGNAL_XCPT_INTR ? OS2SIGNAL_INTR : OS2SIGNAL_KILLPROC, ret, e);
+    senal_efectos(e, n, 0, 0);
+}
+
+static void tecla_atender(uint32_t count, uint32_t session);
+
+/* The notification of the break key (rule 1): text.break_take, then the core. */
+static void teclas(void)
+{
+    uint32_t count = 0, session = 0;
+    enum os_status st = gen_text_break_take(&count, &session);
+
+    if (st != OS_OK) {
+        kal42_puts("os2: senal falla text.break_take ");
+        kal42_puts(os_status_name(st));
+        kal42_puts("\n");
+        return;
+    }
+    tecla_atender(count, session);
+}
+
+/* count keys of session through the core (rule 1), and their effects. */
+static void tecla_atender(uint32_t count, uint32_t session)
+{
+    struct os2signal_effect e[OS2SIGNAL_MAX_EFFECTS(OS2EXEC_MAX_PROCS)];
+    uint32_t n;
+
+    if (count == 0)
+        return;
+    n = os2signal_key(&senales, count, session, e);
+    kal42_puts("os2: senal tecla cuenta=");
+    kal42_put_dec(count);
+    kal42_puts(" sesion=");
+    kal42_put_dec(session);
+    kal42_puts(" efectos=");
+    kal42_put_dec(n);
+    kal42_puts("\n");
+    senal_efectos(e, n, 0, 0);
+}
+
+/*
+ * os2proc.signal_take (section 3): from the monitor of thread 1 after the
+ * interrupt window. The core clears the marks before the reply. A process
+ * whose DOSCALLS has no DOS_SIGNAL_ENTRY has no handler that can run: it
+ * ends as rule 7 says, with codeTerminate 3 and codeResult 0.
+ */
+uint32_t os2proc_signal_take(const struct gen_caller *caller, uint32_t *deliver, uint32_t *signal, uint32_t *entry)
+{
+    struct os2signal_effect e[OS2SIGNAL_MAX_EFFECTS(OS2EXEC_MAX_PROCS)];
+    struct os2exec_proc *p = proceso(caller);
+    uint32_t n, d = 0, s = 0;
+
+    *deliver = *signal = *entry = 0;
+    if (p == 0 || caller->tid != p->hilos[0].tcb)
+        return 0;
+    n = os2signal_take(&senales, (uint32_t)(p - x.procs), e);
+    senal_efectos(e, n, &d, &s);
+    if (d == 0)
+        return 0;
+    kal42_puts("os2: senal entregar pid=");
+    kal42_put_dec(pid_de(p));
+    kal42_puts(" tipo=");
+    kal42_put_dec(s);
+    kal42_puts("\n");
+    if (p->eip_signal == 0) {
+        fin_xcpt(p, XCPT_FIN_SIN_RESOLVER, XCPT_SIGNAL_NUM, 0);
+        return 0;
+    }
+    *deliver = 1;
+    *signal = s;
+    *entry = p->eip_signal;
+    return 0;
+}
+
+/* os2proc.signal_return (rule 5): the monitor already loaded the context; the type is checked. */
+uint32_t os2proc_signal_return(const struct gen_caller *caller, uint32_t signal)
+{
+    struct os2exec_proc *p = proceso(caller);
+
+    if (p != 0 && caller->tid == p->hilos[0].tcb)
+        senal_soltar(p, signal, 1);
+    return 0;
 }
 
 /* --- Directories and paths (Spec H10, H10b; D-344) ------------------------------------- */
@@ -2012,8 +2467,11 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     vista_len = vista_de(boot, boot_len, vista);
     os2exec_liberar_pendientes(&x);   /* one pass over the pending releases (BUG-001) */
     st = os2exec_crear(&x, &cfg, boot, boot_len, &q, &e);
-    if (st == OS_OK)
+    if (st == OS_OK) {
         estado_inicial(q, p);   /* Spec H10, H10b (D-344, 2): a copy of the drives of p */
+        /* Spec H10, H10d, rule 3: the session is inherited from the parent. */
+        os2signal_start(&senales, (uint32_t)(q - x.procs), senales_procs[p - x.procs].session);
+    }
 #ifdef OS2_MEDIDAS
     fin = ahora();
     if (st == OS_OK && pid_de(q) < GEN_MAX_TASKS)
@@ -2078,13 +2536,14 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
         return 0;
     }
     os2hijos_ficha_sync(&hijos, os_procid_v(q->proc), ficha);
+    senal_esperando(p, caller->tid, ESPERA1_EXEC, 0, ficha);   /* never interrupted (D-346, 3) */
     return 0;
 }
 
 /* Deferral of DosWaitChild (D-200): ctx is the caller. */
 static uint64_t guardar_espera_hijo(void *ctx)
 {
-    return gen_os2proc_wait_child_defer((const struct gen_caller *)ctx);
+    return ultima_ficha = gen_os2proc_wait_child_defer((const struct gen_caller *)ctx);
 }
 
 /* DosWaitChild (os2proc.wait_child; Spec H7, R2; D-286). */
@@ -2100,8 +2559,10 @@ uint32_t os2proc_wait_child(const struct gen_caller *caller, uint32_t action, ui
     if (p == 0)
         return ERROR_WAIT_NO_CHILDREN;
     r = os2hijos_esperar(&hijos, os_procid_v(p->proc), action, option, pid, &d, &out);
-    if (r == OS2HIJOS_DIFERIDA)
+    if (r == OS2HIJOS_DIFERIDA) {
+        senal_esperando(p, caller->tid, ESPERA1_HIJO, pid, ultima_ficha);
         return 0;   /* ignored: the generated demux does not answer */
+    }
     if (r == ERROR_NOT_ENOUGH_MEMORY) {
         kal42_puts("os2: banco de esperas lleno pid=");
         kal42_put_dec(pid_de(p));
@@ -2113,15 +2574,12 @@ uint32_t os2proc_wait_child(const struct gen_caller *caller, uint32_t action, ui
     return r;
 }
 
-/* DosKillProcess (os2proc.kill_process; Spec H7, R2; D-286): the end with TC_KILLPROCESS. */
-uint32_t os2proc_kill_process(const struct gen_caller *caller, uint32_t action, uint32_t pid)
+/* The kill of DosKillProcess by p: schedules the end of each process that os2hijos_matar names. */
+static uint32_t matar(struct os2exec_proc *p, uint32_t action, uint32_t pid)
 {
-    struct os2exec_proc *p = proceso(caller);
     uint64_t m[OS2HIJOS_NODOS];
     uint32_t n = 0, i, r;
 
-    if (p == 0)
-        return ERROR_INVALID_PROCID;
     if ((r = os2hijos_matar(&hijos, os_procid_v(p->proc), action, pid, m, &n)) != 0)
         return r;
     for (i = 0; i < n; i++) {
@@ -2132,6 +2590,31 @@ uint32_t os2proc_kill_process(const struct gen_caller *caller, uint32_t action, 
             programar(q, &f);
     }
     return 0;
+}
+
+/* DosKillProcess (os2proc.kill_process; Spec H7, R2; D-286): the end with TC_KILLPROCESS. */
+uint32_t os2proc_kill_process(const struct gen_caller *caller, uint32_t action, uint32_t pid)
+{
+    struct os2exec_proc *p = proceso(caller);
+    uint32_t r;
+#ifdef OS2_PRUEBA_SENAL
+    uint32_t punto;
+#endif
+
+    if (p == 0)
+        return ERROR_INVALID_PROCID;
+#ifdef OS2_PRUEBA_SENAL
+    punto = prueba_tomar((uint32_t)(p - x.procs), PR_P9_ANTES, PR_P9_DESPUES);
+    if (punto == PR_P9_ANTES)
+        prueba_tecla("P9.antes", p);
+    r = matar(p, action, pid);
+    if (punto == PR_P9_DESPUES)
+        prueba_tecla("P9.despues", p);
+    return r;
+#else
+    r = matar(p, action, pid);
+    return r;
+#endif
 }
 
 /* --- os2mem, over lib/os2mem with the global limit (D-157) ----------------------------- */
@@ -2406,7 +2889,7 @@ uint32_t os2sem_query_mutex(const struct gen_caller *caller, uint32_t hmtx, uint
 /* Deferral of DosRequestMutexSem (D-200): ctx is the caller. */
 static uint64_t guardar_pedido(void *ctx)
 {
-    return gen_os2sem_request_mutex_defer((const struct gen_caller *)ctx);
+    return ultima_ficha = gen_os2sem_request_mutex_defer((const struct gen_caller *)ctx);
 }
 
 /* Answers a deferred DosRequestMutexSem: its APIRET. */
@@ -2414,6 +2897,7 @@ static void responder_pedido(void *ctx, uint64_t ficha, uint32_t rc)
 {
     (void)ctx;
     gen_os2sem_request_mutex_reply(ficha, rc);
+    espera1_respondida(ficha);
 }
 
 /* Drops the token of a wait whose thread is gone: no reply (D-209). */
@@ -2486,13 +2970,17 @@ static void sem_proceso_fin(uint32_t slot, uint64_t proc)
  */
 uint32_t os2sem_request_mutex(const struct gen_caller *caller, uint32_t hmtx, os_instant_t deadline)
 {
+    uint32_t r;
     struct os2sem_quien q;
     struct os2exec_proc *p = quien_llama(caller, &q);
     const struct os2sem_ops o = ops_sem((void *)caller);
 
     if (p == 0)
         return ERROR_INVALID_HANDLE;
-    return os2sem_pedir(&sems, ranura_de(p), os_procid_v(p->proc), q, hmtx, os_instant_v(deadline), &o);
+    r = os2sem_pedir(&sems, ranura_de(p), os_procid_v(p->proc), q, hmtx, os_instant_v(deadline), &o);
+    if (r == OS2SEM_DIFERIDA)
+        senal_esperando(p, caller->tid, ESPERA1_MUTEX, 0, ultima_ficha);
+    return r;
 }
 
 /* DosReleaseMutexSem (Spec SM, R3): the waiter that gets the mutex is answered from here. */
@@ -2540,10 +3028,14 @@ static void fallos_notificados(void)
 }
 
 /* Bound notification of the server (srv_loop). KAL42_NOTIFY_PROC is not produced in S9. */
+static void teclas(void);
+
 void srv_notify(uint64_t bits)
 {
     if (bits & KAL42_NOTIFY_FAULT)
         fallos_notificados();
+    if (bits & KAL42_NOTIFY_BREAK)
+        teclas();   /* Spec H10, H10d, rule 1 */
 }
 
 /*
@@ -2590,8 +3082,10 @@ static int os2_exec(const char *ruta)
     /* A later load: one pass over the processes in pending release (BUG-001). */
     os2exec_liberar_pendientes(&x);
     st = os2exec_crear(&x, &config, ruta, len, &p, &e);
-    if (st == OS_OK)
+    if (st == OS_OK) {
         estado_inicial(p, 0);   /* Spec H10, H10b (D-344, 2): without a parent, C:\ */
+        os2signal_start(&senales, (uint32_t)(p - x.procs), SESSION_DEFAULT);   /* Spec H10, H10d, rule 3 */
+    }
 #ifdef OS2_MEDIDAS
     if (st == OS_OK && pid_de(p) < GEN_MAX_TASKS)
         fin_exec[pid_de(p)] = ahora();
@@ -2696,11 +3190,22 @@ int main(void)
     os2exec_init(&x, &ops_os2);
     os2sem_init(&sems);
     os2hijos_init(&hijos);
+    os2signal_init(&senales, senales_procs, OS2EXEC_MAX_PROCS);
     for (unsigned k = 0; k < OS2EXEC_MAX_PROCS; k++)
         os2term_init(&terms[k]);
     /* Bank of DosWaitThread: os2_max_procs × (max_threads − 1), computed by stubgen (D-209). */
     srv_defer_init(GEN_DEFERRED_SLOTS_OS2);
     gen_task_ready();
+    {
+        /* Spec H10, H10d, rule 1: Ctrl+C reaches os2 as the break key, not as the key 0x03. */
+        enum os_status st = gen_text_break_subscribe(1);
+
+        if (st != OS_OK) {
+            kal42_puts("os2: senal suscripcion falla ");
+            kal42_puts(os_status_name(st));
+            kal42_puts("\n");
+        }
+    }
     lanzar();
     srv_loop(servicios, NSERVICIOS);
 }

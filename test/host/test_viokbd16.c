@@ -81,6 +81,13 @@ uint32_t gen_monitor_context(uint32_t pctx)
     (void)pctx;
     return 0;
 }
+/* Spec H10, H10d, d2, part 2 c: the return of a signal handler, not used here. */
+uint32_t gen_monitor_signal_return(uint32_t pctx, uint32_t signal)
+{
+    (void)pctx;
+    (void)signal;
+    return 0;
+}
 
 bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)
 {

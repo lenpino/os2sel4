@@ -202,7 +202,9 @@ name = "wait_thread"
 id = 9
 reply = true
 deferred = true
-errors = ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER", "ERROR_THREAD_NOT_TERMINATED", "ERROR_INVALID_THREADID"]
+# ERROR_INTERRUPT: the wait of thread 1 cancelled by a signal (Spec H10, H10d, rule 6).
+errors = ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER", "ERROR_THREAD_NOT_TERMINATED", "ERROR_INVALID_THREADID",
+          "ERROR_INTERRUPT"]
 in = [
   { name = "tid",    type = "u32" },
   { name = "option", type = "u32" },
@@ -337,7 +339,9 @@ name = "wait_child"
 id = 15
 reply = true
 deferred = true
-errors = ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA", "ERROR_WAIT_NO_CHILDREN", "ERROR_CHILD_NOT_COMPLETE"]
+# ERROR_INTERRUPT: the wait of thread 1 cancelled by a signal (Spec H10, H10d, rule 6).
+errors = ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA", "ERROR_WAIT_NO_CHILDREN", "ERROR_CHILD_NOT_COMPLETE",
+          "ERROR_INTERRUPT"]
 in = [
   { name = "action", type = "u32" },
   { name = "option", type = "u32" },
@@ -403,7 +407,10 @@ in = [
 # code has its observed case (probe SENALES): 300 for SIG_UNSETFOCUS with the
 # count at 0; 1 for flag 2 [OBS], and for any other flag [INF]; 650 for the call
 # that would pass 65535 [OBS; that 65535 is the maximum is INF]. times is the new
-# count, 0 on an error. No signal is ever produced (D-106).
+# count, 0 on an error; the stub of DOSCALLS does not write it then (Spec H10,
+# H10d, rule 8). Since H10d, a call that succeeds also gives the count and,
+# with SIG_SETFOCUS, the place in the order of the focus to the signal core
+# (lib/os2signal, rule 2).
 [[op]]
 name = "signal_focus"
 id = 19
@@ -419,7 +426,8 @@ out = [
 # DosAcknowledgeSignalException (Spec H7b, R4; D-301, D-304): 0 for 1
 # (XCPT_SIGNAL_INTR), 3 (XCPT_SIGNAL_KILLPROC) and 4 (XCPT_SIGNAL_BREAK), with
 # the focus and without it [OBS]; 209 for 0, 2, 5 and 0xFFFFFFFF [OBS] and for
-# any other value [INF]. There is never a pending signal (D-106).
+# any other value [INF]. Since H10d (rule 4), 1 and 3 release that type if it
+# is held; 4 changes nothing (Ctrl+Break is out of scope, section 8).
 [[op]]
 name = "ack_signal"
 id = 20
@@ -559,4 +567,35 @@ reply = true
 errors = ["ERROR_INVALID_HANDLE"]
 in = [
   { name = "hdir", type = "u32" },
+]
+
+# --- Signals (Spec H10, H10d, sections 2 and 3; D-348) -----------------------
+# The monitor of thread 1 asks after the interrupt window (section 4). Inside,
+# os2 clears the marks in console, pipes and time, then answers: deliver 1
+# with signal (XCPT_SIGNAL_INTR 1 or XCPT_SIGNAL_KILLPROC 3) and entry, the
+# address of DOS_SIGNAL_ENTRY of the DOSCALLS of the process; or deliver 0,
+# nothing to deliver, and the thread goes on where it was. A thread other
+# than thread 1 always gets deliver 0.
+[[op]]
+name = "signal_take"
+id = 29
+reply = true
+errors = []
+out = [
+  { name = "deliver", type = "u32" },
+  { name = "signal",  type = "u32" },
+  { name = "entry",   type = "u32" },
+]
+
+# The return of a handler of signal with XCPT_CONTINUE_EXECUTION (rule 5): the
+# monitor sends it after it loaded the context (monitor.signal_return). The
+# type comes from memory of the program, so os2 checks it: a type that is not
+# held changes nothing.
+[[op]]
+name = "signal_return"
+id = 30
+reply = true
+errors = []
+in = [
+  { name = "signal", type = "u32" },
 ]

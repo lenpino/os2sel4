@@ -81,6 +81,15 @@
  *   observed only when the cause is an exception]. The other threads of the
  *   process end without XCPT_ASYNC_PROCESS_TERMINATE: deviation (D-106; D-303,
  *   6).
+ * - A signal (Spec H10, H10d, rules 5, 7 and 9), from DOS_SIGNAL_ENTRY with
+ *   the frame of the monitor: XCPT_SIGNAL with one parameter, the type. The
+ *   x87 state is saved with FNSAVE before the dispatch and restored with
+ *   FRSTOR after it, because the handler runs between two instructions of the
+ *   program and the context does not carry it [PROV, H7b]. Continuing loads
+ *   the context and only then tells os2 the return (DOS_SIGNAL_RETURN, with
+ *   the type). Unresolved, it is the termination of D-303 with the number of
+ *   XCPT_SIGNAL; os2 gives it codeTerminate 3 and codeResult 0 [OBS n1 to n3].
+ *   A nested exception keeps the first cause, as any other (BUG-014).
  * - The state and the chain start clean in every new thread, because a TID is
  *   used again [PROPIA], and in thread 1 restarted for the exit routines of
  *   S13: fs:[0] = END_OF_CHAIN there is OBS for a routine of DosExitList (LISTA)
@@ -153,6 +162,7 @@ typedef struct {
 /* Private operations (api/doscalls.toml) and the stub of DosExit. */
 ULONG __syscall DOS_XCPT_END(ULONG cause, ULONG number, ULONG eip);
 ULONG __syscall DOS_XCPT_CONTEXT(ULONG pctx);
+ULONG __syscall DOS_SIGNAL_RETURN(ULONG pctx, ULONG signal);
 void __syscall DosExit(ULONG action, ULONG result);
 /* xcptasm.asm. */
 ULONG __syscall xcpt_llamar(MANEJADOR fn, REP *rep, REG *reg, ULONG *ctx, void *disp, ULONG df);
@@ -162,6 +172,12 @@ extern ULONG fs_leer(ULONG off);
 #pragma aux fs_leer = "mov eax, fs:[eax]" parm [eax] value [eax] modify exact [eax];
 extern void fs_escribir(ULONG off, ULONG v);
 #pragma aux fs_escribir = "mov fs:[eax], edx" parm [eax] [edx] modify exact [];
+/* The x87 state around the dispatch of a signal: 108 bytes in 32-bit protected mode (Intel SDM vol. 1, §8.1.10). */
+#define FPU_BYTES 108u
+extern void fpu_save(void *area);
+#pragma aux fpu_save = "fnsave [eax]" parm [eax] modify exact [];
+extern void fpu_restore(void *area);
+#pragma aux fpu_restore = "frstor [eax]" parm [eax] modify exact [];
 
 static struct estado {
     ULONG activa;      /* a termination is in course */
@@ -457,6 +473,25 @@ void __syscall xcpt_hw_c(REP *rep, ULONG *ctx)
 {
     if (despachar(rep, ctx) == CONTINUAR) {
         DOS_XCPT_CONTEXT((ULONG)ctx);   /* does not return if the monitor loads it */
+        fin(FIN_CONTEXTO, rep->num, rep->addr);
+    }
+    terminar_sin_resolver(rep, ctx);
+}
+
+/*
+ * A signal (Spec H10, H10d), from DOS_SIGNAL_ENTRY with the frame of the
+ * monitor: the report record (XCPT_SIGNAL, flags 0, ExceptionAddress = the
+ * linear EIP where the program was interrupted, one parameter: the type) and
+ * the context of the program (ContextFlags 7). Never returns.
+ */
+void __syscall xcpt_signal_c(REP *rep, ULONG *ctx)
+{
+    unsigned char fpu[FPU_BYTES];
+
+    fpu_save(fpu);
+    if (despachar(rep, ctx) == CONTINUAR) {
+        fpu_restore(fpu);
+        DOS_SIGNAL_RETURN((ULONG)ctx, rep->info[0]);   /* does not return if the monitor loads it */
         fin(FIN_CONTEXTO, rep->num, rep->addr);
     }
     terminar_sin_resolver(rep, ctx);

@@ -379,8 +379,13 @@ class AccionMonitor:
 
 # Spec H7b, R1 (decision 2): monitor.context loads a CONTEXTRECORD of the
 # guest into the vCPU of the calling thread (continuation of an exception,
-# D-297, D-299). The only one; a closed table, as GANCHOS.
-OPS_MONITOR = {"monitor.context": AccionMonitor("monitor.context", "gen_monitor_context", ("pctx",))}
+# D-297, D-299). Spec H10, H10d, rule 5: monitor.signal_return loads it the
+# same way and only then tells os2 the return of the handler of signal. A
+# closed table, as GANCHOS.
+OPS_MONITOR = {
+    "monitor.context": AccionMonitor("monitor.context", "gen_monitor_context", ("pctx",)),
+    "monitor.signal_return": AccionMonitor("monitor.signal_return", "gen_monitor_signal_return", ("pctx", "signal")),
+}
 
 
 @dataclass

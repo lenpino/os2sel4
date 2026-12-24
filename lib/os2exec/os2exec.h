@@ -386,6 +386,7 @@ struct os2exec_proc {
     uint32_t llamadas;
     uint32_t eip_term;                  /* DOS_TERM_ENTRY of its DOSCALLS, or 0 (Spec S13) */
     uint32_t eip_xcpt;                  /* DOS_XCPT_ENTRY of its DOSCALLS, or 0 (Spec H7b, R2) */
+    uint32_t eip_signal;                /* DOS_SIGNAL_ENTRY of its DOSCALLS, or 0 (Spec H10, H10d) */
     uint32_t retenciones;               /* files.hold calls of its load (Spec H7, R1; D-289, 5) */
     /*
      * Spec H10, H10a: the registry entries that the load of p reached through

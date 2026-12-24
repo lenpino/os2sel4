@@ -45,6 +45,17 @@ ULONG DOS_XCPT_CONTEXT(ULONG pctx)
     return 87;
 }
 
+/* The signal entry of xcpt.c (Spec H10, H10d, d2, part 2 c): not run here. */
+ULONG DOS_SIGNAL_RETURN(ULONG pctx, ULONG signal)
+{
+    (void)pctx;
+    (void)signal;
+    return 87;
+}
+
+void fpu_save(void *p) { (void)p; }
+void fpu_restore(void *p) { (void)p; }
+
 ULONG DOS_XCPT_END(ULONG cause, ULONG number, ULONG eip)
 {
     end_cause = cause;

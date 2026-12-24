@@ -81,6 +81,23 @@ in = [
   { name = "tid",  type = "u32" },
 ]
 
+# Spec H10, H10d, section 3 (D-348, 4): signals the notification of thread
+# tid of proc, the first step of the birth of a mark (then interrupt.raise).
+# The monitor of that thread sees it at its next seL4_VMEnter; a thread
+# blocked in a call sees it when the call returns. Only the personality.
+# INVALID_ARGUMENT: tid 0, tid out of range, a slot without a live thread or
+# a stopped one.
+[[op]]
+name = "notify"
+id = 10
+reply = true
+callers = ["personality"]
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "tid",  type = "u32" },
+]
+
 # Suspends the TCBs and cancels the pending sends with the task badges.
 [[op]]
 name = "quiesce"
