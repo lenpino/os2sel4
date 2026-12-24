@@ -60,6 +60,19 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
   end, while `ci.sh` built in the container; it was not measured at the
   moment of `test-h6s`. Logs (not versioned):
   `out/baseline-sel4-17-M0-intento2/` (`run-A.log`, `A-h6s-dir/`).
+- **Appearance of 23 December 2026, first in B** (closing of d2 of H10d,
+  attempt 1 of `scripts/ci.sh --run` on `0f136b1`): `test-h6s` in **B**
+  (VMware Fusion), right after «H6S carga linea listo»: one line
+  `consola: espera del transmisor agotada en text.write_cells us=10001`,
+  then `H6S FALLA text.write_cells 0xd`; the rest of run-B did not run. The
+  image is native and links no code of d2. `puente-tiempos.txt`: the
+  `sendall` of «linea» (2001 bytes) took 10 µs, and the gaps between two
+  reads of COM1 longer than 20 ms are 5 s later (105 145 µs at most), so
+  there is no gap around that `sendall`. By the criterion of the diagnosis
+  of the bridge, this failure goes against the hypothesis. [UNK] I do not
+  know whether the bridge of B behaves as the one of A. Load average of the
+  Mac after the run: 5.68, 6.90 and 7.98. Logs (not versioned):
+  `out/ci-d2-intento1/` (`run-B.log`, `serial/B-h6s.*`).
 - **Estado:** abierta, sin causa conocida. Los dos fallos coincidieron con una
   carga alta del Mac, pero eso no demuestra que la carga sea la causa.
 - **Qué mirar:** desde el 3 de diciembre de 2026, la línea termina con

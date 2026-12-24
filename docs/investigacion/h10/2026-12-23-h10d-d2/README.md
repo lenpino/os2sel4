@@ -401,8 +401,10 @@ runs in a row. Point g, the expectations that change, waits for the promoter.
 - P2 with console, pipes and time has no stop point. A neutral server knows
   nothing of signals and has no test channel. The host walk covers these
   orders; `k2.read` is a real case for the console whose order is not forced.
-- [UNK] The 108 bytes of the `FNSAVE` area are a fact of the x87, not of
-  OS/2. `docs/fuentes.md` has no row for it.
+- The 108 bytes of the `FNSAVE` area are a fact of the x87, not of OS/2.
+  Since `0f136b1`, `docs/fuentes.md` has a row for it, with the IBM
+  assembler reference as source. [UNK] It is not verified against the
+  manual of the processor, which the corpus does not hold.
 
 ### 8.5. Point g: the expectations that change (observed, not changed)
 
@@ -422,3 +424,143 @@ the session, and the program has no handler and ends (rule 7).
   line), so the checker found 39 of 41 keys and no end with Esc.
 - [OBS] Images without a subscriber do not change: h8t (no os2), h8 and
   h10cn (native), h10dn (its own test personality).
+
+## 9. Closing of d2
+
+The approved expectations are in `0f136b1` (approved in `8e755a3`). This
+section lists every run after that commit. No code changed between the
+runs.
+
+### 9.1. The images changed by the expectations, before `ci.sh`
+
+- [OBS] h10de in B (`out/corridas/h10de/2026-12-23T230313-B`): 50 of 50
+  checks, rc 0. The new checks are `k3.kbd` (`KbdCharIn` with the focus,
+  a handler and a real Ctrl+C by VNC: 95 and one delivery of type 1 before
+  the next instruction), `k3b.kbd` (the next read gets the key `k`, with
+  `chChar` 0x6B and `chScan` 0x25) and the nested fault of `x1.nested` in
+  COM2.
+- [OBS] h10c in B (`out/corridas/h10c/2026-12-23T230342-B`): 247 of 247
+  checks, rc 0. COM1 shows `H10C.lee set_rc=0`, `d10` with only `cb=128`,
+  `exec_rc=0`, `code_terminate=0x00000003`, `code_result=0x00000000`,
+  `signals=1`, `signal_type=3` and `unset_rc=0`. No `H10LEE.fin` line
+  appears.
+- [OBS] h8i in B (`out/corridas/h8r5/2026-12-23T230845-B`): rc 0.
+- [OBS] The SHA-256 of `H10LEE.EXE` (`48850a08...a033f0`) is the one of the
+  evidence of H10c (`docs/investigacion/h10/2026-12-17-r1/arcaos.md`, line
+  180). The program did not change.
+
+### 9.2. `scripts/ci.sh --run`
+
+The ArcaOS virtual machine in VirtualBox was powered off during both
+attempts (`VMState="poweroff"`). No image ran while `ci.sh` ran.
+
+| Step | Attempt 1 | s | Attempt 2 | s |
+| --- | --- | ---: | --- | ---: |
+| test-host | ok | 817 | ok | 899 |
+| sanitizers | ok, 33 of 33 | | ok, 33 of 33 | |
+| build-A | ok | 130 | ok | 161 |
+| build-B | ok | 345 | ok | 363 |
+| analisis | ok | 745 | ok | 799 |
+| arquitectura | ok | 5 | ok | 4 |
+| run-A | ok | 202 | ok | 207 |
+| run-B | **fails** | 543 | ok | 1421 |
+
+In both attempts, fanalyzer gave 0 new findings with 6 exceptions,
+cppcheck 0 new with 3 exceptions, and the architecture rule 0 new with 23
+exceptions.
+
+- [OBS] Attempt 1 (`out/ci-run-d2.log`, logs in `out/ci-d2-intento1/`,
+  summary in `evidencia/cierre-ci-intento1-resumen.txt`): `run-B` failed
+  at `test-h6s`. COM1 shows «H6S carga linea listo», then «H6S FALLA
+  text.write_cells 0xd»; COM2 shows `consola: espera del transmisor agotada
+  en text.write_cells us=10001`. The suites of B after `h6s` did not run.
+  This is incident I-2 (`docs/incidencias.md`), the first time in B; the
+  appearance is recorded there. The image h6s is native and links no code
+  of d2. [UNK] The cause of I-2 is still unknown.
+- [OBS] Attempt 2 (`out/ci-run-d2-intento2.log`, logs in
+  `out/ci-d2-intento2/`, summary in
+  `evidencia/cierre-ci-intento2-resumen.txt`): `ci: OK`.
+- [OBS] Attempt 2 printed five warnings of late timer interrupts
+  (`clase=irq_tardia`): `B-h10cn`, `B-h10dc`, `B-h7` and `B-s12n` (two).
+  Attempt 1 printed one, in `B-s12n`. They are measures of `time`, not
+  failures, as in the report of d1.
+
+### 9.3. Comparison with `out/baseline-H10-d2/`
+
+[OBS] `scripts/compare-baseline.py out/baseline-H10-d2/serial
+out/ci/serial` on attempt 2 compared 114 files: 103 are equal after the
+rules and 11 differ (`evidencia/cierre-baseline-resumen.txt`). Every file
+of the baseline has its counterpart, and there is no new file. The
+baseline is the closing run of d1 (`b60d6b2`).
+
+Expected differences, from the approved expectations:
+
+- [OBS] `B-h10c.com1.log`:
+  - `c1.controls`: the echo is `A^A` instead of `A^A^C`, `pcb=4` instead
+    of 5, and `bytes="41 01 0D 0A"` instead of `"41 01 03 0D 0A"`.
+  - The line `H10C.lee set_rc=0` is new.
+  - `d10.ctrlc` keeps only `cb=128`. The echo `^C`, the lines `rc`, `pcb`,
+    `ms` and `bytes` of `d10`, «H10LEE: fin» and `H10LEE.fin ok=1` are gone.
+  - `H10C.lee code_terminate` is `0x00000003` instead of `0x00000000`, and
+    the lines `signals=1`, `signal_type=3` and `unset_rc=0` are new.
+- [OBS] `B-h10c.com2.log`: the line `fin pid=5 motivo=exit codigo=0` of
+  H10LEE.EXE is replaced by `senal tecla cuenta=1 sesion=0 efectos=4`,
+  `senal entregar pid=5 tipo=3` and `fin pid=5 motivo=xcpt causa=1
+  numero=0xc0010003`. A line `senal entregar pid=1 tipo=3` follows: H10C.EXE
+  gets the same signal (rule 3), which its handler continues.
+- [OBS] `B-h8i.com2.log`: the key line `caracter=0x3 ... scan=0x2e` of
+  Ctrl+C and the two status lines after it are gone. The PS/2 byte counts
+  that follow are 4 lower (for example 111 instead of 115). This is the
+  exclusion of `ctrl_c` in `scripts/h8i_vnc.py`. `B-h8i.com1.log` is
+  equal.
+
+Differences outside the expectations:
+
+- [OBS] `B-h7b.com1.log` and `B-h7b.com2.log`: two addresses inside the
+  code of DOSCALLS moved. `EXCEPCIONES.pila despachador1` is `0x1FFE06C9`
+  instead of `0x1FFE06B9`. `SENALES.pnulo dir` and the EIP of the access
+  violation of pid 23 are `0x1FFE104D` instead of `0x1FFE0FE3`. Nothing
+  else differs, and the check of h7b passed in `run-B`. [INF] Part 2
+  added code to DOSCALLS (`xcpt.c`, `xcptasm.asm`), so the addresses of
+  the code after it moved. I did not compare the map of the module to
+  confirm it.
+- [OBS] The other six files are the categories already known in the
+  report of d1 (section 7): `A-h6s.com1.log` (8 lines) and
+  `B-h6s.com1.log` (5), the length of the capture; `A-h9a.com2.log` (19)
+  and `B-h9a.com2.log` (20), the cycles and the run identifier;
+  `B-h6b.com2.log` (14), the times of the lock of the LDT;
+  `B-h6bk.com2.log` (12 319), the time stamps of the keys. They have the
+  same number of differing lines as in d1. [INF] They are the same
+  categories; their lines were not compared one by one.
+- [OBS] In `B-h10c.com1.log`, the last four bytes of `info` of `a2.key`
+  and `a3.key` and the `ms=` values of four `H10LEE.d*` lines differ.
+  These are the time categories already described in d1.
+
+The diff of the three files `B-h10c`, `B-h7b` and `B-h8i`, with lines cut
+at 300 characters, is in `evidencia/cierre-baseline-dif-nuevas.txt`.
+`compare-baseline.py` prints only the first differing lines of each file.
+`B-h10c.com1.log` was also compared whole with `diff`, without carriage
+returns and blank lines; it shows only the differences listed above.
+
+### 9.4. h10de and h10dn after `ci.sh`
+
+The images were rebuilt first (`scripts/build.sh B h10de`, `A h10dn` and
+`B h10dn`, exit code 0), as the mitigation of I-13 asks after a change of
+`api/` or `idl/`. They ran one after another, after `ci.sh` ended.
+
+| Image | Config | Run | Checks | rc |
+| --- | --- | --- | --- | --- |
+| h10de | B | `out/corridas/h10de/2026-12-24T010301-B` | 50 of 50 | 0 |
+| h10dn | A | `out/corridas/h10dn/2026-12-24T010326-A` | 13 of 13 | 0 |
+| h10dn | B | `out/corridas/h10dn/2026-12-24T010332-B` | 13 of 13 | 0 |
+
+The checks are in `evidencia/cierre-h10de-B-comprobacion.txt`,
+`evidencia/cierre-h10dn-A-comprobacion.txt` and
+`evidencia/cierre-h10dn-B-comprobacion.txt`.
+
+### 9.5. What was not done
+
+- Stage d3 was not started.
+- No expectation other than the approved ones changed.
+- `scripts/ci.sh`, `kernel/`, `docs/conocimiento/`, `docs/revision-bugs/`
+  and `test/review/` did not change.

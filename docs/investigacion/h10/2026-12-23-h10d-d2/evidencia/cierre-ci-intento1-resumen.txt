@@ -1,0 +1,13 @@
+ci: test-host ok 817
+sanitizadores: ok, 33 de 33 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 130
+ci: build-B ok 345
+ci: analisis ok 745
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 5
+arquitectura: ok, 0 nuevos, 23 excepciones
+ci: run-A ok 202
+ci: run-B falla 543
+aviso: B-s12n.com2.log: time: medida tarde clase=irq_tardia retraso_us=500279 armado=wait cuenta=1183 cuenta_us=991 desde_carga_us=501270 vencida_sin_irq_us=0
+ci: FALLA

@@ -1,0 +1,107 @@
+B-h10c.com1.log: 392 líneas, DIFIEREN
+--- base/B-h10c.com1.log
++++ nueva/B-h10c.com1.log
+@@ -99 +99 @@
+-A^A^C
++A^A
+@@ -101,2 +101,2 @@
+-S0 H10C.c1.controls pcb=5
+-S0 H10C.c1.controls bytes="41 01 03 0D 0A"
++S0 H10C.c1.controls pcb=4
++S0 H10C.c1.controls bytes="41 01 0D 0A"
+@@ -168 +168 @@
+-S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 B0 72 03 00"
++S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 ED 84 03 00"
+@@ -172 +172 @@
+-S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 34 77 03 00"
++S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 6C 89 03 00"
+@@ -289,0 +290 @@
++S0 H10C.lee set_rc=0
+@@ -308 +309 @@
+-S0 H10LEE.d2.retroceso ms=744
++S0 H10LEE.d2.retroceso ms=775
+@@ -323 +324 @@
+-S0 H10LEE.d4.ctrlz ms=310
++S0 H10LEE.d4.ctrlz ms=341
+@@ -343 +344 @@
+-S0 H10LEE.d7.corto ms=961
++S0 H10LEE.d7.corto ms=930
+@@ -355 +356 @@
+-S0 H10LEE.d8.cero ms=341
++S0 H10LEE.d8.cero ms=310
+@@ -372,7 +372,0 @@
+-^C
+-S0 H10LEE.d10.ctrlc rc=0
+-S0 H10LEE.d10.ctrlc pcb=0x00000003
+-S0 H10LEE.d10.ctrlc ms=341
+-S0 H10LEE.d10.ctrlc bytes="03 0D 0A"
+-H10LEE: fin
+-S0 H10LEE.fin ok=1
+@@ -381 +375 @@
+-S0 H10C.lee code_terminate=0x00000000
+B-h10c.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 4, nueva 3 (máscara de S9)
+B-h10c.com2.log: quitadas «proc: fin motivo=0 codigo=7»: base 1, nueva 1 (máscara de S9)
+B-h10c.com2.log: quitadas «proc: fin motivo=1 codigo=1»: base 0, nueva 1 (máscara de S9)
+B-h10c.com2.log: quitadas «proc: fin motivo=2 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h10c.com2.log: 28 líneas, DIFIEREN
+--- base/B-h10c.com2.log
++++ nueva/B-h10c.com2.log
+@@ -21 +21,3 @@
+-os2: fin pid=5 motivo=exit codigo=0
++os2: senal tecla cuenta=1 sesion=0 efectos=4
++os2: senal entregar pid=5 tipo=3
++os2: fin pid=5 motivo=xcpt causa=1 numero=0xc0010003 eip=0x1ffe0000 modulo=DOSCALLS offset=obj1:281+0xc
+@@ -22,0 +25 @@
++os2: senal entregar pid=1 tipo=3
+B-h7b.com1.log: 1476 líneas, DIFIEREN
+--- base/B-h7b.com1.log
++++ nueva/B-h7b.com1.log
+@@ -266 +266 @@
+-S0 EXCEPCIONES.pila despachador1=0x1FFE06B9
++S0 EXCEPCIONES.pila despachador1=0x1FFE06C9
+@@ -1413 +1413 @@
+-S0 SENALES.pnulo dir=0x1FFE0FE3
++S0 SENALES.pnulo dir=0x1FFE104D
+B-h7b.com2.log: quitadas «os2: terminacion modulo=ESINI»: base 1, nueva 1 (líneas de D-228, S13)
+B-h7b.com2.log: quitadas «os2: terminacion modulo=XCTERMD»: base 3, nueva 3 (líneas de D-228, S13)
+B-h7b.com2.log: quitadas «os2: terminacion rutinas=1»: base 4, nueva 4 (líneas de D-228, S13)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 31, nueva 31 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=42»: base 2, nueva 2 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=43»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=44»: base 2, nueva 2 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=45»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=46»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=47»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=49»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=60»: base 3, nueva 3 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=61»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=63»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=99»: base 13, nueva 13 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=1 codigo=1»: base 19, nueva 19 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=1 codigo=2»: base 4, nueva 4 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=1 codigo=4»: base 2, nueva 2 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 4, nueva 4 (máscara de S9)
+B-h7b.com2.log: 382 líneas, DIFIEREN
+--- base/B-h7b.com2.log
++++ nueva/B-h7b.com2.log
+@@ -305 +305 @@
+-os2: excepcion pid=23 kind=2 vector=0 error=0x182 addr=0x0 eip=0x1ffe0fe3 -> entregar numero=0xc0000005 info0=0x2 info1=0x0
++os2: excepcion pid=23 kind=2 vector=0 error=0x182 addr=0x0 eip=0x1ffe104d -> entregar numero=0xc0000005 info0=0x2 info1=0x0
+B-h8i.com1.log: 0 líneas, iguales
+B-h8i.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h8i.com2.log: 133 líneas, DIFIEREN
+--- base/B-h8i.com2.log
++++ nueva/B-h8i.com2.log
+@@ -119,3 +118,0 @@
+-consola tecla caracter=0x3 unicode=0x3 scan=0x2e estado=0x184 ext=0x0
+-consola ps2 bytes=110 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+-consola vga console_write llamadas=0 bytes=0
+@@ -123 +120 @@
+-consola ps2 bytes=115 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
++consola ps2 bytes=111 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+@@ -126 +123 @@
+-consola ps2 bytes=117 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
++consola ps2 bytes=113 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+@@ -128 +125 @@
+-consola ps2 bytes=117 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
++consola ps2 bytes=113 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
