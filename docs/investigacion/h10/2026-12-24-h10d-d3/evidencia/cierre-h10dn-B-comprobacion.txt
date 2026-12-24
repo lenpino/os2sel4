@@ -1,0 +1,14 @@
+ok    H10DN p1.console st=INTERRUPTED n=0 bytes=""
+ok    H10DN p2.pipes st=INTERRUPTED n=0 bytes=""
+ok    H10DN p3.time st=INTERRUPTED n=0 bytes=""
+ok    H10DN p4.console st=OK n=4 bytes="6F 6B 0D 0A"
+ok    H10DN p4.time st=OK n=0 bytes=""
+ok    H10DN p5.pipes st=OK n=1 bytes="78"
+ok    H10DN p6.console st=OK n=3 bytes="03 0D 0A"
+ok    personalidad: 14 líneas, en el orden esperado
+ok    fin
+ok    OK de la personalidad
+ok    ninguna línea «H10DN FALLA»
+ok    COM1: eco de p4 'ok\r\n'
+ok    COM1: un solo eco de Ctrl+C, el de p6 (vistos 1)
+h10dn: 13 de 13 ok, 0 fallas

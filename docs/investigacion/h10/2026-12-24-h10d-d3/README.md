@@ -1,11 +1,14 @@
-# H10d, stage d3: the contrast with ArcaOS (stopped at a second difference)
+# H10d, stage d3: the contrast with ArcaOS, and the closing
 
-Summary. The first stop (`pcbActual` of `DosRead` with 95) was decided as
-option A with an adjustment (`0a71492`), and that change is done: h10de
-gives 52 of 52 and the b1 and r2 cases of h10ds now match (section 7). A
-repetition of h10ds found a second, intermittent difference in one case of
-three runs: `sleeps_interrupted` of H10SIG3 f5. The stage stops again, for
-a decision (section 8). The closing of d3 did not run.
+Summary. Both differences found in d3 were decided and applied:
+`pcbActual` of `DosRead` with 95 (`0a71492`, section 7) and
+`sleeps_interrupted` in m4, f5 and r3 (`b78b92a`, section 8). The closing
+is green on the first attempt: `scripts/ci.sh --run`, h10de 52 of 52,
+h10ds 111 of 111 and h10dn 13 of 13 in A and B (section 11). The stage
+stops for review.
+
+Sections 1 to 6 are the report of the first stop, kept as they were
+written; sections 7 to 11 come after it.
 
 Labels: [OBS] observed in a run (with its log), [INF] inferred, [UNK] not
 known. Requested in `out/borrador-h10-2026-12-15/H10d-d3-claude-code.txt`;
@@ -144,7 +147,7 @@ for and what ArcaOS showed:
 - A later `VER` answers, and `EXIT` ends H10SH.EXE with `codeTerminate` 0
   and `codeResult` 0.
 
-## 6. What was not done
+## 6. What was not done (at the first stop)
 
 - No production code and no expectation changed after the difference.
 - The closing of d3 (`scripts/ci.sh --run`, the comparison with the
@@ -276,3 +279,145 @@ the three of `sleeps_interrupted`. m4 and r3 gave 1 in the three runs.
   try failed in `dos_read` because `out/gen` was not regenerated; with
   `scripts/stubgen.sh` first, all passed.
 - h10de 3 and h10ds 2 and 3, in the table of section 7.
+
+## 10. What changes when D-310 ends (not changed)
+
+D-310 (Ctrl+C is a key, without a signal) stays in force until H10d closes
+(D-327, 5; D-348, closing of d2). This list is what the closing would
+touch; nothing in it was changed. It comes from `git grep D-310` outside
+`docs/decisiones.md` and `docs/investigacion/`.
+
+What remains true after D-310: without a subscriber of the break key, the
+neutral `console` still treats 0x03 as a key. Since d2, `os2` subscribes,
+so an OS/2 session gets the signal. The references below describe that
+fallback with «D-310» as the reason, or say that Ctrl+C is only a key.
+
+Documentation:
+
+- `docs/fuentes.md`, line 203, row «Ctrl+c como tecla» (D-310 and D-316):
+  [PROV], an extrapolation tied to D-310. The value as a key in ASCII mode
+  stops being reachable from an OS/2 session; D-316 says that the value as
+  a key would then be observed in binary mode, if os2sel4 implements it.
+  The row would say that, and would no longer cite D-310 as in force.
+- `docs/specs/H8.md`, line 20: «Ctrl+C es una tecla, sin señal, hasta la
+  entrega asíncrona (D-106)». A note that it ended with H10d.
+- `docs/specs/H9.md`, line 179, F8: Ctrl+C is the character 0x03. A note
+  that F8 is done by H10d.
+- `docs/specs/H10.md`, lines 311, 723, 816 and 830: the list of the stage
+  and the closing say that D-310 ends.
+- `servers/console/README.md`, line 264: «Ctrl+C: it is the key 0x03
+  (D-310) … its interruption is of H10d». It would describe the subscriber
+  and the fallback without a subscriber.
+- `test/h10c/README.md`, line 74, and `test/h10dn/README.md`, line 38
+  (p6.console, «no subscriber: D-310»): the reason would be the fallback
+  without a subscriber, not D-310.
+
+Comments:
+
+- `idl/core/text.toml`, line 253: «Without a subscriber, Ctrl+C stays the
+  key 0x03, as today (D-310)».
+- `lib/consola/consola.c`, line 59, `BREAK_KEY` «Ctrl+C (D-310)».
+- `lib/consola/consola.h`, line 29: «as before (D-310)».
+- `lib/consola/line.h`, line 21: Ctrl+C enters the line as «^C» [PROV]
+  (D-310). It stays true without a subscriber.
+- `servers/console/console.c`, line 63: «Ctrl+C is the key 0x03 (D-310)».
+- `test/consola/test_consola.c`, line 394, and `scripts/h10c.py`, line 468:
+  the case without a subscriber.
+
+Not to be touched in d3: `docs/conocimiento/T1-H8/` cites D-310 in
+`README.md` and `revision-propuesta.json`; the borrador excludes
+`docs/conocimiento/`. `docs/decisiones.md` (D-310, D-316, D-327, D-347 and
+D-348) is for the promoter.
+
+[INF] None of these changes a program output or a baseline: they are
+comments and documentation. The expectations that changed with the end of
+D-310 in practice (`c1.controls`, `d10`, `h8i`) were already changed in d2
+(«Expectations that change in d2»).
+
+## 11. The closing of d3
+
+Requested in `out/borrador-h10-2026-12-15/H10d-d3-claude-code.txt`, after
+`b78b92a`. Code: `3c560f8`. Before the closing, the images of I-13 were
+rebuilt (section 9), `VBoxManage` showed the VM of ArcaOS in `poweroff`,
+and no image ran at the same time as `ci.sh`.
+
+### 11.1. `scripts/ci.sh --run`
+
+[OBS] Attempt 1 ended with «ci: OK» and exit code 0 (`out/d3-ci-run-1.log`;
+copy of `out/ci` in `out/ci-d3-intento1`; `evidencia/cierre-ci-salida.txt`).
+Every step passed: host tests (33 of 33 sets with ASan and UBSan), builds
+of A and B, analysis (0 new findings of `fanalyzer` and `cppcheck`),
+architecture rule, `run-A` and `run-B`. There was no second attempt.
+
+[OBS] `ci.sh` printed five warnings «time: medida tarde», in the same files
+as in the baseline: `B-h10cn`, `B-h10dc`, `B-h7` and twice `B-s12n`. In the
+baseline the five have the class `irq_tardia`; in this run the warning of
+`B-h10dc` has the class `a_tiempo`, with a delay of 499 904 µs. They are
+warnings, not failures.
+
+### 11.2. Comparison with `out/baseline-H10-d3/`
+
+[OBS] `scripts/compare-baseline.py out/baseline-H10-d3/serial
+out/ci/serial` compared 114 files: 107 are equal after the rules and 7
+differ (`evidencia/cierre-baseline.txt`). Every file of the baseline has
+its counterpart, and there is no new file.
+
+- [OBS] Six files are the categories already known in the reports of d1
+  and d2, with the same number of differing lines as in d2:
+  `A-h6s.com1.log` (8) and `B-h6s.com1.log` (5), the length of the
+  capture; `A-h9a.com2.log` (19) and `B-h9a.com2.log` (20), the cycles and
+  the run identifier; `B-h6b.com2.log` (14), the times of the lock of the
+  LDT; `B-h6bk.com2.log` (12 319), the time stamps of the keys. [INF] They
+  are the same categories; their lines were not compared one by one.
+- [OBS] `B-h10c.com1.log`, compared whole with `diff` without carriage
+  returns and blank lines (`evidencia/cierre-baseline-dif-h10c.txt`): only
+  the last four bytes of `info` of `a2.key` and `a3.key` and the `ms=`
+  values of `H10LEE.d3`, `d5` and `d6` differ. These are the time
+  categories of d1 and d2.
+
+[OBS] No difference comes from the changes of d3. [INF] The images of
+`ci.sh` do not read the console or a pipe with 95, so the `on_error` of
+`DosRead` does not show in them.
+
+### 11.3. h10de, h10ds and h10dn
+
+They ran after `ci.sh` ended, one after another, after a rebuild of their
+images.
+
+| Image | Config | Run | Checks | rc |
+| --- | --- | --- | --- | --- |
+| h10de | B | `out/corridas/h10de/2026-12-24T100701-B` | 52 of 52 | 0 |
+| h10ds | B | `out/corridas/h10ds/2026-12-24T100725-B` | 111 of 111 | 0 |
+| h10dn | A | `out/corridas/h10dn/2026-12-24T101351-A` | 13 of 13 | 0 |
+| h10dn | B | `out/corridas/h10dn/2026-12-24T101358-B` | 13 of 13 | 0 |
+
+[OBS] In h10ds, `sleeps_interrupted` was 1 in m4, f5 and r3, as in ArcaOS.
+The evidence is `evidencia/cierre-*-comprobacion.txt`.
+
+### 11.4. Every attempt of d3
+
+| Attempt | Result | Reference |
+| --- | --- | --- |
+| h10de 1 | 51 of 52 (`p1.write`, `n`) | `out/corridas/h10de/2026-12-24T072600-B`, section 2 |
+| h10de 2 | 52 of 52 | `out/corridas/h10de/2026-12-24T072645-B` |
+| h10ds 1 | 100 of 102 (b1, r2); first stop | `out/corridas/h10ds/2026-12-24T073638-B` |
+| host tests after `0a71492` | 1 failure (`out/gen` not regenerated), then OK | section 9 |
+| `ci.sh` 1 after `0a71492` | failure in `test_h7r4` | section 9 |
+| `ci.sh` 2 after `0a71492` | OK | section 9 |
+| h10de 3 | 52 of 52 | `out/corridas/h10de/2026-12-24T080310-B` |
+| h10ds 2 | 107 of 108 (f5); second stop | `out/corridas/h10ds/2026-12-24T080338-B` |
+| h10ds 3 | 108 of 108 | `out/corridas/h10ds/2026-12-24T081122-B` |
+| new checker on h10ds 1, 2, 3 | 109, 111 and 111 of 111 | section 8 |
+| `ci.sh --run` 1 | OK | section 11.1 |
+| h10de, h10ds, h10dn A and B | all passed | section 11.3 |
+
+## 12. Limits of the closing
+
+- No decision is registered, and D-310 is not changed: section 10 is a
+  list for the promoter.
+- H10e and the slack of FAT16 were not started.
+- `docs/conocimiento/`, `docs/revision-bugs/`, `test/review/`, `kernel/`
+  and `scripts/ci.sh` are unchanged in d3.
+- Known limit, unchanged: `DosWrite` with 95 does not write `pcbActual`, and
+  that is not observed in ArcaOS (`p1.write`).
+- [UNK] Whether ArcaOS can give 0 in `sleeps_interrupted` of m4, f5 or r3.
