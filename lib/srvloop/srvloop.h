@@ -55,3 +55,9 @@ void srv_defer_init(uint32_t slots);
 
 /* Slots of the bank holding a saved caller (Spec S10, R8): the OS/2 server logs it. */
 uint32_t kal42_defer_in_use(void);
+
+#ifdef OS2_PRUEBA_SENAL
+/* Test image h10de (Spec H10, H10d, section 5, level 3): one line «<srv>:
+ * prueba diferidas=… respondidas=… descartadas=… pendientes=… marcas=…». */
+void srv_defer_report(const char *srv, uint32_t marks);
+#endif

@@ -665,6 +665,16 @@ $MXWCC -fo="$OBJ/h10mx/sustituto.o" "$MX/sustituto.c"
 link h10mx/H10EXE3M.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10mx/h10exe3.o" "file $OBJ/h10mx/sustituto.o" \
     "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk"
 
+# The guest of the test image h10de (Spec H10, H10d, d2, part 2 e and f;
+# test/h10de/README.md), for os2sel4 only, into out/s0/h10de/: H10DE.EXE,
+# with the helpers of test/h10/h10.o and its x87 part fpu.asm. A new binary
+# only (D-293).
+mkdir -p "$OUT/h10de" "$OBJ/h10de"
+$WCC -i="$ROOT/test/h10" -fo="$OBJ/h10de/h10de.o" "$ROOT/test/h10de/h10de.c"
+$WASM -fo="$OBJ/h10de/fpu.o" "$ROOT/test/h10de/fpu.asm"
+link h10de/H10DE.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10de/h10de.o" "file $OBJ/h10de/fpu.o" \
+    "file $OBJ/h10/h10.o" "$LIB" "@$ROOT/test/h10/h10.lnk"
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

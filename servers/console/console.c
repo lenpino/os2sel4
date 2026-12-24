@@ -524,6 +524,9 @@ enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_proci
 #ifdef CONSOLA_REGISTRO_TECLAS
     contadores_publicar();   /* the counters when a process ends (Spec H8, R5) */
 #endif
+#ifdef OS2_PRUEBA_SENAL
+    srv_defer_report("console", marks_count(&marcas));   /* test image h10de (Spec H10, H10d, section 5) */
+#endif
     return OS_OK;
 }
 

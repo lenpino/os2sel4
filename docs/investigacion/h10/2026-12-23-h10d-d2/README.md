@@ -275,3 +275,127 @@ console, pipes and time, and c to g. All pass on the real core.
 - [OBS] As a check that the tests can fail, the mutants
   `core-ending_candidate` and `core-raise_first`, run with the directed
   tests, make them fail (not recorded as evidence; run by hand).
+
+## 8. Part 2: points a to f (before the stop of point g)
+
+Summary: Ctrl+C now reaches an OS/2 program as `XCPT_SIGNAL` in B. The image
+`h10de` forces P1 to P9 with stop points and passes 46 of 46 checks in three
+runs in a row. Point g, the expectations that change, waits for the promoter.
+
+### 8.1. What changed
+
+- **a. Root task and os2.**
+  - `task.notify` (id 10, personality only): the root task copies the cap of
+    the notification of the thread and signals it (`hilo_avisar`).
+  - os2 links `lib/os2signal/`, subscribes to the break key after
+    `task.ready` and runs the effects of the core in their order
+    (`senal_efectos`). It answers the cancelled waits of `os2` itself with
+    95: `DosWaitChild`, `DosWaitThread` and `DosRequestMutexSem`.
+  - New operations `os2proc.signal_take` (29) and `os2proc.signal_return`
+    (30). `signal_take` validates that the caller is thread 1.
+    `signal_return` releases only the type it states, and only types 1 and 3
+    (rule 4: releasing a type that is not held has no effect).
+  - `DosSetSignalExceptionFocus` gives the real focus to the core only when
+    it returns 0. `DosAcknowledgeSignalException` releases the type.
+  - The process gets its session from its parent, or the default session at
+    startup. The start of the termination tells the core
+    (`os2signal_ending`), and the stop of thread 1 clears the marks.
+- **b. Monitor.** The NOTIF branch opens the interrupt window as the gate
+  does. The exit with reason 7 calls `signal_take`, validates the reply as
+  the H7b frames are validated, and enters the frame through the same code
+  as the exceptions (`entrar_marco`, taken out of `entregar`). The gate
+  image keeps its own NOTIF and does not build `senal`.
+- **c. DOSCALLS.** `DOS_SIGNAL_ENTRY` (private 0xFFEF) clears DF and goes to
+  `xcpt_signal_c`. That function saves the x87 state (`FNSAVE`), dispatches,
+  restores the x87 state and calls `DOS_SIGNAL_RETURN` (private 0xFFEE,
+  `monitor.signal_return`). The monitor loads the context first and only
+  then tells os2 (rule 5). Without a handler, or with every handler
+  continuing the search, the termination of D-303 runs, and os2 gives
+  `codeTerminate` 3 and `codeResult` 0 for an unresolved `XCPT_SIGNAL`
+  (rule 7).
+- **d. APIRET.** `DosSleep` maps INTERRUPTED to 322 (`ERROR_TS_WAKEUP`, new
+  in `api/errors.toml`, row «DosSleep» of `docs/fuentes.md`). The other maps
+  keep 95; `KbdCharIn` gets 95 by the default rule, marked [PROV] in a
+  comment. `wait_child`, `wait_thread` and `request_mutex` declare
+  `ERROR_INTERRUPT`.
+- **e. The image `h10de`** (B only, `test/h10de/README.md`): the servers of
+  h10c built with `OS2_PRUEBA_SENAL`. The guest arms a stop point with
+  `DosAcknowledgeSignalException(0x5E5E0000 | point)`; at the point, os2
+  attends one key in the same turn. The monitor stops P1, P3 and P5; os2
+  stops P2, P7, P8 and P9; the guest makes P4 and P6. `lib/srvloop` counts
+  deferred, answered and dropped replies, and console, pipes, time and os2
+  write the counters when a process ends.
+- **f. Floating point.** Case `f1.x87`: thread 1 sums the square roots of 1
+  to 2000 on the x87 stack (`fpu.asm`) while thread 2 asks for 100 keys. The
+  handler runs `FNINIT` and leaves three values on the x87 stack.
+
+### 8.2. Attempts in B (`scripts/test-h10de.sh B`)
+
+| Run | Result | Cause |
+| --- | --- | --- |
+| `2026-12-23T205521-B` | the program ended at the first signal | the guest |
+| `2026-12-23T210126-B` | P1 passed with console, pipe and sleep; `p1.child` ended the program | os2 and the IDL |
+| `2026-12-23T210732-B` | 25 of 42; `p6.no_ack` never ended | the guest |
+| `2026-12-23T211338-B` | 42 of 42, but the program faulted after its last line | the guest |
+| `2026-12-23T211437-B` | 46 of 46 | — |
+| `2026-12-23T214431-B` | 46 of 46; no `rc.txt` | `ci.sh` running at the same time |
+| `2026-12-23T214455-B` | 46 of 46 | — |
+
+- [OBS] Run 1: os2 logged `fin ... motivo=xcpt causa=2` (an invalid
+  registration record). The record of the guest was a static variable;
+  DOSCALLS accepts only records on the stack. The record now lives in the
+  frame of `sonda` and of the child.
+- [OBS] Run 2: the monitor logged `error interno ... ordinal=0x118
+  estado=95`. The generated client rejects 95 because `wait_child` did not
+  declare `ERROR_INTERRUPT`. The three waits of `os2` now declare it.
+- [OBS] Run 3: the handler of `p6.no_ack` asked for a key at every delivery
+  at depth 1. Each return released the held signal, the next one came at
+  depth 1 (rule 5, as expected), and the handler asked again, without end.
+  The keys of P6 now come only at the first delivery of the case.
+- [OBS] Run 4: after `fin ok=1`, `monitor: marco invalido` and an access
+  violation at EIP 0x53. The record stayed in the chain after `sonda`
+  returned, and the notice of the end called a handler from a dead frame.
+  The guest now calls `DosUnsetExceptionHandler` first. The checker now
+  requires `os2: fin pid=1 motivo=exit codigo=0`, the three ends of rule 7,
+  and no `marco invalido`, because run 4 passed without them.
+- [INF] Run 6: the script stopped between `sha256.txt` and `rc.txt`.
+  `scripts/ci.sh` was rebuilding `out/guest/` in the container at that
+  moment, so `out/guest/H10SH.EXE` was probably missing for the `-f` test.
+  The checks of that run were complete.
+
+### 8.3. What run 7 shows
+
+- [OBS] P1 and P2 with each wait: 95, and 322 for `DosSleep`; the handler ran
+  before the next instruction of the program. The second wait finishes
+  normally (child result 7, the thread ends, the mutex is taken).
+- [OBS] P3 with each wait: rc 0 and one delivery before the next
+  instruction. `p3.con` read the line typed by VNC (4 bytes).
+- [OBS] P4 and P5: one delivery each. At P5 the second key merged (os2 logged
+  `efectos=0` for it).
+- [OBS] P6: before and after the acknowledgement, two deliveries with depth
+  2; without the acknowledgement, two deliveries with depth 1.
+- [OBS] P7 with `DosWaitChild`: before the reply, 95 and a second wait gets
+  `codeTerminate` 3; after it, rc 0. With `DosExecPgm`, rc 0, the child
+  result 9, and one delivery after the call.
+- [OBS] P8 and P9: the child with the focus. Before its end, the parent gets
+  nothing; after the end starts, the parent gets the signal (rule 2).
+- [OBS] Rule 7: no handler, `XCPT_CONTINUE_SEARCH`, and a handler that
+  faults at `XCPT_PROCESS_TERMINATE` all give `codeTerminate` 3 and
+  `codeResult` 0. os2 logged `causa=1 numero=0xc0010003` for the three.
+  [UNK] The log does not show that the nested fault of `x1.nested`
+  happened; only that the first cause stayed.
+- [OBS] Rule 9: 100 deliveries during the x87 loop, at least one with the EIP
+  inside `fpu_sum`, and no sum differed from the reference.
+- [OBS] Real keys by VNC: `k1.loop` was interrupted; `k2.read` gave 95 with 0
+  bytes after `abc` and Ctrl+C; the next read returned `ok\r\n`. COM1 shows
+  the echo `abc` and no `^C`.
+- [OBS] Level 3: the last lines give, for console, pipes, time and os2,
+  deferred = answered + dropped, none pending and no mark.
+
+### 8.4. Limits
+
+- P2 with console, pipes and time has no stop point. A neutral server knows
+  nothing of signals and has no test channel. The host walk covers these
+  orders; `k2.read` is a real case for the console whose order is not forced.
+- [UNK] The 108 bytes of the `FNSAVE` area are a fact of the x87, not of
+  OS/2. `docs/fuentes.md` has no row for it.

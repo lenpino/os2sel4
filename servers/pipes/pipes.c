@@ -284,6 +284,9 @@ enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_proci
 {
     (void)caller;
     pipes_salir(&pipes, proc);
+#ifdef OS2_PRUEBA_SENAL
+    srv_defer_report("pipes", marks_count(&marcas));   /* test image h10de (Spec H10, H10d, section 5) */
+#endif
     return OS_OK;
 }
 

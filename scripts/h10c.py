@@ -9,6 +9,13 @@ Usage:
   h10c.py comprobar h10cn COM1_LOG COM2_LOG OUT_DIR
   h10c.py teclas h10dn qmp|vnc SOCKET|PORT COM2_LOG OUT_DIR
   h10c.py comprobar h10dn COM1_LOG COM2_LOG OUT_DIR
+  h10c.py teclas h10de vnc PORT COM1_LOG OUT_DIR
+  h10c.py comprobar h10de COM1_LOG COM2_LOG OUT_DIR
+
+The test image h10de (Spec H10, H10d, d2, part 2 e and f;
+test/h10de/README.md) writes «S0 H10DE.<case> <field>=<value>» on COM1;
+comprobar h10de checks them against ESPERADO_E and the counters of the
+servers on COM2.
 
 The image h10dn (Spec H10, H10d, d2, part 1c; test/h10dn/README.md) uses
 the same keys: its markers «H10DN <case> wait=1» are on COM2, and
@@ -231,8 +238,18 @@ PASOS_D = [
     (mark_d("p5.pipes"), "<ctrl-c>", 0),
     (mark_d("p6.console"), "<ctrl-c><ret>", 0),
 ]
-PASOS_POR_IMAGEN = {"h10c": PASOS, "h10cn": PASOS_N, "h10dn": PASOS_D}
-FIN = {"h10c": r"S0 H10C\.fin ok=1", "h10cn": r"H10CN fin", "h10dn": r"H10DN (OK|FALLA)"}
+# The test image h10de (Spec H10, H10d, d2, part 2 e and f;
+# test/h10de/README.md): markers «S0 H10DE.<case> wait=1» on COM1. The stop
+# points need no key; only these cases do.
+PASOS_E = [
+    (mark("H10DE", "p3.con", "wait"), "ok<ret>", 0),
+    (mark("H10DE", "k1.loop", "wait"), "<ctrl-c>", 0),
+    (mark("H10DE", "k2.read", "wait"), "abc<ctrl-c>", 0),
+    (mark("H10DE", "k2b.read", "wait"), "ok<ret>", 0),
+]
+PASOS_POR_IMAGEN = {"h10c": PASOS, "h10cn": PASOS_N, "h10dn": PASOS_D, "h10de": PASOS_E}
+FIN = {"h10c": r"S0 H10C\.fin ok=1", "h10cn": r"H10CN fin", "h10dn": r"H10DN (OK|FALLA)",
+       "h10de": r"S0 H10DE\.fin ok=1"}
 
 
 def com1(log):
@@ -500,6 +517,126 @@ def comprobar_d(args):
     return 0 if fallas == 0 else 1
 
 
+# --- h10de (Spec H10, H10d, d2, part 2 e and f) -------------------------------------------
+#
+# Fields of a case (test/h10de/h10de.c): rc, d (deliveries to the handler in the
+# case), antes (1: the first delivery ran before the program's next instruction,
+# I6), tipo (ExceptionInfo[0] of the last one), prof (deepest nesting).
+TC_EXIT, TC_KILLPROCESS = "0", "3"
+
+
+def caso_e(rc, d="1", antes="1", prof="1", **otros):
+    c = {"rc": str(rc), "d": str(d), "antes": str(antes), "tipo": "1", "prof": str(prof)}
+    c.update({k: str(v) for k, v in otros.items()})
+    return c
+
+
+def sin_senal(rc=0, **otros):
+    c = {"rc": str(rc), "d": "0", "antes": "0"}
+    c.update({k: str(v) for k, v in otros.items()})
+    return c
+
+
+ESPERADO_E = {
+    # P1 and P2: the wait is cancelled; rule 6 gives 95, and 322 for DosSleep.
+    "p1.con": caso_e(95, n=0),
+    "p1.pipe": caso_e(95, n=0),
+    "p1.sleep": caso_e(322),
+    "p1.child": caso_e(95, fin_rc=0, fin_result=7),
+    "p1.thread": caso_e(95, fin_rc=0),
+    "p1.mutex": caso_e(95, fin_rc=0),
+    "p2.child": caso_e(95, fin_rc=0, fin_result=7),
+    "p2.thread": caso_e(95, fin_rc=0),
+    "p2.mutex": caso_e(95, fin_rc=0),
+    # P3: the call finishes normally; the signal comes before the next instruction.
+    "p3.con": caso_e(0, n=4),
+    "p3.pipe": caso_e(0, n=1),
+    "p3.sleep": caso_e(0),
+    "p3.child": caso_e(0, fin_rc=0, fin_result=6),
+    "p3.thread": caso_e(0, fin_rc=0),
+    "p3.mutex": caso_e(0, fin_rc=0),
+    # P4 and P5: a loop; at P5 the second key merges (rule 4).
+    "p4.loop": caso_e(0),
+    "p5.merge": caso_e(0),
+    # P6 (rule 4 and 5): held until the acknowledgement (nested) or the return (depth 1).
+    "p6.before_ack": caso_e(0, d=2, prof=2),
+    "p6.after_ack": caso_e(0, d=2, prof=2),
+    "p6.no_ack": caso_e(0, d=2, prof=1),
+    # P7: the end of the child in the same turn. Before the reply, the wait is
+    # cancelled (95) and a second DosWaitChild takes the end; after it, rc 0.
+    # A synchronous DosExecPgm is never interrupted (rule 4).
+    "p7.wait_before": caso_e(95, fin_rc=0, terminate=TC_KILLPROCESS, result=0),
+    "p7.wait_after": caso_e(0, fin_rc=0, terminate=TC_KILLPROCESS, result=0),
+    "p7.exec_before": caso_e(0, terminate=TC_EXIT, result=9),
+    "p7.exec_after": caso_e(0, terminate=TC_EXIT, result=9),
+    # P8: the child has the focus. Before its end the key is its own; after it
+    # the child is ending and the key goes to the parent (rule 2).
+    "p8.before": sin_senal(terminate=TC_EXIT, result=8),
+    "p8.after": caso_e(0, terminate=TC_EXIT, result=8),
+    # P9: the same with DosKillProcess from the parent.
+    "p9.before": sin_senal(fin_rc=0, terminate=TC_KILLPROCESS, result=0),
+    "p9.after": caso_e(0, fin_rc=0, terminate=TC_KILLPROCESS, result=0),
+    # Rule 7: no handler, XCPT_CONTINUE_SEARCH, and a nested fault (BUG-014).
+    "n1.none": sin_senal(terminate=TC_KILLPROCESS, result=0),
+    "n3.search": sin_senal(terminate=TC_KILLPROCESS, result=0),
+    "x1.nested": sin_senal(terminate=TC_KILLPROCESS, result=0),
+    # Rule 9 (part 2 f): the same sum after every interruption.
+    "f1.x87": {"d": "100", "distintas": "0", "dentro_min": "1", "vueltas_min": "1"},
+    # The real key by VNC: a loop, a read whose line is dropped, and the next read.
+    "k1.loop": caso_e(0),
+    "k2.read": caso_e(95, n=0),
+    "k2b.read": {"rc": "0", "bytes": '"6F 6B 0D 0A"'},
+}
+SERVIDORES_E = ("console", "pipes", "time", "os2")
+
+
+def comprobar_e(args):
+    log1, log2, out = args
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    texto, com2 = com1(log1), com1(log2)
+    v = {caso: dict(campos) for caso, campos in valores(texto, "H10DE").items()}
+    lineas, fallas = [], 0
+
+    def anotar(ok, msg):
+        nonlocal fallas
+        lineas.append(("ok    " if ok else "FALLA ") + msg)
+        fallas += 0 if ok else 1
+
+    for caso, campos in ESPERADO_E.items():
+        visto = v.get(caso, {})
+        dif = {k: (visto.get(k), e) for k, e in campos.items() if visto.get(k) != e}
+        anotar(not dif, f"{caso} {' '.join(f'{k}={visto.get(k)}' for k in campos)}"
+               + ("" if not dif else f" esperado {' '.join(f'{k}={e}' for k, (_, e) in dif.items())}"))
+    anotar(v.get("fin", {}).get("unset_rc") == "0", "fin unset_rc=0")
+    anotar(v.get("fin", {}).get("ok") == "1", "fin ok=1")
+    # The end of H10DE.EXE itself, pid 1: a normal exit with 0.
+    anotar(re.search(r"^os2: fin pid=1 motivo=exit codigo=0\r?$", com2, re.M) is not None,
+           "COM2: os2: fin pid=1 motivo=exit codigo=0")
+    # The children of rule 7: the end of an unresolved XCPT_SIGNAL, three times.
+    n = len(re.findall(r"^os2: fin pid=\d+ motivo=xcpt causa=1 numero=0xc0010003 ", com2, re.M))
+    anotar(n == 3, f"COM2: tres fines sin resolver de XCPT_SIGNAL (vistos {n})")
+    anotar("marco invalido" not in com2, "ninguna línea «marco invalido» en COM2")
+    # Level 3 of section 5: the last line of each server, after the last end.
+    rx = re.compile(r"^(\w+): prueba diferidas=(\d+) respondidas=(\d+) descartadas=(\d+) pendientes=(\d+) "
+                    r"marcas=(\d+)\r?$", re.M)
+    ultimas = {}
+    for m in rx.finditer(com2):
+        ultimas[m.group(1)] = tuple(int(x) for x in m.groups()[1:])
+    for s in SERVIDORES_E:
+        c = ultimas.get(s)
+        ok = c is not None and c[0] == c[1] + c[2] and c[3] == 0 and c[4] == 0
+        anotar(ok, f"contadores {s}: " + ("sin línea" if c is None else
+               f"diferidas={c[0]} respondidas={c[1]} descartadas={c[2]} pendientes={c[3]} marcas={c[4]}"))
+    for p in ("informe interno", "os2: senal suscripcion falla"):
+        anotar(p not in com2, f"ninguna línea «{p}» en COM2")
+    with open(out / "comprobacion.txt", "w") as f:
+        f.write("\n".join(lineas) + "\n")
+        f.write(f"h10de: {len(lineas) - fallas} de {len(lineas)} ok, {fallas} fallas\n")
+    print(f"h10de comprobar: {len(lineas) - fallas} de {len(lineas)} ok, {fallas} fallas ({out / 'comprobacion.txt'})")
+    return 0 if fallas == 0 else 1
+
+
 def comprobar(args):
     log, out = args
     out = Path(out)
@@ -566,7 +703,7 @@ def comprobar(args):
 
 def main():
     a = sys.argv[1:]
-    if len(a) == 6 and a[0] == "teclas" and a[1] in ("h10c", "h10cn", "h10dn") and a[2] in ("qmp", "vnc"):
+    if len(a) == 6 and a[0] == "teclas" and a[1] in ("h10c", "h10cn", "h10dn", "h10de") and a[2] in ("qmp", "vnc"):
         return teclas(a[1:])
     if len(a) == 4 and a[0] == "comprobar" and a[1] == "h10c":
         return comprobar(a[2:])
@@ -574,6 +711,8 @@ def main():
         return comprobar_n(a[2:])
     if len(a) == 5 and a[0] == "comprobar" and a[1] == "h10dn":
         return comprobar_d(a[2:])
+    if len(a) == 5 and a[0] == "comprobar" and a[1] == "h10de":
+        return comprobar_e(a[2:])
     print(__doc__, file=sys.stderr)
     return 2
 

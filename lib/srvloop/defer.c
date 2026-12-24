@@ -23,6 +23,26 @@ static uint32_t n_ranuras;
 static uint32_t generacion[GEN_DEFERRED_MAX];   /* current generation, 0 = never used */
 static uint8_t ocupada[GEN_DEFERRED_MAX];
 static int diferida;   /* the handler in progress saved its caller */
+#ifdef OS2_PRUEBA_SENAL
+/* Counters of the test image h10de (Spec H10, H10d, section 5, level 3). */
+static uint32_t c_diferidas, c_respondidas, c_descartadas;
+
+void srv_defer_report(const char *srv, uint32_t marks)
+{
+    kal42_puts(srv);
+    kal42_puts(": prueba diferidas=");
+    kal42_put_dec(c_diferidas);
+    kal42_puts(" respondidas=");
+    kal42_put_dec(c_respondidas);
+    kal42_puts(" descartadas=");
+    kal42_put_dec(c_descartadas);
+    kal42_puts(" pendientes=");
+    kal42_put_dec(kal42_defer_in_use());
+    kal42_puts(" marcas=");
+    kal42_put_dec(marks);
+    kal42_puts("\n");
+}
+#endif
 
 void srv_defer_init(uint32_t slots)
 {
@@ -57,6 +77,9 @@ gen_token_t gen_defer_save(const struct gen_caller *caller)
         generacion[i] = 1;
     ocupada[i] = 1;
     diferida = 1;
+#ifdef OS2_PRUEBA_SENAL
+    c_diferidas++;
+#endif
     return (gen_token_t)generacion[i] << 32 | i;
 }
 
@@ -82,6 +105,9 @@ void gen_defer_reply(gen_token_t token, const struct gen_msg *rep)
     /* The send uses up the reply cap; if it was not sent, nothing is left. */
     seL4_CNode_Delete(GEN_SLOT_CNODE, GEN_SLOT_DEFERRED(i), seL4_WordBits);
     ocupada[i] = 0;
+#ifdef OS2_PRUEBA_SENAL
+    c_respondidas++;
+#endif
 }
 
 void gen_defer_drop(gen_token_t token)
@@ -96,4 +122,7 @@ void gen_defer_drop(gen_token_t token)
     if (++generacion[i] == 0)
         generacion[i] = 1;
     ocupada[i] = 0;
+#ifdef OS2_PRUEBA_SENAL
+    c_descartadas++;
+#endif
 }

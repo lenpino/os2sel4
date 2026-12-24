@@ -445,6 +445,9 @@ enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_proci
     (void)caller;
     if (plazos_salir(&plazos, &marcas, GEN_KIND_SERVER, os_procid_index(proc), soltar, 0) != 0)
         programar(LATE_ORIGIN_EXIT);
+#ifdef OS2_PRUEBA_SENAL
+    srv_defer_report("time", marks_count(&marcas));   /* test image h10de (Spec H10, H10d, section 5) */
+#endif
     return OS_OK;
 }
 
