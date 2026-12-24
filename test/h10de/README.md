@@ -8,7 +8,7 @@ needs VT-x). Built by `scripts/build.sh B h10de`, run by
 
 The servers of h10c: time, memory, objects, proc, console (COM1 and the PS/2
 keyboard), files, pipes, the monitor and os2. The bootfs holds DOSCALLS.DLL,
-NLS.DLL and H10DE.EXE (`test/h10de/h10de.c` and `fpu.asm`, built by
+NLS.DLL, TEXT32.DLL and H10DE.EXE (`test/h10de/h10de.c` and `fpu.asm`, built by
 `scripts/s0-build.sh` into `out/s0/h10de/`). The startup list runs
 H10DE.EXE, which is also its own child.
 
@@ -48,8 +48,15 @@ cases against `ESPERADO_E`, and the last line of each server against level 3:
 deferred = answered + dropped, with none pending and no mark.
 
 The real keys of the test go by the VNC of the VM on 127.0.0.1: a line for
-`p3.con`, a Ctrl+C for `k1.loop`, `abc` and a Ctrl+C for `k2.read`, and a
-line for `k2b.read`.
+`p3.con`, a Ctrl+C for `k1.loop`, `abc` and a Ctrl+C for `k2.read`, a line
+for `k2b.read`, a Ctrl+C for `k3.kbd` (`KbdCharIn`, 95 [PROV]; Spec H10,
+«Expectations that change in d2») and the key `k` for `k3b.kbd`. The bootfs
+holds `TEXT32.DLL` for `KbdCharIn`.
+
+The checker also requires, on COM2, the access violation of the handler of
+the child of `x1.nested` (`os2: excepcion ... numero=0xc0000005`) followed
+by the end of that child with the first cause (`numero=0xc0010003`,
+BUG-014).
 
 ## Known limits
 
@@ -59,3 +66,5 @@ line for `k2b.read`.
   the console, but its order is not forced.
 - P8 and P9 before the key: the child gets the signal while it starts to
   end; whether its handler runs is not observed, only its codes.
+- `DosKillProcess` still ends a process at once (D-348, 9), so P9 does not
+  test signal 3 sent by the kill.

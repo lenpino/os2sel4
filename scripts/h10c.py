@@ -169,7 +169,9 @@ PASOS = [
     (mark("H10C", "z2.abc_ctrlz_def"), "abc<ctrl-z>def<ret>", 0),
     (mark("H10C", "z3.two_bytes"), "abc<ctrl-z><ret>", 0),
     (mark("H10C", "z3.after"), "<ret>", 0),
-    (mark("H10C", "c1.controls"), "A<ctrl-a><ctrl-c><up><left><f1><f3><ret>", 0),
+    # c1: without Ctrl+C since d2 of H10d, which is a signal with os2 subscribed
+    # (Spec H10, «Expectations that change in d2»); its cases are in h10de.
+    (mark("H10C", "c1.controls"), "A<ctrl-a><up><left><f1><f3><ret>", 0),
     (mark("H10C", "c2.backspace_ctrl"), "x<ctrl-a><bs>y<ret>", 0),
     (mark("H10C", "c3.tab_row_edge"), "a" * 79 + "<tab><bs>b<ret>", 0),
     (mark("H10C", "l1.436"), "a" * 436 + "<ret>", 0),
@@ -201,8 +203,9 @@ PASOS = [
     (mark("H10LEE", "d7.corto"), "abcdefgh<ret>", 0),
     (mark("H10LEE", "d8.cero"), "z<ret>", 0),
     (mark("H10LEE", "d9.siguiente"), "z<ret>", 0),
-    # d10: Ctrl+C is the character 0x03 until H10d (D-310; D-347, 8).
-    (mark("H10LEE", "d10.ctrlc"), "<ctrl-c><ret>", 0),
+    # d10: only Ctrl+C. Since d2 of H10d it ends H10LEE.EXE, as in ArcaOS
+    # (Spec H10, «Expectations that change in d2»).
+    (mark("H10LEE", "d10.ctrlc"), "<ctrl-c>", 0),
     # H10SH.EXE: its prompt is [X:\dir] (guest/h10sh/README.md).
     (r"\[C:\\\]", "echo hola<ret>", 0.3),
     (r"hola\r?\n(?:.*\n)*?\[C:\\\]", "ver<ret>", 0.3),
@@ -246,6 +249,8 @@ PASOS_E = [
     (mark("H10DE", "k1.loop", "wait"), "<ctrl-c>", 0),
     (mark("H10DE", "k2.read", "wait"), "abc<ctrl-c>", 0),
     (mark("H10DE", "k2b.read", "wait"), "ok<ret>", 0),
+    (mark("H10DE", "k3.kbd", "wait"), "<ctrl-c>", 0),
+    (mark("H10DE", "k3b.kbd", "wait"), "k", 0),
 ]
 PASOS_POR_IMAGEN = {"h10c": PASOS, "h10cn": PASOS_N, "h10dn": PASOS_D, "h10de": PASOS_E}
 FIN = {"h10c": r"S0 H10C\.fin ok=1", "h10cn": r"H10CN fin", "h10dn": r"H10DN (OK|FALLA)",
@@ -330,7 +335,7 @@ ESPERADO = {
     "z3.two_bytes": leido(b"ab"),
     "z3.rest": leido(b"c"),
     "z3.after": leido(CRLF),
-    "c1.controls": leido(b"A\x01\x03" + CRLF),
+    "c1.controls": leido(b"A\x01" + CRLF),
     "c2.backspace_ctrl": leido(b"xy" + CRLF),
     "c3.tab_row_edge": leido(b"a" * 79 + b"b" + CRLF),
     "l1.436": leido(b"a" * 436 + CRLF),
@@ -371,7 +376,10 @@ ESPERADO = {
     "i2.end": leido(b""),
     "i.restore": {"rc": "0"},
     "i3.console_again": leido(b"fin" + CRLF),
-    "lee": {"exec_rc": "0", "code_terminate": "0x00000000", "code_result": "0x00000000"},
+    # H10LEE.EXE ends at d10 by rule 7 (KILLPROC without a handler); H10C.EXE
+    # continues its own KILLPROC once, after DosExecPgm returns (rule 4).
+    "lee": {"set_rc": "0", "exec_rc": "0", "code_terminate": "0x00000003", "code_result": "0x00000000",
+            "signals": "1", "signal_type": "3", "unset_rc": "0"},
     "sh": {"exec_rc": "0", "code_terminate": "0x00000000"},
     "fin": {"ok": "1"},
 }
@@ -382,10 +390,11 @@ TECLA = {"a2.key": (0x6B, 0x25), "a3.key": (0x71, 0x10)}
 FHSTATE = "0x00080042"
 # The child of o1 must not return from its read; the one of o2 must not either.
 NO_DEBE = [("H10CK", "child_edit", "returned"), ("H10CK", "child_read", "rc")]
-# H10LEE: the fields that differ from ArcaOS by nature (time, CPU, the
-# expected difference of d10 under D-310).
+# H10LEE: the fields that differ from ArcaOS by nature (time, CPU). Since d2
+# of H10d, d10 is compared with ArcaOS again: the program ends there, so the
+# read gives no fields and there is no «fin».
 LEE_IGNORADOS = {"ms"}
-LEE_DIFERENCIA_D10 = {"d10.ctrlc": {"rc": "0", "pcb": "0x00000003", "bytes": '"03 0D 0A"'}}
+LEE_SIN_CAMPOS = {"d10.ctrlc": ("rc", "pcb", "bytes")}
 # Not anchored: the echo of a line dropped at the end of a process has no
 # CR LF, so the next line of the probe follows it on the same line.
 RE_LINEA = re.compile(r"S0 (\w+)\.(\S+) (\w+)=(.*?)\r?$", re.M)
@@ -586,6 +595,9 @@ ESPERADO_E = {
     "k1.loop": caso_e(0),
     "k2.read": caso_e(95, n=0),
     "k2b.read": {"rc": "0", "bytes": '"6F 6B 0D 0A"'},
+    # KbdCharIn: 95 [PROV] (Spec H10, «Expectations that change in d2»); then the key k.
+    "k3.kbd": caso_e(95),
+    "k3b.kbd": {"rc": "0"},
 }
 SERVIDORES_E = ("console", "pipes", "time", "os2")
 
@@ -608,6 +620,10 @@ def comprobar_e(args):
         dif = {k: (visto.get(k), e) for k, e in campos.items() if visto.get(k) != e}
         anotar(not dif, f"{caso} {' '.join(f'{k}={visto.get(k)}' for k in campos)}"
                + ("" if not dif else f" esperado {' '.join(f'{k}={e}' for k, (_, e) in dif.items())}"))
+    # The KBDKEYINFO of k3b: chChar 0x6B and chScan 0x25 (the key k, as a2.key of h10c).
+    info = v.get("k3b.kbd", {}).get("info", '""').strip('"').split()
+    anotar(len(info) >= 5 and int(info[2], 16) == 0x6B and int(info[4], 16) == 0x25,
+           f"k3b.kbd info={' '.join(info[:6])} chChar=0x6B chScan=0x25")
     anotar(v.get("fin", {}).get("unset_rc") == "0", "fin unset_rc=0")
     anotar(v.get("fin", {}).get("ok") == "1", "fin ok=1")
     # The end of H10DE.EXE itself, pid 1: a normal exit with 0.
@@ -616,6 +632,13 @@ def comprobar_e(args):
     # The children of rule 7: the end of an unresolved XCPT_SIGNAL, three times.
     n = len(re.findall(r"^os2: fin pid=\d+ motivo=xcpt causa=1 numero=0xc0010003 ", com2, re.M))
     anotar(n == 3, f"COM2: tres fines sin resolver de XCPT_SIGNAL (vistos {n})")
+    # x1.nested (BUG-014): the access violation of the handler of the child,
+    # then the end of that child with the first cause, 0xc0010003.
+    m = re.search(r"^os2: excepcion pid=(\d+) .*numero=0xc0000005\b.*$", com2, re.M)
+    fin = m and re.search(rf"^os2: fin pid={m.group(1)} motivo=xcpt causa=1 numero=0xc0010003 ",
+                          com2[m.end():], re.M)
+    anotar(fin is not None, "COM2: x1.nested, excepción 0xc0000005 del hijo y después su fin con 0xc0010003"
+           + ("" if m is None else f" (pid {m.group(1)})"))
     anotar("marco invalido" not in com2, "ninguna línea «marco invalido» en COM2")
     # Level 3 of section 5: the last line of each server, after the last end.
     rx = re.compile(r"^(\w+): prueba diferidas=(\d+) respondidas=(\d+) descartadas=(\d+) pendientes=(\d+) "
@@ -665,7 +688,7 @@ def comprobar(args):
         anotar(campo not in dict(k.get(caso, [])), f"{probe}.{caso} sin {campo}")
     # The echo, in order, on COM1 (D-347, 1; provisional rules).
     for eco, que in (("abcX\b \bd\r\n", "Retroceso"), ("abc\\\r\nxy\r\n", "Esc"), ("^Z\r\n", "Ctrl+Z"),
-                     ("a       b\r\n", "Tab"), ("A^A^C\r\n", "^X sin flechas ni F1/F3"),
+                     ("a       b\r\n", "Tab"), ("A^A\r\n", "^X sin flechas ni F1/F3"),
                      ("x^A\b \b\b \by\r\n", "Retroceso sobre ^A"),
                      ("H10C OUTPUT DURING THE READ\r\n", "salida durante la lectura")):
         anotar(eco in texto, f"eco de {que}: {eco!r}")
@@ -679,17 +702,12 @@ def comprobar(args):
         for campo, valor in campos:
             if campo in LEE_IGNORADOS:
                 continue
-            esperado = LEE_DIFERENCIA_D10.get(caso, {}).get(campo, valor)
-            clase = "diferencia esperada (D-310) " if caso in LEE_DIFERENCIA_D10 else ""
-            anotar(propio.get(campo) == esperado,
-                   f"H10LEE.{caso} {campo}={propio.get(campo)} {clase}ArcaOS={valor}")
-    for caso, campos in LEE_DIFERENCIA_D10.items():
+            anotar(propio.get(campo) == valor, f"H10LEE.{caso} {campo}={propio.get(campo)} ArcaOS={valor}")
+    for caso, campos in LEE_SIN_CAMPOS.items():
         propio = dict(lee.get(caso, []))
-        for campo, valor in campos.items():
-            if campo not in dict(arca.get(caso, [])):
-                anotar(propio.get(campo) == valor, f"H10LEE.{caso} {campo}={propio.get(campo)} "
-                                                   f"diferencia esperada (D-310), sin valor en ArcaOS")
-    anotar("fin" in lee and dict(lee["fin"]).get("ok") == "1", "H10LEE.fin ok=1")
+        for campo in campos:
+            anotar(campo not in propio, f"H10LEE.{caso} sin {campo} (terminó, como en ArcaOS)")
+    anotar("fin" not in lee, "sin H10LEE.fin (terminó en d10, como en ArcaOS)")
     # H10SH reads its commands with DosRead: the echo of the keys and the output of ECHO.
     anotar(re.search(r"\[C:\\\]echo hola\r\nhola\r\n", texto) is not None, "H10SH: echo hola")
     anotar(re.search(r"\[C:\\\]ver\r\n", texto) is not None, "H10SH: ver")

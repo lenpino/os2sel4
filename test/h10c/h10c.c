@@ -399,6 +399,45 @@ static void run(const char *c, const char *path)
     s0_hex(c, "code_result", r.codeResult);
 }
 
+/*
+ * Around H10LEE.EXE only (Spec H10, «Expectations that change in d2»): d10
+ * sends Ctrl+C with no process holding the focus, so rule 3 sends KILLPROC
+ * to every OS/2 process of the session, this one included. This handler
+ * continues only XCPT_SIGNAL of type 3, so that H10SH.EXE still runs; any
+ * other exception goes on with the search. It does not take the focus.
+ */
+static volatile ULONG lee_signals, lee_type;
+
+static ULONG __syscall lee_handler(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx,
+                                   void *disp)
+{
+    (void)reg;
+    (void)ctx;
+    (void)disp;
+    if (r->ExceptionNum != XCPT_SIGNAL || r->ExceptionInfo[0] != XCPT_SIGNAL_KILLPROC)
+        return XCPT_CONTINUE_SEARCH;
+    lee_signals++;
+    lee_type = r->ExceptionInfo[0];
+    return XCPT_CONTINUE_EXECUTION;
+}
+
+/* run("lee") with the handler; the record is on the stack and leaves the
+ * chain after. The signal comes when DosExecPgm returns (rule 4). */
+static void run_lee(void)
+{
+    EXCEPTIONREGISTRATIONRECORD reg;
+
+    reg.prev_structure = 0;
+    reg.ExceptionHandler = lee_handler;
+    lee_signals = 0;
+    lee_type = 0;
+    s0_dec("lee", "set_rc", DosSetExceptionHandler(&reg));
+    run("lee", "D:\\H10LEE.EXE");
+    s0_dec("lee", "signals", lee_signals);
+    s0_dec("lee", "signal_type", lee_type);
+    s0_dec("lee", "unset_rc", DosUnsetExceptionHandler(&reg));
+}
+
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
     const char *p = s0_args(e->linea);
@@ -415,7 +454,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     ownership();
     rights();
     redirected();
-    run("lee", "D:\\H10LEE.EXE");
+    run_lee();
     run("sh", "D:\\H10SH.EXE");
     s0_dec("fin", "ok", 1);
     return 0;

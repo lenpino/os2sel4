@@ -246,10 +246,12 @@ In the other 8 named cases of d1, the states and the orders are the same.
   violation (`7844255`).
 - [OBS] The 288 new scripts add up to 660 971 states, and the whole sweep to
   8 384 240 states in about 25 s (the sum of the states of each script).
-- [UNK] The review gives 899 777 states and about 3 s for the 352 scripts
-  before this change. This run gives 7 723 269 states for those 352 scripts
-  in the same container. I do not know what the review counted; I did not
-  find the cause.
+- [OBS] Correction of the review (step of the expectations of d2): the
+  899 777 states of the review are those of the 352 scripts without event,
+  661 029 of the 288 new ones and 238 748 of the 64 of X and XC, not of the
+  352 scripts before this change. For the 288 new scripts, my sum is
+  660 971 states, 58 fewer than the review. [UNK] I do not know where the
+  58 states come from.
 
 ### 7.2. Two mutants of `CANCEL_WAIT`
 
@@ -382,8 +384,10 @@ runs in a row. Point g, the expectations that change, waits for the promoter.
 - [OBS] Rule 7: no handler, `XCPT_CONTINUE_SEARCH`, and a handler that
   faults at `XCPT_PROCESS_TERMINATE` all give `codeTerminate` 3 and
   `codeResult` 0. os2 logged `causa=1 numero=0xc0010003` for the three.
-  [UNK] The log does not show that the nested fault of `x1.nested`
-  happened; only that the first cause stayed.
+  The nested fault of `x1.nested` is in COM2: `os2: excepcion pid=15 ...
+  numero=0xc0000005`, then `fin pid=15 motivo=xcpt causa=1
+  numero=0xc0010003`, in the three runs with 46 of 46. The checker requires
+  it since the step of the expectations.
 - [OBS] Rule 9: 100 deliveries during the x87 loop, at least one with the EIP
   inside `fpu_sum`, and no sum differed from the reference.
 - [OBS] Real keys by VNC: `k1.loop` was interrupted; `k2.read` gave 95 with 0

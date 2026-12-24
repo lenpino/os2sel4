@@ -27,6 +27,10 @@ son:
 2. Envía por VNC las teclas de `scripts/h8t_qemu.py`, salvo Esc, y comprueba
    cada una por COM2 contra los valores esperados: los de ArcaOS de R1,
    D-316 y H6. Guarda capturas antes y después.
+
+   Since d2 of H10d, Ctrl+c is not sent either: os2 takes it as a signal,
+   which ends `ECO.EXE`, as D-316 foresaw (Spec H10, «Expectations that
+   change in d2»; `scripts/h8i_vnc.py`). `h8t`, native, still sends it.
 3. Solo con `--manual`: espera la fase manual, hasta que exista
    `out/B-h8i/fin`.
 4. Si `ECO.EXE` no terminó, envía Esc por VNC. Después apaga la VM y

@@ -48,7 +48,7 @@ bytes="…"». Cases without keys read what the previous line left.
 | --- | --- | --- |
 | r | r1 to r10 | The rules of D-347 (1) and the delivery of D-347 (5): Backspace, Esc, Ctrl+Z alone, empty line, Tab, short buffer and its rest, a read of 0 bytes, a buffer filled exactly, CR and LF in two reads |
 | z | z1 to z3 | Ctrl+Z after the first character [PROV], with the buffer of 2 bytes |
-| c | c1 to c3 | Other control characters shown as `^X`, arrows and F1/F3 ignored, Backspace over `^A` and over a Tab at the edge of a row [PROV] |
+| c | c1 to c3 | Other control characters shown as `^X`, arrows and F1/F3 ignored, Backspace over `^A` and over a Tab at the edge of a row [PROV]. Since d2 of H10d, c1 has no Ctrl+C: it is a signal with os2 subscribed, and its cases are in `test/h10de/` |
 | l | l1 to l5 | The limit of 437 bytes: 436, 437 and 438 characters, Backspace at the limit, a line of 437 bytes with control characters |
 | a | a1 to a4 | Arbitration (D-347, 6): two threads, DosRead then KbdCharIn, KbdCharIn then DosRead, a write during a pending read |
 | o | o1 to o3 | Ownership (D-347, 7): a child ends while it edits (DosExit of another thread), a child killed with DosKillProcess while it waits, the rest of a line after the end of its reader |
@@ -58,8 +58,19 @@ bytes="…"». Cases without keys read what the previous line left.
 Then `H10C.EXE` runs `D:\H10LEE.EXE`, with the keys of R1, and
 `D:\H10SH.EXE`, with `echo hola`, `ver` and `exit`.
 
+Around `H10LEE.EXE` only, `H10C.EXE` links a handler, with its record on
+the stack, and removes it after (Spec H10, «Expectations that change in
+d2»). It does not take the focus. The Ctrl+C of d10 finds no process with
+the focus, so rule 3 sends `KILLPROC` to the session: `H10LEE.EXE` has no
+handler and ends with `codeTerminate` 3 and `codeResult` 0 (rule 7), and
+`H10C.EXE` continues its own `KILLPROC` once, after `DosExecPgm` returns,
+so that `H10SH.EXE` still runs. The handler continues only `XCPT_SIGNAL` of
+type 3.
+
 ## Expected differences with ArcaOS
 
-- d10 of `H10LEE`: Ctrl+C is the character 0x03 until H10d (D-310; D-347,
-  8), so the read returns `03 0D 0A`. In ArcaOS the program ended.
+- d10 of `H10LEE`: since d2 of H10d it is compared with ArcaOS again. Only
+  Ctrl+C is sent; `H10LEE.EXE` ends there, as in ArcaOS, so the case has
+  only `cb=128` and there is no `H10LEE.fin`. The difference that D-310
+  accepted (the read returned `03 0D 0A`) is gone.
 - The field `ms` of `H10LEE` is not compared.

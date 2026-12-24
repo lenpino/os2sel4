@@ -6,7 +6,9 @@ Usage: h8i_vnc.py PORT SERIAL_LOG OUT_DIR
 Connects to the VNC server of the VM on 127.0.0.1:PORT (the .vmx of the run
 limits it to that address) and sends each key of the list of
 scripts/h8t_qemu.py except Esc, which ends ECO.EXE and is sent at the end of
-the run. After each key it waits for the line «consola tecla …» that console
+the run, and except Ctrl+c: since d2 of H10d os2 takes it as a signal, which
+ends ECO.EXE, as D-316 foresaw (Spec H10, «Expectations that change in d2»);
+h8t, native, still sends it. After each key it waits for the line «consola tecla …» that console
 writes on COM2 (SERIAL_LOG) when key_read delivers the key to ECO.EXE, builds
 the KBDKEYINFO as the map of TEXT32 does and compares it with the expected
 value (the ArcaOS values of R1, D-316 and H6). A key that must give no event
@@ -67,7 +69,8 @@ def main():
     fallos = 0
     with open(f"{out}/resultados-vnc.txt", "w") as r:
         for nombre, codigos, esperado in TECLAS:
-            if nombre == "esc":
+            # Esc ends ECO.EXE; Ctrl+c is a signal since d2 of H10d (D-316).
+            if nombre in ("esc", "ctrl_c"):
                 continue
             teclas(s, ["+".join(codigos)])
             if esperado is None:

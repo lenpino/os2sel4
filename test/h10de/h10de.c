@@ -23,7 +23,8 @@
  *   prof    the deepest nesting of the handler during the case
  *
  * Cases marked «wait=1» need keys of the test (scripts/h10c.py, VNC on
- * 127.0.0.1): p3.con a line, k1 and k2 a Ctrl+C, k2b a line.
+ * 127.0.0.1): p3.con a line, k1, k2 and k3 a Ctrl+C, k2b a line, k3b the
+ * key k.
  *
  * With an argument, H10DE.EXE is the child of a case: «hijo <mode> <n>».
  *
@@ -32,6 +33,7 @@
  */
 
 #include "h10.h"
+#include "text32.h"
 
 #define MAGIC 0x5E5E0000u
 #define PR_P1 0x01u
@@ -503,6 +505,18 @@ static void real_keys(void)
     rc = DosRead(0, buf, 16, &got);
     s0_dec("k2b.read", "rc", rc);
     s0_bytes("k2b.read", "bytes", buf, got <= 16 ? got : 16);
+    /* KbdCharIn (Spec H10, «Expectations that change in d2»): Ctrl+C during
+     * the wait gives 95 [PROV]; the next KbdCharIn gets a normal key. */
+    begin();
+    s0_dec("k3.kbd", "wait", 1);
+    rc = KbdCharIn(buf, IO_WAIT, 0);
+    after = 1;
+    result("k3.kbd", rc);
+    s0_llenar(buf, 0, sizeof buf);
+    s0_dec("k3b.kbd", "wait", 1);
+    rc = KbdCharIn(buf, IO_WAIT, 0);
+    s0_dec("k3b.kbd", "rc", rc);
+    s0_bytes("k3b.kbd", "info", buf, KBDKEYINFO_CB);
 }
 
 /* --- Floating point (part 2 f) ----------------------------------------------------- */
