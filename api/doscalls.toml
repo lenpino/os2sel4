@@ -240,6 +240,11 @@ params = [
 # provisional and without an equivalent observation of ArcaOS (fuentes.md,
 # «H9b R3: map of the error path»); CORRUPT and IO_ERROR stay distinct inside
 # os2sel4.
+# Spec H10, H10d, d3 (D-128, precision of 24 December 2026): with 95
+# (INTERRUPTED) pcbActual = 0, as ArcaOS writes (fuentes.md, «H10d d3:
+# pcbActual of DosRead with 95»). The 0 is true because a continuation chunk
+# never answers INTERRUPTED (D-296, 2): with 95 no chunk was copied. Any
+# other error status writes no output.
 [[export]]
 ordinal = 281
 name = "DosRead"
@@ -252,7 +257,7 @@ params = [
   { name = "hFile",     type = "u32", to = "h" },
   { name = "pBuffer",   type = "ptr", dir = "out", size = "cbRead", from = "buf" },
   { name = "cbRead",    type = "u32" },
-  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "n", range_error = "INTERNAL" },
+  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "n", range_error = "INTERNAL", on_error = { value = 0, status = [95] } },
 ]
 
 [[export]]

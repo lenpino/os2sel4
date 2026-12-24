@@ -2063,7 +2063,11 @@ def apirets_de_export(exp, por_omision):
 def _verificar_en_error(exp, archivo, por_omision, valores_error):
     """on_error (Spec S12, R5; precision of D-128): only on a 4-byte output of a
     core/ operation with reply, whose other outputs never set an APIRET after
-    being written; every listed APIRET is reachable from this export."""
+    being written; every listed APIRET is reachable from this export. In an
+    operation with a window output, only on the output that carries its count
+    (precision of D-128 of 24 December 2026): the other outputs are written
+    chunk by chunk. A new status there needs the same check as 95 of DosRead:
+    no chunk was copied when it comes (D-296, 2)."""
     for p in exp.params:
         if p.en_error is None:
             continue
@@ -2076,7 +2080,8 @@ def _verificar_en_error(exp, archivo, por_omision, valores_error):
             otro = (q.tabla.otro if q.desde is not None and q.values else None) or q.range_error
             if otro not in (None, INTERNO):
                 raise ErrorEsquema(archivo, clave, f"«{q.nombre}» da un APIRET después de escribirse")
-            if q.desde is not None and exp.op.campo_out(q.desde).window:
+            if q.desde is not None and exp.op.campo_out(q.desde).window \
+                    and exp.op.campo_out(q.desde).cuenta != p.desde:
                 raise ErrorEsquema(archivo, clave, f"«{q.nombre}» se escribe por trozos de la ventana")
         alcanzables = apirets_de_export(exp, por_omision)
         p.en_error.nombres = []

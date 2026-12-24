@@ -567,7 +567,10 @@ ESPERADO_E = {
     # DosWrite blocked in a full pipe (d3, step 1; not observed in ArcaOS): at
     # P1, 95 (rule 6) and no byte enters; at P3, rc 0 and every byte, once.
     # sig: the byte z written after the case comes back alone.
-    "p1.write": caso_e(95, n=0, lleno=64, vaciado=64, solo_f=1, sig_n=1, sig="0x0000007A"),
+    # The counts start at 0xEEEEEEEE: DosRead with 95 writes 0 (D-128, precision
+    # of 24 December 2026); DosWrite with 95 leaves it unwritten (current
+    # behaviour, not observed in ArcaOS).
+    "p1.write": caso_e(95, n=0xEEEEEEEE, lleno=64, vaciado=64, solo_f=1, sig_n=1, sig="0x0000007A"),
     "p3.write": caso_e(0, n=72, leidos=72, iguales=1, sig_n=1, sig="0x0000007A"),
     # P4 and P5: a loop; at P5 the second key merges (rule 4).
     "p4.loop": caso_e(0),

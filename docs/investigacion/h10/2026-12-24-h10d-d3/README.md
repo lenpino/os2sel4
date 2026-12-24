@@ -1,11 +1,11 @@
-# H10d, stage d3: the contrast with ArcaOS (stopped at a difference)
+# H10d, stage d3: the contrast with ArcaOS (stopped at a second difference)
 
-Summary. Steps 0 and 1 are done. The contrast of step 2 found one
-difference with ArcaOS, in two cases: after a `DosRead` that returns 95,
-ArcaOS writes 0 in `pcbActual` and os2sel4 does not write it. As the
-borrador asks, no production code and no expectation was changed; the
-stage stops here for a decision (section 4). The session of H10SH.EXE
-(step 3) ran in the same image and matches.
+Summary. The first stop (`pcbActual` of `DosRead` with 95) was decided as
+option A with an adjustment (`0a71492`), and that change is done: h10de
+gives 52 of 52 and the b1 and r2 cases of h10ds now match (section 7). A
+repetition of h10ds found a second, intermittent difference in one case of
+three runs: `sleeps_interrupted` of H10SIG3 f5. The stage stops again, for
+a decision (section 8). The closing of d3 did not run.
 
 Labels: [OBS] observed in a run (with its log), [INF] inferred, [UNK] not
 known. Requested in `out/borrador-h10-2026-12-15/H10d-d3-claude-code.txt`;
@@ -108,7 +108,7 @@ records with `SIG2.TXT` and `SIG3.TXT`.
   h10c ends H10LEE.EXE before its line `pcb`, and the cases of h10de set
   the variable to 0 before the call.
 
-## 4. Decision needed
+## 4. Decision needed (decided: option A with an adjustment, `0a71492`)
 
 The fix touches the map of DOSCALLS (`api/doscalls.toml`) and needs a
 precision of D-128 and a row in `docs/fuentes.md`, which are not mine to
@@ -152,3 +152,106 @@ for and what ArcaOS showed:
 - The list of what changes when D-310 ends is left for the closing report.
 - No decision is registered. `docs/conocimiento/`, `docs/revision-bugs/`,
   `test/review/`, `kernel/` and `scripts/ci.sh` are unchanged.
+
+Sections 7 and 8 were added after the decision of `0a71492`; section 6
+still holds for them.
+
+## 7. The change of `pcbActual` (option A, `0a71492`)
+
+Requested in `out/borrador-h10-2026-12-15/H10d-d3-pcbactual-claude-code.txt`
+and `docs/specs/H10.md`, «Difference found in d3».
+
+- `tools/stubgen/modelo.py`: in an operation with a window output,
+  `on_error` is admitted only on the output that carries the count of the
+  window (`count` in the IDL). Any other output of that operation is still
+  rejected. `tools/stubgen/tests/test_s12.py` changes in the two tests that
+  the borrador names: `test_produccion` now checks the wrapper of DosRead,
+  and `test_salida_por_ventana` keeps a rejection with a 4-byte output added
+  to `io.read` for the test.
+- A third test changed, and the borrador did not name it.
+  `test_h7r4.IoRead.test_total_y_desplazamiento` read the function
+  `api_doscalls_281`, which is now the wrapper, so it failed in `ci.sh`.
+  It now reads `api_doscalls_281_cuerpo`, as other tests already do for
+  `DosWrite` (`test_s12.py`, line 81). None of its assertions changed.
+- `api/doscalls.toml`, `DosRead`: `pcbActual` has
+  `on_error = { value = 0, status = [95] }`. The comment says why the 0 is
+  true: a continuation chunk never answers INTERRUPTED (D-296, 2).
+- Host tests: in `test/host/test_doscalls.c`, `DosRead` with INTERRUPTED
+  gives 95 and `pcbActual` 0 and leaves the buffer as it was; every other
+  error status leaves `pcbActual` unwritten. In `test/consola/test_line.c`
+  and `test/pipes/test_pipes.c`, a continuation chunk with the mark set
+  takes the data there is, or ends with 0 bytes, and never answers
+  INTERRUPTED. The mark stays for the next request.
+- h10de starts every count of `DosRead` and `DosWrite` at `0xEEEEEEEE`.
+  `p1.write` now expects the count unwritten (4008636142).
+- h10ds requires, in m0, m1, m2, f2, f6 and r1, `os2: fin pid=<child>`
+  before `os2: senal entregar pid=<parent> tipo=1` in COM2.
+- `docs/fuentes.md` has a row with the four observations of ArcaOS
+  («H10d d3: `pcbActual` of `DosRead` with 95»).
+
+[OBS] Runs after the change:
+
+| Run | Result | Folder |
+|---|---|---|
+| h10de 3 | 52 of 52 | `out/corridas/h10de/2026-12-24T080310-B` |
+| h10ds 2 | 107 of 108, f5 differs | `out/corridas/h10ds/2026-12-24T080338-B` |
+| h10ds 3 | 108 of 108 | `out/corridas/h10ds/2026-12-24T081122-B` |
+
+[OBS] In run 2 of h10de, `p1.con`, `p1.pipe` and `k2.read` give `n=0`, and
+`p1.write` gives `n=4008636142` (`evidencia/h10de-3-comprobacion.txt`). In
+runs 2 and 3 of h10ds, b1 and r2 match ArcaOS, and the six checks of the
+order in COM2 hold (`evidencia/h10ds-2-comprobacion.txt` and
+`evidencia/h10ds-3-comprobacion.txt`).
+
+## 8. Second stop: `sleeps_interrupted` of H10SIG3 f5
+
+I need you to decide how h10ds treats this field; there is no change of
+production code to make.
+
+In f5, thread 1 of H10SIG3 loops on `DosSleep(100)` while a second thread
+runs the child with `DosExecPgm`. It counts the calls that do not return 0
+(`test/h10pc2/h10sig3.c`, lines 317 to 321). A Ctrl+C reaches the parent
+once.
+
+| Run | `sleeps` | `sleeps_interrupted` | Signal after `t_exec` |
+|---|---|---|---|
+| ArcaOS (`SIG3.TXT`) | 166 | 1 | 1947 ms |
+| os2sel4, h10ds 1 | 162 | 1 | 217 ms |
+| os2sel4, h10ds 2 | 162 | 0 | 248 ms |
+| os2sel4, h10ds 3 | 162 | 1 | 217 ms |
+
+[OBS] The lines of COM2 of f5 in runs 1 and 2 are identical: the key, the
+delivery to the parent, the counters and the end of the child. The other
+fields of f5 match ArcaOS in all three runs
+(`evidencia/h10ds-2-contraste.txt`).
+
+[INF] In os2sel4 a sleep lasts about 124 ms (20026 ms over 162 sleeps), so
+248 ms is the end of the second sleep. If the key comes when a sleep has
+ended, that sleep gives its result, 0, and the signal comes at its return.
+This is the rule of a request that can finish (`lib/marks/marks.h`,
+lines 14 and 15). With a key in the middle of a sleep the
+sleep returns 322. [UNK] The instant when thread 1 starts its first sleep
+is not recorded, so the coincidence is not proven. Whether ArcaOS can also
+give 0 here is not known: it ran f5 once.
+
+Options:
+
+- **A (recommended).** h10ds records `sleeps_interrupted` of f5 as not
+  comparable, with that reason, and requires 0 or 1 together with one
+  signal of the parent (`parent_signals=1`). The reason: the value depends
+  on the instant of the key against the end of a sleep, in os2sel4 and
+  [INF] in ArcaOS too, and no new ArcaOS session is allowed.
+- **B.** Treat it as a defect of os2sel4 and make a sleep that ends with the
+  key return 322. That changes production code and goes against the rule
+  that a request that can finish gives its result.
+
+## 9. All attempts after `0a71492`
+
+- `scripts/ci.sh` without `--run`, attempt 1 (`out/d3-ci-sin-run.log`, then
+  overwritten): the host tests failed in `test_h7r4` (section 7). Attempt 2,
+  after the fix, ended with «ci: OK» (`out/d3-ci-sin-run.log`): host tests,
+  builds of A and B, analysis and architecture rule.
+- Host tests of pipes, console and `test/host`, before attempt 1: the first
+  try failed in `dos_read` because `out/gen` was not regenerated; with
+  `scripts/stubgen.sh` first, all passed.
+- h10de 3 and h10ds 2 and 3, in the table of section 7.

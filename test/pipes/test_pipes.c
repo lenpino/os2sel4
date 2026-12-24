@@ -725,6 +725,22 @@ static void interrupt_on_arrival(void)
     CHECK_EQ(pipes_leer(&P, 3, 1, H(10), dst, 4, 0, 1, &n, &dif), OS_OK);
     CHECK_EQ(pipes_leer(&P, 3, 2, H(10), dst, 4, 0, 0, &n, &dif), OS_OK);
     CHECK_EQ(dif, 1);
+    /* D-128, precision of 24 December 2026 (pcbActual = 0 with 95): with the
+     * mark set, a continuation chunk takes what the pipe holds, or ends the
+     * call with 0 bytes on an empty pipe with a writer; never INTERRUPTED,
+     * never a wait, and the mark stays. */
+    preparar();
+    crear(8);
+    pipes_raise(&P, 3, 1);
+    CHECK_EQ(escribir(3, 2, 11, "xyz", 3, 0, &n, &dif), OS_OK);
+    CHECK_EQ(pipes_leer(&P, 3, 1, H(10), dst, 8, 0, 1, &n, &dif), OS_OK);
+    CHECK_EQ(n, 3);
+    CHECK(memcmp(dst, "xyz", 3) == 0);
+    CHECK_EQ(pipes_leer(&P, 3, 1, H(10), dst, 8, 0, 1, &n, &dif), OS_OK);
+    CHECK_EQ(n, 0);
+    CHECK_EQ(dif, 0);
+    CHECK_EQ(n_fichas, 0);
+    CHECK_EQ(marks_test(&marks, 3, 1), 1);
 }
 
 static void interrupt_life_of_the_mark(void)

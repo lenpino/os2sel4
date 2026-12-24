@@ -60,6 +60,12 @@ writes 72: the write waits in any order, and P3 comes after its reply, with
 rc 0 and every byte once. After each case, a byte `z` written to the pipe
 must come back alone. Neither case is observed in ArcaOS.
 
+Every count of `DosRead` and `DosWrite` starts at `0xEEEEEEEE` before the
+call (Spec H10, «Difference found in d3»): a count of 0 hid the difference
+of d3. `DosRead` with 95 must write 0 (D-128, precision of 24 December 2026);
+`p1.write` requires that `DosWrite` with 95 leaves it unwritten, which is the
+current behaviour and is not observed in ArcaOS.
+
 The checker also requires, on COM2, the access violation of the handler of
 the child of `x1.nested` (`os2: excepcion ... numero=0xc0000005`) followed
 by the end of that child with the first cause (`numero=0xc0010003`,

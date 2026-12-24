@@ -67,6 +67,12 @@ and `EXIT`.
   the first handler ends; in a4 after it ends; in a5 after the
   acknowledgement starts and before the handler ends; in m4, f5 and r3 the
   signal of the parent comes before the end of the child;
+- in m0, m1, m2, f2, f6 and r1 the three times of that rule can be equal, by
+  the resolution of the clock (1 ms), so the times do not tell the order
+  apart (Spec H10, «Difference found in d3»). The checker also requires the
+  order of the events of COM2: `os2: fin pid=<child>` before
+  `os2: senal entregar pid=<parent> tipo=1`. The children of the launcher
+  come in the order of the cases;
 - the session of H10SH.EXE (criterion 7);
 - at the end: as many ends as starts in COM2, and the counters of console,
   pipes, time and os2 with deferred = answered + dropped, none pending and

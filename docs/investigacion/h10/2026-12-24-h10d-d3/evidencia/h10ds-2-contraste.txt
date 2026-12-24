@@ -1,0 +1,63 @@
+== H10SIG2 auto, padre
+== H10SIG2 auto, hijo
+== H10SIG2 m0, padre
+== H10SIG2 m0, hijo
+   orden en ArcaOS: fin del hijo <= señal del padre <= retorno de DosExecPgm: 667757 667867 667929 -> sí
+== H10SIG2 m1 (corrida 1 de ArcaOS), padre
+== H10SIG2 m1 (corrida 1 de ArcaOS), hijo
+   orden en ArcaOS: fin del hijo <= señal del padre <= retorno de DosExecPgm: 719630 719685 719732 -> sí
+== H10SIG2 m1 (corrida 2 de ArcaOS), padre
+== H10SIG2 m1 (corrida 2 de ArcaOS), hijo
+== H10SIG2 m2, padre
+== H10SIG2 m2, hijo
+   orden en ArcaOS: fin del hijo <= señal del padre <= retorno de DosExecPgm: 838525 838593 838625 -> sí
+== H10SIG2 f1, padre
+== H10SIG2 f1, hijo
+== H10SIG2 f2, padre
+== H10SIG2 f2, hijo
+   orden en ArcaOS: fin del hijo <= señal del padre <= retorno de DosExecPgm: 1190181 1194320 1194794 -> sí
+== H10SIG2 f3, padre
+== H10SIG2 f3, hijo
+== H10SIG2 f4, padre
+== H10SIG2 f4, hijo
+== H10SIG2 n1, padre
+== H10SIG2 n1, hijo
+== H10SIG2 n2, padre
+== H10SIG2 n2, hijo
+== H10SIG2 n3, padre
+== H10SIG2 n3, hijo
+== H10SIG2 b1, padre
+== H10SIG2 b1, hijo
+== H10SIG2 b2, padre
+== H10SIG2 b2, hijo
+== H10SIG3 a3, padre
+== H10SIG3 a3, hijo
+   orden en ArcaOS: segunda señal < fin del primer manejador: 251654 258457 -> sí
+== H10SIG3 a4, padre
+== H10SIG3 a4, hijo
+   orden en ArcaOS: fin del primer manejador <= segunda señal: 328177 328259 -> sí
+== H10SIG3 a5, padre
+== H10SIG3 a5, hijo
+   orden en ArcaOS: pedido + 5000 ms (inicio del reconocimiento) <= segunda señal <= retorno del reconocimiento, y < fin del manejador: 462855 467857 467892 471892 -> sí
+== H10SIG3 m4, padre
+== H10SIG3 m4, hijo
+   orden en ArcaOS: señal del padre < fin del hijo: 510681 528609 -> sí
+== H10SIG3 f5, padre
+   --- ArcaOS
+   +++ os2sel4
+   @@ -9 +9 @@
+   -f5.sleeps_interrupted=1
+   +f5.sleeps_interrupted=0
+== H10SIG3 f5, hijo
+   orden en ArcaOS: señal del padre < fin del hijo: 550419 568474 -> sí
+== H10SIG3 f6, padre
+== H10SIG3 f6, hijo
+   orden en ArcaOS: fin del hijo <= señal del padre <= retorno de DosExecPgm: 1195359 1195412 1195447 -> sí
+== H10SIG3 r1, padre
+== H10SIG3 r1, hijo
+   orden en ArcaOS: fin del hijo <= señal del padre <= retorno de DosExecPgm: 1373343 1373408 1373429 -> sí
+== H10SIG3 r2, padre
+== H10SIG3 r2, hijo
+== H10SIG3 r3, padre
+== H10SIG3 r3, hijo
+   orden en ArcaOS: señal del padre < fin del hijo: 1419166 1425734 -> sí

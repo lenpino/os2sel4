@@ -118,7 +118,8 @@ class IoRead(unittest.TestCase):
         codigo, err, t = generar(leer=("monitor/gen_dispatch.c", "client/gen_io_client.c"))
         self.assertEqual((codigo, err), (0, ""))
         # DosRead: every chunk carries the total of the call and its offset (D-296, 2).
-        f = funcion(t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_281(")
+        # The body: since d3 DosRead has on_error and a wrapper (precision of D-128).
+        f = funcion(t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_281_cuerpo(")
         self.assertIn("req.w[3] = hecho;", f)
         # The client stub of io.read too.
         self.assertIn("req.w[3] = v_hecho;", funcion(t["client/gen_io_client.c"], "enum os_status gen_io_read("))

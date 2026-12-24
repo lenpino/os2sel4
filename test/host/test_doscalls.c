@@ -909,6 +909,24 @@ static void dos_read(void)
         CHECK_EQ(n_internos, 0);
     }
     CHECK_EQ(ERROR_NOT_DOS_DISK, 26);
+    /* INTERRUPTED (Spec H10, H10d, rule 6) -> 95 with pcbActual = 0 (D-128,
+     * precision of 24 December 2026), and the buffer is not touched. */
+    preparar();
+    fg_escribir32(SALIDA, 0xEEEEEEEEu);
+    fg_escribir32(DATOS, 0xAAAAAAAAu);
+    RESPUESTA(OS_INTERRUPTED, 0);
+    CHECK_EQ(LLAMAR(281, 1, DATOS, 16, SALIDA), 95);
+    CHECK_EQ(fg_leer32(SALIDA), 0);
+    CHECK_EQ(fg_leer32(DATOS), 0xAAAAAAAAu);
+    CHECK_EQ(n_internos, 0);
+    /* Any other error status writes no output. */
+    for (i = 0; i < sizeof estados / sizeof estados[0]; i++) {
+        preparar();
+        fg_escribir32(SALIDA, 0xEEEEEEEEu);
+        RESPUESTA(estados[i].estado, 0);
+        CHECK_EQ(LLAMAR(281, 1, DATOS, 16, SALIDA), estados[i].apiret);
+        CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);
+    }
     /* A status outside the list still goes to gen_internal_error. */
     preparar();
     RESPUESTA(OS_PEER_CLOSED, 0);

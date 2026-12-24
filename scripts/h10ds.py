@@ -22,7 +22,8 @@ Leaves teclas.txt in OUT_DIR.
 comprobar checks the SHA-256 of the four binaries of ArcaOS in the CPIO,
 contrasts every case with SIG2.TXT and SIG3.TXT (values and order, without
 times, version, CPU or the path of the module), checks the order that the
-times of the run give, the session of H10SH.EXE and, at the end, that no
+times of the run give and, in m0, m1, m2, f2, f6 and r1, where those times
+can be equal, the order of the events of COM2, the session of H10SH.EXE and, at the end, that no
 process, wait or mark is left. Leaves comprobacion.txt and contraste.txt in
 OUT_DIR and exits with 0 if all match.
 """
@@ -218,6 +219,38 @@ def orden(caso, t):
     return None
 
 
+# Spec H10, «Difference found in d3»: in these cases the three times of the
+# order rule may be equal, by the resolution of the clock (1 ms), so the times
+# do not tell the order apart. The order is also required in the events of
+# COM2: the end of the child, then the delivery of the signal to the parent.
+ORDEN_COM2 = {("H10SIG2", c) for c in ("m0", "m1", "m2", "f2")} | {("H10SIG3", c) for c in ("f6", "r1")}
+
+
+def orden_com2(com2):
+    """{(probe, case): (holds, detail)} for the cases of ORDEN_COM2. The
+    children of the launcher (pid 1) come in the order of CASES; the child of
+    a probe is the program that it starts."""
+    lineas = com2.splitlines()
+    hijos_de = {}
+    for i, l in enumerate(lineas):
+        m = re.match(r"os2: execpgm \S+ pid=(\d+) padre=(\d+) ", l)
+        if m:
+            hijos_de.setdefault(m.group(2), []).append(m.group(1))
+    casos = [(p, c) for p in ("H10SIG2", "H10SIG3") for c in CASES[p]]
+    out = {}
+    for (probe, caso), padre in zip(casos, hijos_de.get("1", [])):
+        if (probe, caso) not in ORDEN_COM2:
+            continue
+        hijo = (hijos_de.get(padre) or [None])[0]
+        fin = next((i for i, l in enumerate(lineas) if re.match(rf"os2: fin pid={hijo} ", l)), None)
+        entrega = next((i for i, l in enumerate(lineas) if re.match(rf"os2: senal entregar pid={padre} tipo=1$", l)),
+                       None)
+        out[(probe, caso)] = (None not in (fin, entrega) and fin < entrega,
+                              f"padre pid {padre}, hijo pid {hijo}: fin en la línea {None if fin is None else fin + 1}, "
+                              f"entrega en la línea {None if entrega is None else entrega + 1}")
+    return out
+
+
 def sha_cpio(cpio, anotar):
     for nombre, esperado in SHA256.items():
         f = Path(cpio) / nombre
@@ -225,7 +258,7 @@ def sha_cpio(cpio, anotar):
         anotar(visto == esperado, f"SHA-256 de {nombre} en el CPIO: {visto}")
 
 
-def contrastar(texto, anotar, tabla):
+def contrastar(texto, anotar, tabla, com2=""):
     for probe, archivo in (("H10SIG2", SIG2_TXT), ("H10SIG3", SIG3_TXT)):
         arca = corridas(archivo.read_text(encoding="latin-1"), probe)
         nuestra = corridas(texto, probe)
@@ -255,6 +288,9 @@ def contrastar(texto, anotar, tabla):
             r = orden(caso, tiempos(o))
             if r:
                 anotar(r[1], f"{probe} {caso}, orden: {r[0]} (os2sel4: {r[2]})")
+            if (probe, caso) in ORDEN_COM2:
+                ok, detalle = orden_com2(com2).get((probe, caso), (False, "sin eventos en COM2"))
+                anotar(ok, f"{probe} {caso}, orden en COM2: fin del hijo antes de la entrega al padre ({detalle})")
 
 
 def sesion_sh(texto, anotar):
@@ -324,7 +360,7 @@ def comprobar(args):
         fallas += 0 if ok else 1
 
     sha_cpio(cpio, anotar)
-    contrastar(texto, anotar, tabla)
+    contrastar(texto, anotar, tabla, com2)
     sesion_sh(texto, anotar)
     final(texto, com2, anotar)
     (out / "contraste.txt").write_text("\n".join(tabla) + "\n")

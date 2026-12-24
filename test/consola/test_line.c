@@ -855,6 +855,20 @@ static void reads_mark_on_arrival(void)
     reads_raise(&rd, P1, 1);
     CHECK_EQ(reads_line(&rd, P1, 1, buf, 8, 0, 1, LIMIT, &n, &deferred), OS_OK);
     CHECK_EQ(n, 0);
+    /* D-128, precision of 24 December 2026 (pcbActual = 0 with 95): a
+     * continuation chunk with the mark set and a rest gives the rest, never
+     * INTERRUPTED, and leaves the mark for the next request. */
+    reset();
+    read_line(P1, 1, 2, &n, &deferred);
+    type("abcd\r");
+    reads_advance(&rd);
+    reads_raise(&rd, P1, 1);
+    CHECK_EQ(marks_test(&marks, P1, 1), 1);
+    CHECK_EQ(reads_line(&rd, P1, 1, buf, 8, 0, 1, LIMIT, &n, &deferred), OS_OK);
+    CHECK_EQ(n, 4);
+    CHECK(memcmp(buf, "cd\r\n", 4) == 0);
+    CHECK_EQ(deferred, 0);
+    CHECK_EQ(marks_test(&marks, P1, 1), 1);
 }
 
 static void reads_life_of_the_mark(void)

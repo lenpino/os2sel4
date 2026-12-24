@@ -25,6 +25,10 @@
  * p1.write and p3.write (d3, step 1): DosWrite blocked in a full pipe. Not
  * observed in ArcaOS; rule 6 cites no observation for DosWrite.
  *
+ * Every count of DosRead and DosWrite starts at 0xEEEEEEEE (NADA) before the
+ * call (Spec H10, «Difference found in d3»): DosRead with 95 writes 0 (D-128,
+ * precision of 24 December 2026); DosWrite with 95 does not write it.
+ *
  * Cases marked «wait=1» need keys of the test (scripts/h10c.py, VNC on
  * 127.0.0.1): p3.con a line, k1, k2 and k3 a Ctrl+C, k2b a line, k3b the
  * key k.
@@ -262,6 +266,7 @@ static void wait_case(const char *c, ULONG pt, char w)
             s0_dec(c, "wait", 1);
         begin();
         arm(pt);
+        got = NADA;
         rc = DosRead(0, buf, 16, &got);
         after = 1;
         result(c, rc);
@@ -272,6 +277,7 @@ static void wait_case(const char *c, ULONG pt, char w)
             write_byte(pw);
         begin();
         arm(pt);
+        got = NADA;
         rc = DosRead(pr, buf, 1, &got);
         after = 1;
         result(c, rc);
@@ -354,10 +360,10 @@ static void __syscall thread_take(ULONG unused)
 /* After the case: one byte z must come back alone, so the pipe held nothing else. */
 static void check_empty(const char *c)
 {
-    ULONG got = 0;
+    ULONG got = NADA;
 
     (void)DosWrite(wpw, "z", 1, &got);
-    got = 0;
+    got = NADA;
     (void)DosRead(wpr, buf, 16, &got);
     s0_dec(c, "sig_n", got);
     s0_hex(c, "sig", got == 1 ? buf[0] : NADA);
@@ -380,20 +386,21 @@ static void write_cases(void)
 
     for (i = 0; i < WP_SIZE; i++)
         wbuf[i] = 'f';
+    got = NADA;
     (void)DosWrite(wpw, wbuf, WP_SIZE, &got);
     s0_dec("p1.write", "lleno", got);
     for (i = 0; i < WP_EXTRA; i++)
         wbuf[i] = (unsigned char)('a' + i);
     begin();
     arm(PR_P1);
-    got = 0;    /* as p1.pipe: with 95 DOSCALLS leaves the variable as it was */
+    got = NADA;   /* with 95 DOSCALLS does not write it: not observed in ArcaOS (D-128) */
     rc = DosWrite(wpw, wbuf, WP_EXTRA, &got);
     after = 1;
     result("p1.write", rc);
     s0_dec("p1.write", "n", got);
-    got = 0;
+    got = NADA;
     (void)DosRead(wpr, wread, WP_SIZE, &got);
-    for (i = 0, ok = got == WP_SIZE; i < got; i++)
+    for (i = 0, ok = got == WP_SIZE; ok && i < got; i++)
         ok = ok && wread[i] == 'f';
     s0_dec("p1.write", "vaciado", got);
     s0_dec("p1.write", "solo_f", ok);
@@ -410,7 +417,7 @@ static void write_cases(void)
     result("p3.write", rc);
     s0_dec("p3.write", "n", got);
     (void)DosWaitThread(&tid, DCWW_WAIT);
-    got = 0;
+    got = NADA;
     (void)DosRead(wpr, wread + WP_EXTRA, WP_SIZE, &got);
     for (i = 0, ok = got == WP_SIZE; i < WP_SIZE + WP_EXTRA; i++)
         ok = ok && wread[i] == wbuf[i];
@@ -586,12 +593,14 @@ static void real_keys(void)
     result("k1.loop", 0);
     begin();
     s0_dec("k2.read", "wait", 1);
+    got = NADA;
     rc = DosRead(0, buf, 16, &got);
     after = 1;
     result("k2.read", rc);
     s0_dec("k2.read", "n", got);
     s0_llenar(buf, 0xEE, sizeof buf);
     s0_dec("k2b.read", "wait", 1);
+    got = NADA;
     rc = DosRead(0, buf, 16, &got);
     s0_dec("k2b.read", "rc", rc);
     s0_bytes("k2b.read", "bytes", buf, got <= 16 ? got : 16);

@@ -433,8 +433,15 @@ class EnError(unittest.TestCase):
         self.assertIn("    case ERROR_ACCESS_DENIED: case ERROR_INVALID_ACCESS: case ERROR_OPEN_FAILED:", f)
         self.assertIn("gen_guest_read(args + 4u, &dir, 4)", f)
         self.assertIn("return ERROR_INVALID_ADDRESS;", f)
+        # DosRead (precision of D-128 of 24 December 2026): pcbActual, the count
+        # of the window output, = 0 with 95; pBuffer is not written.
+        f = funcion(d, "static uint32_t api_doscalls_281(uint32_t args, uint32_t ranura)")
+        self.assertIn("uint32_t ret = api_doscalls_281_cuerpo(args, ranura);", f)
+        self.assertIn("    case ERROR_INTERRUPT:\n        if (gen_guest_read(args + 12u, &dir, 4) != 0)", f)
+        self.assertNotIn("args + 4u", f)
         # The dispatch table calls the wrapper; an export without on_error has no body.
-        self.assertNotIn("api_doscalls_281_cuerpo", d)
+        self.assertIn("api_doscalls_283(", d)
+        self.assertNotIn("api_doscalls_283_cuerpo", d)
 
     def test_sin_on_error(self):
         codigo, err, t = generar((MAPA, PCB_WRITE, 'from = "written", range_error = "INTERNAL"'))
@@ -465,10 +472,19 @@ class EnError(unittest.TestCase):
                       '{ name = "hFile",     type = "u32", to = "h", on_error = { value = 0, status = [5] } },'))
 
     def test_salida_por_ventana(self):
-        # DosRead writes its buffer chunk by chunk: on_error would not be the only output.
-        self.rechaza("«pBuffer» se escribe por trozos de la ventana",
-                     ('from = "n", range_error = "INTERNAL" }',
-                      'from = "n", range_error = "INTERNAL", on_error = { value = 0, status = [5] } }'))
+        # In a window operation on_error goes only on the output with the count
+        # (precision of D-128 of 24 December 2026): another 4-byte output of
+        # io.read, here a field added for the test, is still rejected, because
+        # DosRead writes its buffer chunk by chunk.
+        codigo, err, _ = generar(
+            ("idl/core/io.toml", '  { name = "n",   type = "size" },\n]\n\n# Right QUERY',
+             '  { name = "n",   type = "size" },\n  { name = "extra", type = "u32" },\n]\n\n# Right QUERY'),
+            (MAPA, 'from = "n", range_error = "INTERNAL", on_error = { value = 0, status = [95] } },\n]',
+             'from = "n", range_error = "INTERNAL", on_error = { value = 0, status = [95] } },\n'
+             '  { name = "pulExtra", type = "ptr", dir = "out", size = 4, from = "extra", '
+             'on_error = { value = 0, status = [5] } },\n]'))
+        self.assertEqual(codigo, 1, err)
+        self.assertIn("params[pulExtra].on_error: «pBuffer» se escribe por trozos de la ventana", err)
 
     def test_otra_salida_da_apiret(self):
         # An output whose range_error is an APIRET is written before that APIRET.
