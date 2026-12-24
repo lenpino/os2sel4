@@ -1,0 +1,112 @@
+ok    SHA-256 de H10SIG2.EXE en el CPIO: 8404d57a993f946985eb703f9d3e0f17c903cbdb14635f775eee57d053c24678
+ok    SHA-256 de H10SIG3.EXE en el CPIO: 9c631e051eb7abbb9436387e69c5e9fce19e2c0f79d93c6b8e5713dd0070f0c7
+ok    SHA-256 de H10KID.EXE en el CPIO: 3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793
+ok    SHA-256 de H10SH.EXE en el CPIO: 1d8a36c5bc235995b15035f2f2ae2216fee265e084334a2d7688bade29817c17
+ok    H10SIG2 auto, padre: 21 valores en ArcaOS, 21 en os2sel4
+ok    H10SIG2 auto, hijo: 0 valores en ArcaOS, 0 en os2sel4
+ok    H10SIG2 m0, padre: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG2 m0, hijo: 4 valores en ArcaOS, 4 en os2sel4
+ok    H10SIG2 m0, orden: fin del hijo <= señal del padre <= retorno de DosExecPgm (os2sel4: 20677 20677 20677)
+ok    H10SIG2 m0, orden en COM2: fin del hijo antes de la entrega al padre (padre pid 3, hijo pid 4: fin en la línea 82, entrega en la línea 85)
+ok    H10SIG2 m1 (corrida 1 de ArcaOS), padre: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG2 m1 (corrida 1 de ArcaOS), hijo: 5 valores en ArcaOS, 5 en os2sel4
+ok    H10SIG2 m1 (corrida 2 de ArcaOS), padre: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG2 m1 (corrida 2 de ArcaOS), hijo: 5 valores en ArcaOS, 5 en os2sel4
+ok    H10SIG2 m1, orden: fin del hijo <= señal del padre <= retorno de DosExecPgm (os2sel4: 45818 45818 45818)
+ok    H10SIG2 m1, orden en COM2: fin del hijo antes de la entrega al padre (padre pid 5, hijo pid 6: fin en la línea 100, entrega en la línea 103)
+ok    H10SIG2 m2, padre: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG2 m2, hijo: 6 valores en ArcaOS, 6 en os2sel4
+ok    H10SIG2 m2, orden: fin del hijo <= señal del padre <= retorno de DosExecPgm (os2sel4: 70959 70959 70959)
+ok    H10SIG2 m2, orden en COM2: fin del hijo antes de la entrega al padre (padre pid 7, hijo pid 8: fin en la línea 118, entrega en la línea 121)
+ok    H10SIG2 f1, padre: 11 valores en ArcaOS, 11 en os2sel4
+ok    H10SIG2 f1, hijo: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG2 f2, padre: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG2 f2, hijo: 9 valores en ArcaOS, 9 en os2sel4
+ok    H10SIG2 f2, orden: fin del hijo <= señal del padre <= retorno de DosExecPgm (os2sel4: 101432 101432 101432)
+ok    H10SIG2 f2, orden en COM2: fin del hijo antes de la entrega al padre (padre pid 11, hijo pid 12: fin en la línea 154, entrega en la línea 157)
+ok    H10SIG2 f3, padre: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG2 f3, hijo: 7 valores en ArcaOS, 7 en os2sel4
+ok    H10SIG2 f4, padre: 12 valores en ArcaOS, 12 en os2sel4
+ok    H10SIG2 f4, hijo: 7 valores en ArcaOS, 7 en os2sel4
+ok    H10SIG2 n1, padre: 11 valores en ArcaOS, 11 en os2sel4
+ok    H10SIG2 n1, hijo: 4 valores en ArcaOS, 4 en os2sel4
+ok    H10SIG2 n2, padre: 11 valores en ArcaOS, 11 en os2sel4
+ok    H10SIG2 n2, hijo: 4 valores en ArcaOS, 4 en os2sel4
+ok    H10SIG2 n3, padre: 11 valores en ArcaOS, 11 en os2sel4
+ok    H10SIG2 n3, hijo: 9 valores en ArcaOS, 9 en os2sel4
+ok    H10SIG2 b1, padre: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG2 b1, hijo: 12 valores en ArcaOS, 12 en os2sel4
+ok    H10SIG2 b2, padre: 16 valores en ArcaOS, 16 en os2sel4
+ok    H10SIG2 b2, hijo: 4 valores en ArcaOS, 4 en os2sel4
+ok    H10SIG3 a3, padre: 11 valores en ArcaOS, 11 en os2sel4
+ok    H10SIG3 a3, hijo: 13 valores en ArcaOS, 13 en os2sel4
+ok    H10SIG3 a3, orden: segunda señal < fin del primer manejador (os2sel4: 168330 176111)
+ok    H10SIG3 a4, padre: 11 valores en ArcaOS, 11 en os2sel4
+ok    H10SIG3 a4, hijo: 13 valores en ArcaOS, 13 en os2sel4
+ok    H10SIG3 a4, orden: fin del primer manejador <= segunda señal (os2sel4: 206274 206274)
+ok    H10SIG3 a5, padre: 11 valores en ArcaOS, 11 en os2sel4
+ok    H10SIG3 a5, hijo: 13 valores en ArcaOS, 13 en os2sel4
+ok    H10SIG3 a5, orden: pedido + 5000 ms (inicio del reconocimiento) <= segunda señal <= retorno del reconocimiento, y < fin del manejador (os2sel4: 228408 233430 233430 237460)
+ok    H10SIG3 m4, padre: 16 valores en ArcaOS, 16 en os2sel4
+ok    H10SIG3 m4, hijo: 5 valores en ArcaOS, 5 en os2sel4
+ok    H10SIG3 m4, sleeps_interrupted no se compara: 0 o 1; os2sel4 1, ArcaOS 1
+ok    H10SIG3 m4, orden: señal del padre < fin del hijo (os2sel4: 258633 278411)
+ok    H10SIG3 f5, padre: 16 valores en ArcaOS, 16 en os2sel4
+ok    H10SIG3 f5, hijo: 9 valores en ArcaOS, 9 en os2sel4
+ok    H10SIG3 f5, sleeps_interrupted no se compara: 0 o 1; os2sel4 0, ArcaOS 1
+ok    H10SIG3 f5, orden: señal del padre < fin del hijo (os2sel4: 283867 303645)
+ok    H10SIG3 f6, padre: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG3 f6, hijo: 9 valores en ArcaOS, 9 en os2sel4
+ok    H10SIG3 f6, orden: fin del hijo <= señal del padre <= retorno de DosExecPgm (os2sel4: 328848 328848 328848)
+ok    H10SIG3 f6, orden en COM2: fin del hijo antes de la entrega al padre (padre pid 37, hijo pid 38: fin en la línea 395, entrega en la línea 398)
+ok    H10SIG3 r1, padre: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG3 r1, hijo: 10 valores en ArcaOS, 10 en os2sel4
+ok    H10SIG3 r1, orden: fin del hijo <= señal del padre <= retorno de DosExecPgm (os2sel4: 340380 340380 340380)
+ok    H10SIG3 r1, orden en COM2: fin del hijo antes de la entrega al padre (padre pid 39, hijo pid 40: fin en la línea 413, entrega en la línea 416)
+ok    H10SIG3 r2, padre: 11 valores en ArcaOS, 11 en os2sel4
+ok    H10SIG3 r2, hijo: 14 valores en ArcaOS, 14 en os2sel4
+ok    H10SIG3 r3, padre: 16 valores en ArcaOS, 16 en os2sel4
+ok    H10SIG3 r3, hijo: 10 valores en ArcaOS, 10 en os2sel4
+ok    H10SIG3 r3, sleeps_interrupted no se compara: 0 o 1; os2sel4 1, ArcaOS 1
+ok    H10SIG3 r3, orden: señal del padre < fin del hijo (os2sel4: 351106 357306)
+ok    H10SH: 6 prompts
+ok    H10SH 1: Ctrl+C en el prompt da otro prompt sin mensaje (entre ambos: '')
+ok    H10SH 1: VER responde después
+ok    H10SH sh.leer: ['ESPERANDO: pulse Ctrl+C una vez', 'H10SH: program ended, codeTerminate=3 codeResult=0']
+ok    H10SH sh.bucle: ['ESPERANDO: pulse Ctrl+C una vez', 'H10SH: program ended, codeTerminate=3 codeResult=0']
+ok    H10SH: el VER posterior responde
+ok    H10SH: EXIT
+ok    H10DS sig2.auto: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.m0: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.m1: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.m2: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.f1: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.f2: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.f3: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.f4: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=1
+ok    H10DS sig2.n1: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.n2: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.n3: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.b1: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig2.b2: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig3.a3: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig3.a4: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig3.a5: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig3.m4: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig3.f5: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig3.f6: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig3.r1: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig3.r2: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sig3.r3: {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000', 'unset_rc': '0'} signals=0
+ok    H10DS sh (EXIT termina con 0): {'exec_rc': '0', 'code_terminate': '0x00000000', 'code_result': '0x00000000'}
+ok    H10DS fin ok=1
+ok    COM2: procesos iniciados 47, terminados 47
+ok    COM2: os2: fin pid=1 motivo=exit codigo=0
+ok    contadores console: diferidas=12 respondidas=11 descartadas=1 pendientes=0 marcas=0
+ok    contadores pipes: diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+ok    contadores time: diferidas=1342 respondidas=1342 descartadas=0 pendientes=0 marcas=0
+ok    contadores os2: diferidas=47 respondidas=47 descartadas=0 pendientes=0 marcas=0
+ok    ninguna línea «marco invalido» en COM2
+ok    ninguna línea «informe interno» en COM2
+ok    ninguna línea «os2: senal suscripcion falla» en COM2
+h10ds: 111 de 111 ok, 0 fallas

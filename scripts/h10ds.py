@@ -154,6 +154,14 @@ RE_LINEA = re.compile(r"S0 (\w+)\.(\S+) (\w+)=(.*?)\r?$", re.M)
 # Not compared: times (QSV_MS_COUNT and durations), the number of sleeps of
 # 100 ms, and the header (version, CPU) and the path of the module.
 NO_COMPARA = re.compile(r"^t_|_t$|_t_|_ms$|^sleeps$|^module$")
+# Spec H10, «sleeps_interrupted in the contrast of d3»: in m4, f5 and r3
+# thread 1 of H10SIG3 repeats DosSleep(100) and counts the calls that do not
+# return 0. The probe does not control whether the key comes during a sleep
+# (322) or between two (a sleep that ended returns 0 and the signal comes at
+# its return); h10de forces both orders, p1.sleep (322) and p3.sleep (0). The
+# field is not compared with ArcaOS there: it must be 0 or 1, and both values
+# are written.
+SLEEPS_LIBRE = {("H10SIG3", c) for c in ("m4", "f5", "r3")}
 
 
 def corridas(texto, probe):
@@ -175,12 +183,13 @@ def corridas(texto, probe):
     return out
 
 
-def comparables(corrida, proceso):
+def comparables(corrida, proceso, sin_sleeps=False):
     """The compared (case, field, value) of one process, in order. kid_t_timer
-    is a time, or 0 when the timer never asked: it becomes kid_timer_asked."""
+    is a time, or 0 when the timer never asked: it becomes kid_timer_asked.
+    With sin_sleeps, sleeps_interrupted is left out (SLEEPS_LIBRE)."""
     out = []
     for p, caso, campo, valor in corrida:
-        if p != proceso:
+        if p != proceso or (sin_sleeps and campo == "sleeps_interrupted"):
             continue
         if campo == "kid_t_timer":
             out.append((caso, "kid_timer_asked", "1" if valor != "0" else "0"))
@@ -220,7 +229,8 @@ def orden(caso, t):
 
 
 # Spec H10, «Difference found in d3»: in these cases the three times of the
-# order rule may be equal, by the resolution of the clock (1 ms), so the times
+# order rule may be equal, by the resolution of the clock (in the runs the
+# times advance in steps of about 31 ms), so the times
 # do not tell the order apart. The order is also required in the events of
 # COM2: the end of the child, then the delivery of the signal to the parent.
 ORDEN_COM2 = {("H10SIG2", c) for c in ("m0", "m1", "m2", "f2")} | {("H10SIG3", c) for c in ("f6", "r1")}
@@ -274,7 +284,8 @@ def contrastar(texto, anotar, tabla, com2=""):
             for i, a in enumerate(corr_a):
                 etiqueta = f"{probe} {caso}" + (f" (corrida {i + 1} de ArcaOS)" if len(corr_a) > 1 else "")
                 for proceso, nombre in (("P", "padre"), ("K", "hijo")):
-                    ca, co = comparables(a, proceso), comparables(o, proceso)
+                    libre = (probe, caso) in SLEEPS_LIBRE
+                    ca, co = comparables(a, proceso, libre), comparables(o, proceso, libre)
                     tabla.append(f"== {etiqueta}, {nombre}")
                     for linea in difflib.unified_diff([f"{c}.{f}={v}" for c, f, v in ca],
                                                       [f"{c}.{f}={v}" for c, f, v in co],
@@ -285,6 +296,12 @@ def contrastar(texto, anotar, tabla, com2=""):
                 r = orden(caso, tiempos(a))
                 if r and i == 0:
                     tabla.append(f"   orden en ArcaOS: {r[0]}: {r[2]} -> {'sí' if r[1] else 'no'}")
+            if (probe, caso) in SLEEPS_LIBRE:
+                valor = lambda c: next((v for p, _, f, v in c if p == "P" and f == "sleeps_interrupted"),  # noqa: E731
+                                       None)
+                anotar(valor(o) in ("0", "1"),
+                       f"{probe} {caso}, sleeps_interrupted no se compara: 0 o 1; os2sel4 {valor(o)}, "
+                       f"ArcaOS {', '.join(str(valor(a)) for a in corr_a)}")
             r = orden(caso, tiempos(o))
             if r:
                 anotar(r[1], f"{probe} {caso}, orden: {r[0]} (os2sel4: {r[2]})")

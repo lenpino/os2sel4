@@ -225,14 +225,18 @@ delivery to the parent, the counters and the end of the child. The other
 fields of f5 match ArcaOS in all three runs
 (`evidencia/h10ds-2-contraste.txt`).
 
-[INF] In os2sel4 a sleep lasts about 124 ms (20026 ms over 162 sleeps), so
-248 ms is the end of the second sleep. If the key comes when a sleep has
-ended, that sleep gives its result, 0, and the signal comes at its return.
-This is the rule of a request that can finish (`lib/marks/marks.h`,
-lines 14 and 15). With a key in the middle of a sleep the
-sleep returns 322. [UNK] The instant when thread 1 starts its first sleep
-is not recorded, so the coincidence is not proven. Whether ArcaOS can also
-give 0 here is not known: it ran f5 once.
+[INF] If the key comes when a sleep has ended, that sleep gives its result,
+0, and the signal comes at its return. This is the rule of a request that
+can finish (`lib/marks/marks.h`, lines 14 and 15). With a key in the middle
+of a sleep the sleep returns 322. h10de forces both orders: `p1.sleep`
+gives 322 and `p3.sleep` gives 0.
+
+[OBS] The 248 ms do not prove that cause. m4, which uses the same loop, also
+gave 248 ms in runs 1 and 2, with the value 1. The times of the runs
+advance in steps of about 31 ms: the delays seen in m4, f5 and r3 are
+186 ms, 217 ms and 248 ms, which are 6, 7 and 8 steps. [UNK] The instant
+when thread 1 starts its first sleep is not recorded. [UNK] Whether ArcaOS
+can give 0 here: each of m4, f5 and r3 ran once there.
 
 Options:
 
@@ -244,6 +248,23 @@ Options:
 - **B.** Treat it as a defect of os2sel4 and make a sleep that ends with the
   key return 322. That changes production code and goes against the rule
   that a request that can finish gives its result.
+
+Decided: option A, for m4, f5 and r3 (`b78b92a`; `docs/specs/H10.md`,
+«sleeps_interrupted in the contrast of d3»). The checker of h10ds does not
+compare the field there; it requires 0 or 1 and writes the value of
+os2sel4 and that of ArcaOS.
+
+[OBS] The new checker, applied to the three saved runs without repeating
+them (`out/d3-recomprobacion/`; `evidencia/h10ds-<n>-recomprobacion.txt`):
+
+| Run | Result | Failures | f5 (os2sel4, ArcaOS) |
+|---|---|---|---|
+| h10ds 1 | 109 of 111 | b1 and r2, child | 1, 1 |
+| h10ds 2 | 111 of 111 | none | 0, 1 |
+| h10ds 3 | 111 of 111 | none | 1, 1 |
+
+Run 1 has nine checks more than before: the six of the order in COM2 and
+the three of `sleeps_interrupted`. m4 and r3 gave 1 in the three runs.
 
 ## 9. All attempts after `0a71492`
 
