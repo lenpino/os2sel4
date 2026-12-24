@@ -399,3 +399,22 @@ runs in a row. Point g, the expectations that change, waits for the promoter.
   orders; `k2.read` is a real case for the console whose order is not forced.
 - [UNK] The 108 bytes of the `FNSAVE` area are a fact of the x87, not of
   OS/2. `docs/fuentes.md` has no row for it.
+
+### 8.5. Point g: the expectations that change (observed, not changed)
+
+After the commits of part 2 (`7a73a46`, `dce23d5`), `scripts/ci.sh` is OK.
+Two images of `scripts/ci.sh --run` send Ctrl+C to an OS/2 program with os2
+subscribed. Neither program sets the focus, so rule 3 sends `KILLPROC` to
+the session, and the program has no handler and ends (rule 7).
+
+- [OBS] h10c (`out/corridas/h10c/2026-12-23T223051-B`, rc 1): at the
+  Ctrl+C of `c1.controls`, os2 logged `senal entregar pid=1 tipo=3` and
+  `fin pid=1 motivo=xcpt causa=1 numero=0xc0010003`. H10C.EXE ended, no
+  marker came after `c1.controls`, and 177 of 243 checks failed. `d10` of
+  H10LEE.EXE would end the same way.
+- [OBS] h8i (`out/corridas/h8r5/2026-12-23T223629-B`, rc 1): the keys come
+  from `TECLAS` of `scripts/h8t_qemu.py`, which includes `ctrl_c`. ECO.EXE
+  ended inside `KbdCharIn` (`modulo=TEXT32 offset=0x8e`, the same `fin`
+  line), so the checker found 39 of 41 keys and no end with Esc.
+- [OBS] Images without a subscriber do not change: h8t (no os2), h8 and
+  h10cn (native), h10dn (its own test personality).
