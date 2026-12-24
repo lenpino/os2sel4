@@ -119,7 +119,12 @@ bytes with 20 clusters free, D-255, 1), `w.tarde` (40 000 bytes on
 `w.holgura_crear` (100 bytes), `w.llenar` (files of one cluster until the
 volume is full) and `w.holgura_dentro` and `w.holgura_fuera` (steps 3 and
 4 of the slack probe). The expected values are in `scripts/h9c.py`
-(`esperado_w`).
+(`esperado_w`). Since the maintenance before H10e (Spec H10; D-334, 16,
+precision of 24 December 2026), `w.holgura_dentro` writes its 1000 bytes
+inside the last cluster and `HOLGURA.TXT` has 1100 bytes, as ArcaOS did in
+the same situation (`LIB2.TXT`, k1 and k2); `w.holgura_fuera` is still
+refused, now at 1100. Before, both were refused at 100. The check of the
+image compares `HOLGURA.TXT` with the content of its last case.
 
 `scripts/test-h9c.sh B` runs the image three times through
 `scripts/h9c_correr.sh`: over the template (two boots, the manifest

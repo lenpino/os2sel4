@@ -30,6 +30,20 @@
  * Simultaneous uses keep the identity valid until the last one is returned.
  * FILES_ROOT is never taken nor returned. A PFS whose identities stay valid
  * without uses (ram, bootfs) may leave soltar null.
+ *
+ * Space (Spec H10, «Maintenance before H10e»; D-255 and D-334, 16,
+ * precisions of 24 December 2026). Documented in OS/2 PPC (PHYFSREF.INF,
+ * text not verified): the PFS reports the size of its allocation unit and its
+ * free units (fs_volstat, toc:870, toc:873 to toc:876), and the PFS grows a
+ * file (vn_grow, toc:279 to toc:287), also inside a write (vn_rdwr, toc:185
+ * and toc:186). Here a PFS declares its unit in unit and grows the file in
+ * crecer, which stays the authority on the physical allocation. Own policy of
+ * os2sel4, not of PPC: the LFS reserves, for a write in progress, the whole
+ * units that its growth takes, so that the chunks of D-255 (2) find their
+ * space. Provisional, for FAT16 and ram: the LFS computes those units by
+ * rounding the logical sizes up to the unit. That is no contract for every
+ * PFS: one with sparse files, extents or metadata that take space would
+ * answer the cost itself (option B of the spec, not implemented).
  */
 
 #pragma once
@@ -87,6 +101,10 @@ struct files_capacidades {
 struct files_pfs {
     const struct files_capacidades *cap;
     void *ctx;
+    /* Bytes of the allocation unit of the volume, never 0 (files_montar
+     * refuses it): the cluster in FAT16; 1 in ram, whose limit counts bytes,
+     * and in bootfs. See «Space» above. */
+    uint32_t unit;
     /*
      * Error path (Spec H9, «H9b», «Model», 1; D-332, 3): OS_OK, *id and *attr
      * (FILES_ATTR_*) if an entry of the directory dir has a name equal to n

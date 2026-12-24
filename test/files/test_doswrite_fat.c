@@ -442,30 +442,50 @@ static void no_cabe(void)
     CHECK_EQ(posicion(), 0);
 }
 
-/* After the first chunk, another process writes 960 bytes into a new file:
- * they fit its byte reservation, but take a whole cluster (2048 bytes). */
+/* After the first chunk, another process asks 960 bytes in a new file. They
+ * take a whole cluster (2048 bytes), and the call of A reserved the 20 free
+ * clusters, so the other writer is refused whole (D-255, 1 and 3, precision
+ * of 24 December 2026). Before, its 960 bytes fit a reservation in bytes. */
 static void otro_proceso(unsigned k)
 {
-    uint64_t e = 0;
+    uint64_t e = 1;
     static const uint8_t b[960];
 
     if (k != 1)
         return;
     CHECK_EQ(abrir(P2, 1, "/disk/B.TXT", NUEVO), OS_OK);
     CHECK_EQ(files_escribir(&fs, os_procid_index(P2), 0, hd(1), b, sizeof b, sizeof b, 0, &e), OS_OK);
-    CHECK_EQ(e, sizeof b);
+    CHECK_EQ(e, 0);
+}
+
+/* crecer of the PFS with NO_MEMORY past 32 768 bytes: the PFS stays the
+ * authority, and a reservation does not guarantee its growth (D-334, 14). */
+static enum os_status (*crecer_real)(void *ctx, uint32_t id, uint64_t tam);
+
+static enum os_status crecer_sin_espacio(void *ctx, uint32_t id, uint64_t tam)
+{
+    return tam > 32768u ? OS_NO_MEMORY : crecer_real(ctx, id, tam);
 }
 
 /*
- * D-334 (14), crecer: 20 free clusters (40 960 bytes) admit the 40 000 of
- * the call; the other process takes one, so the third chunk needs 4
- * clusters and finds 3. 112; the first two chunks stay in the file; the
- * monitor does not write pcbActual.
+ * D-334 (14), crecer. a. 20 free clusters (40 960 bytes) admit the 40 000 of
+ * the call; the other process is refused, and the call is whole. b. The late
+ * lack of space, with a NO_MEMORY of the PFS in the third chunk: 112; the
+ * first two chunks stay in the file; the monitor does not write pcbActual.
  */
 static void sin_espacio_crecer(void)
 {
     preparar(20, "/disk/A.TXT", NUEVO);
     entre_trozos = otro_proceso;
+    CHECK_EQ(dos_write(CB), 0);
+    CHECK_EQ(trozos, 3);
+    CHECK_EQ(fg_leer32(SALIDA), CB);
+    CHECK_EQ(posicion(), CB);
+    CHECK_EQ(pfs.tam(pfs.ctx, fs.ab[0].id), CB);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    preparar(20, "/disk/A.TXT", NUEVO);
+    crecer_real = fs.vol[vol].pfs.crecer;
+    fs.vol[vol].pfs.crecer = crecer_sin_espacio;
     CHECK_EQ(dos_write(CB), ERROR_DISK_FULL);
     CHECK_EQ(ERROR_DISK_FULL, 112);
     CHECK_EQ(trozos, 3);

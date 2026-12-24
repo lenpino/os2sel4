@@ -1314,6 +1314,7 @@ void files_fat16_pfs(struct files_fat16 *f, uint32_t modo, struct files_pfs *pfs
     fat_soltar(&f->fat_b);
     pfs->cap = escritura ? &capacidades_escritura : &capacidades_lectura;
     pfs->ctx = f;
+    pfs->unit = bytes_por_cluster(f);   /* the allocation unit: one cluster */
     pfs->buscar = buscar;
     pfs->tam = tam;
     pfs->leer = leer;

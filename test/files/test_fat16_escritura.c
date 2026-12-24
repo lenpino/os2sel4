@@ -35,6 +35,7 @@
 #include "files.h"
 #include "h9bsha.h"
 #include "particion.h"
+#include "ram.h"
 #include "prueba.h"
 
 int prueba_fallas;
@@ -1422,13 +1423,15 @@ static void espacio(void)
     cerrar(1);
     CONSISTENTE();
 
-    /* b. Two writers on different files whose byte reservations fit but
-     * whose cluster needs exceed the free space. One free cluster (2048
-     * bytes). A (process P1, H9A.TXT of 40 bytes) starts a call of 3 bytes at
-     * 2046 in chunks of 1 and 2: it reserves 2009 bytes; its first chunk
-     * stays in cluster 2, and 2 bytes stay reserved. B (process P2, a new
-     * file) writes 2046 bytes: 2048 - 2 = 2046 free bytes, so it fits, and
-     * it takes the only free cluster. A's second chunk then needs a cluster. */
+    /* b. Two writers on different files whose byte reservations would fit
+     * but whose clusters do not. One free cluster (2048 bytes). A (process
+     * P1, H9A.TXT of 40 bytes) starts a call of 3 bytes at 2046 in chunks of
+     * 1 and 2: the growth from 40 to 2049 bytes takes one cluster, which it
+     * reserves (D-255, 3, precision of 24 December 2026). B (process P2, a
+     * new file) asks 2046 bytes, one cluster: none is left, so B is refused
+     * whole (D-255, 1). A's second chunk takes its reserved cluster. Before,
+     * the reservation counted 2 bytes, B took the cluster and A ended
+     * partial with NO_MEMORY (D-334, 14). */
     reiniciar();
     dejar_libres(1);
     montar_en(FAT16_MODO_ESCRITURA);
@@ -1438,44 +1441,42 @@ static void espacio(void)
     {
         uint64_t e = 0;
 
-        /* A, first chunk: 1 byte at 2046 of a call of 3 bytes; it reserves 3. */
+        /* A, first chunk: 1 byte at 2046 of a call of 3 bytes; it reserves one cluster. */
         CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), datos, 1, 3, 0, &e), OS_OK);
         CHECK_EQ(e, 1);
-        CHECK_EQ(fs.vol[vol].reservado, 2);
-        /* B, a call of 2046 bytes: 2048 free bytes - 2 reserved = 2046 fit;
-         * it takes the only free cluster. */
+        CHECK_EQ(fs.vol[vol].reservado, BC);
+        CHECK_EQ(fat_de(FAT1, 17), 0);
+        /* B, a call of 2046 bytes: 2048 free bytes - 2048 reserved = 0. */
         CHECK_EQ(files_escribir(&fs, os_procid_index(P2), 0, hd(1), datos, 2046, 2046, 0, &e), OS_OK);
-        CHECK_EQ(e, 2046);
-        CHECK_EQ(fat_de(FAT1, 17), 0xFFFF);
-        /* A, second chunk: 2 bytes at 2047 and 2048; the reservation covers
-         * them, but byte 2048 needs a cluster and none is left (D-334, 14). */
-        CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), datos + 1, 2, 3, 1, &e), OS_NO_MEMORY);
         CHECK_EQ(e, 0);
-        printf("  espacio b: el segundo trozo de A termina en NO_MEMORY con 1 byte escrito de 3; "
+        CHECK_EQ(fat_de(FAT1, 17), 0);
+        /* A, second chunk: 2 bytes at 2047 and 2048; byte 2048 takes the reserved cluster. */
+        CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), datos + 1, 2, 3, 1, &e), OS_OK);
+        CHECK_EQ(e, 2);
+        printf("  espacio b: B se rechaza entero y A escribe sus 3 bytes; "
                "reservado del volumen=%llu\n", (unsigned long long)fs.vol[vol].reservado);
     }
-    CHECK_EQ(posicion(1), 2047);   /* the first chunk stays (D-255, 4) */
-    CHECK_EQ(le32(RAIZ, 28u), 2047);
-    CHECK_EQ(fat_de(FAT1, 2), 0xFFFF);
-    /* c. The reservations are released: none is left. */
+    CHECK_EQ(posicion(1), 2049);
+    CHECK_EQ(le32(RAIZ, 28u), 2049);
+    CHECK_EQ(fat_de(FAT1, 2), 17);
+    CHECK_EQ(fat_de(FAT1, 17), 0xFFFF);
+    CHECK_EQ(le32(RAIZ, entrada("B       TXT") * 32u + 28u), 0);
+    /* c. The reservations are released: none is left. With no free cluster,
+     * a growth inside the last cluster of the file takes no unit and works,
+     * as in ArcaOS (LIB2.TXT, k1 to k3); one that needs a new cluster writes
+     * nothing (D-255, 1). Before, the first one was refused too. */
     CHECK_EQ(fs.vol[vol].reservado, 0);
-    /* Recorded for the review (D-334, 14): with no free cluster, a growth
-     * that fits in the last cluster of the file is refused as D-255 (1),
-     * because the free space of the PFS counts free clusters only. */
     CHECK_EQ(free_bytes(vol), 0);
     CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
-    CHECK_EQ(s, 0);
-    CHECK_EQ(le32(RAIZ, 28u), 2047);
-    printf("  espacio c: sin clusteres libres, 1 byte que cabe en el ultimo cluster de H9A.TXT "
-           "da 0 bytes (D-255, 1)\n");
-    /* Once B is replaced and its cluster freed, the same write succeeds. */
-    files_cerrar(&fs, P2, hd(1));
-    CHECK_EQ(abrir_p(P2, 1, "/disk/B.TXT", REEMPLAZA, W, 0, NULL), OS_OK);
-    CHECK_EQ(free_bytes(vol), BC);
-    CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
     CHECK_EQ(s, 1);
-    CHECK_EQ(le32(RAIZ, 28u), 2048);
-    CHECK_EQ(fat_de(FAT1, 2), 0xFFFF);
+    CHECK_EQ(le32(RAIZ, 28u), 2050);
+    CHECK_EQ(escribir(1, datos, BC, &s), OS_OK);
+    CHECK_EQ(s, 0);
+    CHECK_EQ(posicion(1), 2050);
+    CHECK_EQ(le32(RAIZ, 28u), 2050);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    printf("  espacio c: sin clusteres libres, 1 byte dentro del ultimo cluster de H9A.TXT se escribe; "
+           "un cluster nuevo da 0 bytes (D-255, 1)\n");
     CONSISTENTE();
     files_cerrar(&fs, P2, hd(1));
     cerrar(1);
@@ -1526,10 +1527,11 @@ static void espacio(void)
     {
         uint64_t e = 0;
 
-        /* A call of 2 bytes in chunks of 1: it reserves 2 and takes cluster 17. */
+        /* A call of 2 bytes in chunks of 1: it reserves one cluster, which
+         * the first chunk takes (cluster 17); nothing stays reserved. */
         CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), datos, 1, 2, 0, &e), OS_OK);
         CHECK_EQ(e, 1);
-        CHECK_EQ(fs.vol[vol].reservado, 1);
+        CHECK_EQ(fs.vol[vol].reservado, 0);
         CHECK_EQ(mover(1, 5000), OS_OK);   /* another thread seeks */
         CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), datos + 1, 1, 2, 1, &e), OS_NO_MEMORY);
         CHECK_EQ(e, 0);
@@ -1674,15 +1676,18 @@ static void free_space_read_failure_later(void)
     uint64_t e = 0, s = 0, bytes = 1;
 
     memset(datos, 'q', sizeof datos);
-    /* a. A call of 3 bytes in chunks of 1 and 2: the first reserves 3 and
-     * writes 1; the position then moves to 100, past the reservation, and
-     * the read of FAT1 fails. */
+    /* a. A call of 3 bytes in chunks of 1 and 2: the first reserves one
+     * cluster and takes it, writing 1 byte; the position then moves to 100,
+     * and the read of FAT1 fails. Since the reservation counts whole units
+     * (precision of D-255 of 24 December 2026), byte 102 is in the same
+     * cluster: the failure now reaches the chunk through crecer, not through
+     * the count of the space. */
     reiniciar();
     montar_en(FAT16_MODO_ESCRITURA);
     CHECK_EQ(abrir(1, "/disk/NUEVO.TXT", NUEVO, RW), OS_OK);
     CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), datos, 1, 3, 0, &e), OS_OK);
     CHECK_EQ(e, 1);
-    CHECK_EQ(fs.vol[vol].reservado, 2);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
     CHECK_EQ(mover(1, 100), OS_OK);
     failing_lba = FAT1;
     part.disco = &failing_disk;
@@ -1719,6 +1724,567 @@ static void free_space_read_failure_later(void)
     part.disco = &disco;
     cerrar(1);
     CONSISTENTE();
+}
+
+
+/* ---- The allocation unit (Spec H10, «Maintenance before H10e»; D-255, 3,
+ * and D-334, 16, precisions of 24 December 2026). The reservation of a write
+ * counts the whole clusters that its growth takes; a growth inside the last
+ * cluster of the file takes none. */
+
+/* The PFS of the volume as mounted, and wrappers that fail or count. */
+static struct files_pfs real;
+static enum os_status fail_libre, fail_crecer, fail_escribir;   /* OS_OK: no failure */
+static uint64_t fail_crecer_past;                                /* fail_crecer only past this size */
+static unsigned crecer_calls, libre_calls;
+
+static enum os_status libre_wrap(void *ctx, uint64_t *bytes)
+{
+    libre_calls++;
+    if (fail_libre != OS_OK)
+        return fail_libre;
+    return real.libre(ctx, bytes);
+}
+
+static enum os_status crecer_wrap(void *ctx, uint32_t id, uint64_t tam)
+{
+    crecer_calls++;
+    if (fail_crecer != OS_OK && tam > fail_crecer_past)
+        return fail_crecer;
+    return real.crecer(ctx, id, tam);
+}
+
+static enum os_status escribir_wrap(void *ctx, uint32_t id, uint64_t pos, const uint8_t *buf, uint32_t n)
+{
+    if (fail_escribir != OS_OK)
+        return fail_escribir;
+    return real.escribir(ctx, id, pos, buf, n);
+}
+
+/* The volume with `libres` free clusters (17 on), mounted with the wrappers. */
+static void unit_volume(uint32_t libres)
+{
+    reiniciar();
+    dejar_libres(libres);
+    montar_en(FAT16_MODO_ESCRITURA);
+    real = fs.vol[vol].pfs;
+    fs.vol[vol].pfs.libre = libre_wrap;
+    fs.vol[vol].pfs.crecer = crecer_wrap;
+    fs.vol[vol].pfs.escribir = escribir_wrap;
+    fail_libre = fail_crecer = fail_escribir = OS_OK;
+    fail_crecer_past = 0;
+    crecer_calls = libre_calls = 0;
+}
+
+static uint64_t size_of(const char *n11)
+{
+    return le32(RAIZ, entrada(n11) * 32u + 28u);
+}
+
+/* A chunk of a call of P (slot ranura, handle h), as the monitor sends it. */
+static enum os_status chunk(os_procid_t p, uint32_t ranura, uint32_t h, const uint8_t *buf, uint32_t n,
+                            uint64_t total, uint64_t desde, uint64_t *e)
+{
+    *e = 0;
+    return files_escribir(&fs, os_procid_index(p), ranura, hd(h), buf, n, total, desde, e);
+}
+
+static enum os_status seek_p(os_procid_t p, uint32_t h, int64_t off)
+{
+    int64_t q;
+
+    return files_mover(&fs, os_procid_index(p), hd(h), off, 0, &q);
+}
+
+/* k1, k2, k3 and k6 of the ArcaOS session (LIB2.TXT, lines 70 to 117): three
+ * files of 100 bytes take the last three clusters, then the volume is full. */
+static void unit_arcaos(void)
+{
+    static uint8_t datos[2000];
+    uint64_t s;
+
+    memset(datos, 'k', sizeof datos);
+    unit_volume(3);
+    CHECK_EQ(abrir(1, "/disk/SL1.DAT", NUEVO, RW), OS_OK);
+    CHECK_EQ(abrir(2, "/disk/SL2.DAT", NUEVO, RW), OS_OK);
+    CHECK_EQ(abrir(3, "/disk/SL3.DAT", NUEVO, RW), OS_OK);
+    CHECK_EQ(escribir(1, datos, 100, &s), OS_OK);
+    CHECK_EQ(escribir(2, datos, 100, &s), OS_OK);
+    CHECK_EQ(escribir(3, datos, 100, &s), OS_OK);
+    CHECK_EQ(free_bytes(vol), 0);
+    /* k1: 1 byte at 100 of SL1, inside its cluster: written, size 101. */
+    CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
+    CHECK_EQ(s, 1);
+    CHECK_EQ(size_of("SL1     DAT"), 101);
+    /* k2: 1947 bytes at 101: the cluster exactly full, size 2048. */
+    CHECK_EQ(escribir(1, datos, 1947, &s), OS_OK);
+    CHECK_EQ(s, 1947);
+    CHECK_EQ(size_of("SL1     DAT"), 2048);
+    /* k3: 1 byte at 2048 needs a new cluster: 0 bytes, size 2048. */
+    CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
+    CHECK_EQ(s, 0);
+    CHECK_EQ(size_of("SL1     DAT"), 2048);
+    CHECK_EQ(posicion(1), 2048);
+    /* k6: 2000 bytes at 100 of SL3 cross its cluster: 0 bytes, size 100. */
+    CHECK_EQ(mover(3, 100), OS_OK);
+    CHECK_EQ(escribir(3, datos, 2000, &s), OS_OK);
+    CHECK_EQ(s, 0);
+    CHECK_EQ(size_of("SL3     DAT"), 100);
+    CHECK_EQ(posicion(3), 100);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    cerrar(1);
+    cerrar(2);
+    cerrar(3);
+    CONSISTENTE();
+}
+
+/* Exact limits of a growth, of the free units and of cbFile. */
+static void unit_limits(void)
+{
+    static uint8_t datos[3u * BC];
+    uint64_t s;
+    uint32_t a = 0;
+
+    memset(datos, 'l', sizeof datos);
+    /* A file of 100 bytes and no free cluster: to one byte less than the
+     * unit, to the unit, and to one byte more. */
+    unit_volume(1);
+    CHECK_EQ(abrir(1, "/disk/L.TXT", NUEVO, RW), OS_OK);
+    CHECK_EQ(escribir(1, datos, 100, &s), OS_OK);
+    CHECK_EQ(free_bytes(vol), 0);
+    CHECK_EQ(escribir(1, datos, BC - 1u - 100u, &s), OS_OK);
+    CHECK_EQ(s, BC - 1u - 100u);
+    CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
+    CHECK_EQ(s, 1);
+    CHECK_EQ(size_of("L       TXT"), BC);
+    libre_calls = 0;
+    CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
+    CHECK_EQ(s, 0);
+    CHECK_EQ(libre_calls, 1);
+    CHECK_EQ(size_of("L       TXT"), BC);
+    /* An overwrite inside the file takes no unit: the free space is not asked. */
+    CHECK_EQ(mover(1, 0), OS_OK);
+    libre_calls = 0;
+    CHECK_EQ(escribir(1, datos, BC, &s), OS_OK);
+    CHECK_EQ(s, BC);
+    CHECK_EQ(libre_calls, 0);
+    cerrar(1);
+    CONSISTENTE();
+    /* An empty file that grows by 2 clusters plus 1 byte: 3 units. With
+     * exactly 3 free it fits; with one less, nothing is written. */
+    unit_volume(3);
+    CHECK_EQ(abrir(1, "/disk/M.TXT", NUEVO, RW), OS_OK);
+    CHECK_EQ(escribir(1, datos, 2u * BC + 1u, &s), OS_OK);
+    CHECK_EQ(s, 2u * BC + 1u);
+    CHECK_EQ(free_bytes(vol), 0);
+    cerrar(1);
+    CONSISTENTE();
+    unit_volume(2);
+    CHECK_EQ(abrir(1, "/disk/M.TXT", NUEVO, RW), OS_OK);
+    CHECK_EQ(escribir(1, datos, 2u * BC + 1u, &s), OS_OK);
+    CHECK_EQ(s, 0);
+    CHECK_EQ(size_of("M       TXT"), 0);
+    CHECK_EQ(fat_de(FAT1, 17), 0);
+    /* With 0 free units, an empty write and an empty file stay as they are. */
+    unit_volume(0);
+    CHECK_EQ(abrir(1, "/disk/N.TXT", NUEVO, RW), OS_OK);
+    CHECK_EQ(escribir(1, datos, 0, &s), OS_OK);
+    CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
+    CHECK_EQ(s, 0);
+    CHECK_EQ(size_of("N       TXT"), 0);
+    cerrar(1);
+    CONSISTENTE();
+    /* A position past the end: H9A.TXT has 40 bytes (cluster 2); 1 byte at
+     * 2 * BC grows it to 3 clusters, 2 units. */
+    unit_volume(1);
+    CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, RW), OS_OK);
+    CHECK_EQ(mover(1, 2u * BC), OS_OK);
+    CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
+    CHECK_EQ(s, 0);
+    CHECK_EQ(size_of("H9A     TXT"), 40);
+    cerrar(1);
+    unit_volume(2);
+    CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, RW), OS_OK);
+    CHECK_EQ(mover(1, 2u * BC), OS_OK);
+    CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
+    CHECK_EQ(s, 1);
+    CHECK_EQ(size_of("H9A     TXT"), 2u * BC + 1u);
+    CHECK_EQ(free_bytes(vol), 0);
+    cerrar(1);
+    CONSISTENTE();
+    /* cbFile in a new file: one cluster free admits BC bytes, not BC + 1. */
+    unit_volume(1);
+    CHECK_EQ(abrir_p(P1, 1, "/disk/C1.TXT", NUEVO, RW, BC + 1u, NULL), OS_NO_MEMORY);
+    CHECK_EQ(entrada("C1      TXT"), 512);
+    CHECK_EQ(abrir_p(P1, 1, "/disk/C1.TXT", NUEVO, RW, BC, NULL), OS_OK);
+    CHECK_EQ(size_of("C1      TXT"), BC);
+    CHECK_EQ(free_bytes(vol), 0);
+    /* With 0 free, cbFile 1 needs a unit; cbFile 0 needs none. */
+    CHECK_EQ(abrir_p(P1, 2, "/disk/C2.TXT", NUEVO, RW, 1, NULL), OS_NO_MEMORY);
+    libre_calls = 0;
+    CHECK_EQ(abrir_p(P1, 2, "/disk/C2.TXT", NUEVO, RW, 0, NULL), OS_OK);
+    CHECK_EQ(libre_calls, 0);
+    cerrar(1);
+    cerrar(2);
+    CONSISTENTE();
+    /* cbFile in a replaced file: H9A.TXT has 40 bytes in one cluster, and
+     * no cluster is free. BC bytes take the same unit; BC + 1 need another. */
+    unit_volume(0);
+    CHECK_EQ(abrir_p(P1, 1, "/disk/H9A.TXT", REEMPLAZA, RW, BC + 1u, &a), OS_NO_MEMORY);
+    CHECK_EQ(size_of("H9A     TXT"), 40);
+    CHECK_EQ(abrir_p(P1, 1, "/disk/H9A.TXT", REEMPLAZA, RW, BC, &a), OS_OK);
+    CHECK_EQ(a, GEN_OBJREF_ACTION_REPLACED);
+    CHECK_EQ(size_of("H9A     TXT"), BC);
+    cerrar(1);
+    CONSISTENTE();
+}
+
+/* Two writers of different files compete for the last cluster: each call is
+ * whole or writes nothing; inside their last clusters both work. */
+static void unit_two_writers(void)
+{
+    static uint8_t datos[BC];
+    uint64_t e;
+
+    memset(datos, 'w', sizeof datos);
+    /* B first: its call of 1 byte takes the only free cluster; the call of A
+     * (3 bytes in chunks of 1 and 2, a new file) is refused at its first chunk. */
+    unit_volume(1);
+    CHECK_EQ(abrir_p(P1, 1, "/disk/A.TXT", NUEVO, RW, 0, NULL), OS_OK);
+    CHECK_EQ(abrir_p(P2, 1, "/disk/B.TXT", NUEVO, RW, 0, NULL), OS_OK);
+    CHECK_EQ(chunk(P2, 0, 1, datos, 1, 1, 0, &e), OS_OK);
+    CHECK_EQ(e, 1);
+    CHECK_EQ(chunk(P1, 0, 1, datos, 1, 3, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(size_of("A       TXT"), 0);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    /* Both grow inside their last cluster with no cluster free. */
+    CHECK_EQ(chunk(P2, 0, 1, datos, 100, 100, 0, &e), OS_OK);
+    CHECK_EQ(e, 100);
+    CHECK_EQ(size_of("B       TXT"), 101);
+    files_cerrar(&fs, P1, hd(1));
+    files_cerrar(&fs, P2, hd(1));
+    CONSISTENTE();
+    /* Interleaved: A reserves the cluster with its first chunk (which takes
+     * nothing yet: H9A.TXT has 40 bytes and the chunk ends at 2047); B, a
+     * call of 1 byte, is refused; A's second chunk takes the cluster. */
+    unit_volume(1);
+    CHECK_EQ(abrir_p(P1, 1, "/disk/H9A.TXT", ABRE, RW, 0, NULL), OS_OK);
+    CHECK_EQ(abrir_p(P2, 1, "/disk/B.TXT", NUEVO, RW, 0, NULL), OS_OK);
+    CHECK_EQ(seek_p(P1, 1, 2046), OS_OK);
+    CHECK_EQ(chunk(P1, 0, 1, datos, 1, 3, 0, &e), OS_OK);
+    CHECK_EQ(e, 1);
+    CHECK_EQ(chunk(P2, 0, 1, datos, 1, 1, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(chunk(P1, 0, 1, datos + 1, 2, 3, 1, &e), OS_OK);
+    CHECK_EQ(e, 2);
+    CHECK_EQ(size_of("H9A     TXT"), 2049);
+    CHECK_EQ(size_of("B       TXT"), 0);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    files_cerrar(&fs, P1, hd(1));
+    files_cerrar(&fs, P2, hd(1));
+    CONSISTENTE();
+}
+
+/* The same file, with one handle and with two (D-255, 5). */
+static void unit_same_file(void)
+{
+    static uint8_t datos[2u * BC];
+    uint64_t e;
+
+    memset(datos, 's', sizeof datos);
+    /* One handle, two threads (slots 0 and 1): thread 1 starts a call of
+     * BC + 1 bytes (2 units) and its first chunk takes one; thread 2 writes
+     * 10 bytes at the shared position, inside the first cluster; thread 1's
+     * second chunk takes its reserved unit. */
+    unit_volume(2);
+    CHECK_EQ(abrir(1, "/disk/S.TXT", NUEVO, RW), OS_OK);
+    CHECK_EQ(chunk(P1, 0, 1, datos, 1, BC + 1u, 0, &e), OS_OK);
+    CHECK_EQ(e, 1);
+    CHECK_EQ(fs.vol[vol].reservado, BC);
+    CHECK_EQ(chunk(P1, 1, 1, datos, 10, 10, 0, &e), OS_OK);
+    CHECK_EQ(e, 10);
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, BC + 1u, 1, &e), OS_OK);
+    CHECK_EQ(e, BC);
+    CHECK_EQ(size_of("S       TXT"), BC + 11u);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    CHECK_EQ(free_bytes(vol), 0);
+    cerrar(1);
+    CONSISTENTE();
+    /* Two handles: the call of h1 (2 * BC bytes in chunks of BC) reserves 2
+     * units and its first chunk takes one. h2 (another process) writes
+     * 2 * BC bytes at 0: it takes one unit from the free space. h1's second
+     * chunk finds that growth made: it takes nothing, and its reservation
+     * goes back with the last chunk. */
+    unit_volume(3);
+    CHECK_EQ(abrir_p(P1, 1, "/disk/T.TXT", NUEVO, RW, 0, NULL), OS_OK);
+    CHECK_EQ(abrir_p(P2, 1, "/disk/T.TXT", ABRE, RW, 0, NULL), OS_OK);
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, 2u * BC, 0, &e), OS_OK);
+    CHECK_EQ(e, BC);
+    CHECK_EQ(fs.vol[vol].reservado, BC);
+    CHECK_EQ(chunk(P2, 0, 1, datos, 2u * BC, 2u * BC, 0, &e), OS_OK);
+    CHECK_EQ(e, 2u * BC);
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, 2u * BC, BC, &e), OS_OK);
+    CHECK_EQ(e, BC);
+    CHECK_EQ(size_of("T       TXT"), 2u * BC);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    CHECK_EQ(free_bytes(vol), BC);
+    /* Growths that overlap: h1 reserves the last free unit for a call of
+     * BC + 1 bytes at 2 * BC; h2 then asks 1 byte at 2 * BC, the same unit:
+     * refused whole. */
+    CHECK_EQ(seek_p(P1, 1, 2u * BC), OS_OK);
+    CHECK_EQ(seek_p(P2, 1, 2u * BC), OS_OK);
+    CHECK_EQ(chunk(P1, 0, 1, datos, 1, BC, 0, &e), OS_OK);
+    CHECK_EQ(e, 1);
+    CHECK_EQ(chunk(P2, 0, 1, datos, 1, 1, 0, &e), OS_OK);
+    CHECK_EQ(e, 1);   /* byte 2 * BC exists now: no growth */
+    CHECK_EQ(chunk(P2, 0, 1, datos, BC, BC, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);   /* it needs the unit that h1 still holds */
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC - 1u, BC, 1, &e), OS_OK);
+    CHECK_EQ(e, BC - 1u);
+    CHECK_EQ(size_of("T       TXT"), 3u * BC);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    files_cerrar(&fs, P1, hd(1));
+    files_cerrar(&fs, P2, hd(1));
+    CONSISTENTE();
+    /* The position moves between chunks, past the reservation: the chunk
+     * takes its reserved unit and one more from the free space. */
+    unit_volume(3);
+    CHECK_EQ(abrir(1, "/disk/U.TXT", NUEVO, RW), OS_OK);
+    CHECK_EQ(chunk(P1, 0, 1, datos, 1, BC + 1u, 0, &e), OS_OK);
+    CHECK_EQ(fs.vol[vol].reservado, BC);
+    CHECK_EQ(mover(1, 2u * BC), OS_OK);
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, BC + 1u, 1, &e), OS_OK);
+    CHECK_EQ(e, BC);
+    CHECK_EQ(size_of("U       TXT"), 3u * BC);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    CHECK_EQ(free_bytes(vol), 0);
+    cerrar(1);
+    CONSISTENTE();
+}
+
+/* Another writer (P2, a new file) can take every free cluster. A failure
+ * also names the line of the caller. */
+#define others_can_use(clusters) others_can_use_at((clusters), __LINE__)
+static void others_can_use_at(uint32_t clusters, int linea)
+{
+    static uint8_t datos[4u * BC];
+    int antes = prueba_fallas;
+    uint64_t e;
+
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    CHECK_EQ(free_bytes(vol), (uint64_t)clusters * BC);
+    CHECK_EQ(abrir_p(P2, 2, "/disk/OTRO.TXT", NUEVO, RW, 0, NULL), OS_OK);
+    CHECK_EQ(chunk(P2, 1, 2, datos, clusters * BC, clusters * BC, 0, &e), OS_OK);
+    CHECK_EQ(e, (uint64_t)clusters * BC);
+    files_cerrar(&fs, P2, hd(2));
+    if (prueba_fallas != antes)
+        printf("%s:%d: others_can_use failed for this caller\n", __FILE__, linea);
+}
+
+/* The reservation goes back on every path between chunks. */
+static void unit_release(void)
+{
+    static uint8_t datos[2u * BC];
+    static uint8_t datos3[3u * BC];
+    uint64_t e;
+
+    memset(datos, 'r', sizeof datos);
+    /* The call of A on a new file: 2 * BC bytes in chunks of BC, 2 units;
+     * after its first chunk one unit stays reserved. */
+#define START()                                                                \
+    do {                                                                       \
+        unit_volume(2);                                                        \
+        CHECK_EQ(abrir(1, "/disk/R.TXT", NUEVO, RW), OS_OK);                   \
+        CHECK_EQ(chunk(P1, 0, 1, datos, BC, 2u * BC, 0, &e), OS_OK);           \
+        CHECK_EQ(e, BC);                                                       \
+        CHECK_EQ(fs.vol[vol].reservado, BC);                                   \
+    } while (0)
+    /* The last chunk. */
+    START();
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, 2u * BC, BC, &e), OS_OK);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    cerrar(1);
+    CONSISTENTE();
+    /* An abandoned call: a new first chunk of the same slot (1 byte at 0,
+     * an overwrite). */
+    START();
+    CHECK_EQ(mover(1, 0), OS_OK);
+    CHECK_EQ(chunk(P1, 0, 1, datos, 1, 1, 0, &e), OS_OK);
+    CHECK_EQ(e, 1);
+    others_can_use(1);
+    cerrar(1);
+    CONSISTENTE();
+    /* The end of the thread (xfer.drain). */
+    START();
+    files_drenar(&fs, os_procid_index(P1), 0);
+    others_can_use(1);
+    cerrar(1);
+    CONSISTENTE();
+    /* The end of the process. */
+    START();
+    files_fin_proceso(&fs, P1);
+    others_can_use(1);
+    CONSISTENTE();
+    /* A failure of the PFS in libre, in a later chunk that needs more than
+     * its reservation (the position moved). */
+    START();
+    CHECK_EQ(mover(1, 4u * BC), OS_OK);
+    fail_libre = OS_IO_ERROR;
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, 2u * BC, BC, &e), OS_IO_ERROR);
+    fail_libre = OS_OK;
+    others_can_use(1);
+    cerrar(1);
+    CONSISTENTE();
+    /* A failure in libre at the first chunk reserves nothing. */
+    unit_volume(2);
+    CHECK_EQ(abrir(1, "/disk/R.TXT", NUEVO, RW), OS_OK);
+    fail_libre = OS_IO_ERROR;
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, 2u * BC, 0, &e), OS_IO_ERROR);
+    fail_libre = OS_OK;
+    others_can_use(2);
+    cerrar(1);
+    CONSISTENTE();
+    /* A failure in crecer and one in escribir, at the middle chunk of a call
+     * of 3 units: after it, one unit of the call was still reserved. */
+    for (int paso = 0; paso < 2; paso++) {
+        unit_volume(3);
+        CHECK_EQ(abrir(1, "/disk/R.TXT", NUEVO, RW), OS_OK);
+        CHECK_EQ(chunk(P1, 0, 1, datos3, BC, 3u * BC, 0, &e), OS_OK);
+        CHECK_EQ(fs.vol[vol].reservado, 2u * BC);
+        if (paso == 0) {
+            fail_crecer = OS_IO_ERROR;
+            fail_crecer_past = BC;
+        } else {
+            fail_escribir = OS_IO_ERROR;
+        }
+        CHECK_EQ(chunk(P1, 0, 1, datos3, BC, 3u * BC, BC, &e), OS_IO_ERROR);
+        fail_crecer = OS_OK;
+        fail_escribir = OS_OK;
+        CHECK_EQ(fs.vol[vol].reservado, 0);
+        /* crecer failed before taking the cluster; escribir after it. */
+        others_can_use(paso == 0 ? 2u : 1u);
+        cerrar(1);
+        CONSISTENTE();
+    }
+    /* NO_MEMORY of the PFS after an admitted reservation (D-334, 14): the
+     * first chunk answers OK with 0 bytes, a later one NO_MEMORY. */
+    unit_volume(2);
+    CHECK_EQ(abrir(1, "/disk/R.TXT", NUEVO, RW), OS_OK);
+    fail_crecer = OS_NO_MEMORY;
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, 2u * BC, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);
+    fail_crecer = OS_OK;
+    others_can_use(2);
+    cerrar(1);
+    CONSISTENTE();
+    START();
+    fail_crecer = OS_NO_MEMORY;
+    fail_crecer_past = BC;
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, 2u * BC, BC, &e), OS_NO_MEMORY);
+    fail_crecer = OS_OK;
+    others_can_use(1);
+    cerrar(1);
+    CONSISTENTE();
+#undef START
+}
+
+/* No sum, rounding or product wraps (D-255, 1): what cannot be represented
+ * does not fit, and nothing is reserved, grown or written. */
+static void unit_overflow(void)
+{
+    static uint8_t datos[64];
+    uint64_t e;
+    uint32_t k;
+
+    memset(datos, 'o', sizeof datos);
+    unit_volume(2);
+    CHECK_EQ(abrir(1, "/disk/O.TXT", NUEVO, RW), OS_OK);
+    for (k = 0; k < FILES_MAX_ABIERTOS && !(fs.ab[k].usado && fs.ab[k].vol == vol); k++)
+        ;
+    CHECK(k < FILES_MAX_ABIERTOS);
+    if (k >= FILES_MAX_ABIERTOS)
+        return;
+    crecer_calls = 0;   /* the open grew the new file to 0 bytes */
+    /* A total near 2^64: the position plus the total wraps. */
+    CHECK_EQ(chunk(P1, 0, 1, datos, 10, UINT64_MAX - 5u, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(crecer_calls, 0);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    /* A position near the maximum (set inside the LFS: a seek stops at
+     * 2^63 - 1) plus a small total wraps too. */
+    fs.ab[k].pos = UINT64_MAX - 3u;
+    CHECK_EQ(chunk(P1, 0, 1, datos, 10, 10, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(crecer_calls, 0);
+    /* The sum fits, but the units of the end, times the cluster, do not. */
+    fs.ab[k].pos = UINT64_MAX - 100u;
+    libre_calls = 0;
+    CHECK_EQ(chunk(P1, 0, 1, datos, 50, 50, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(crecer_calls, 0);
+    CHECK_EQ(libre_calls, 0);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    /* The largest position that a seek gives: the space is far above the
+     * free space, so nothing is written either. */
+    CHECK_EQ(mover(1, INT64_MAX), OS_OK);
+    CHECK_EQ(chunk(P1, 0, 1, datos, 1, 1, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(crecer_calls, 0);
+    CHECK_EQ(size_of("O       TXT"), 0);
+    /* cbFile near 2^64 is refused (larger than the largest file). */
+    CHECK_EQ(abrir_p(P1, 2, "/disk/O2.TXT", NUEVO, RW, UINT64_MAX, NULL), OS_NO_MEMORY);
+    others_can_use(2);
+    cerrar(1);
+    CONSISTENTE();
+}
+
+/* The volume ram: its unit is 1 byte, so the reservation counts bytes, as
+ * before, and its sums do not wrap either. */
+static void unit_ram(void)
+{
+    static uint8_t datos_ram[FILES_BLOQUES(10000u) * FILES_BLOQUE];
+    static uint32_t sig[FILES_BLOQUES(10000u)];
+    static struct files_ram rv;
+    static uint8_t datos[4000];
+    struct files_pfs rp;
+    struct files_fs f2;
+    uint32_t v = 0;
+    os_objid_t obj;
+    uint32_t der, acc;
+    uint64_t e;
+
+    memset(datos, 'm', sizeof datos);
+    files_ram_init(&rv, 10000u, datos_ram, sig);
+    files_ram_pfs(&rv, &rp);
+    CHECK_EQ(rp.unit, 1);
+    files_init(&f2, vigente, reserva, PIDS, RANURAS);
+    CHECK_EQ(files_montar(&f2, "ram", 3, &rp, &v), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, NUEVO, RW, 0, &obj, &der, &acc), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P2, hd(1), "/ram/B", 6, NUEVO, RW, 0, &obj, &der, &acc), OS_OK);
+    /* A reserves 4000 bytes, its first chunk takes 1000. */
+    CHECK_EQ(files_escribir(&f2, os_procid_index(P1), 0, hd(1), datos, 1000, 4000, 0, &e), OS_OK);
+    CHECK_EQ(f2.vol[v].reservado, 3000);
+    /* B: 6000 bytes are free (10000 - 1000 written - 3000 reserved): a call
+     * of 6001 bytes does not fit, one of 6000 does. */
+    CHECK_EQ(files_escribir(&f2, os_procid_index(P2), 0, hd(1), datos, 3000, 6001, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(files_escribir(&f2, os_procid_index(P2), 0, hd(1), datos, 3000, 6000, 0, &e), OS_OK);
+    CHECK_EQ(e, 3000);
+    CHECK_EQ(files_escribir(&f2, os_procid_index(P2), 0, hd(1), datos, 3000, 6000, 3000, &e), OS_OK);
+    CHECK_EQ(e, 3000);
+    CHECK_EQ(files_escribir(&f2, os_procid_index(P1), 0, hd(1), datos, 3000, 4000, 1000, &e), OS_OK);
+    CHECK_EQ(e, 3000);
+    CHECK_EQ(f2.vol[v].reservado, 0);
+    /* A total near 2^64 does not fit. */
+    CHECK_EQ(files_escribir(&f2, os_procid_index(P1), 0, hd(1), datos, 10, UINT64_MAX, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(f2.vol[v].reservado, 0);
+    files_cerrar(&f2, P1, hd(1));
+    files_cerrar(&f2, P2, hd(1));
+    /* A unit of 0 is refused at the mount. */
+    rp.unit = 0;
+    CHECK_EQ(files_montar(&f2, "cero", 4, &rp, &v), OS_INVALID_ARGUMENT);
 }
 
 /*
@@ -1811,12 +2377,12 @@ static void bordes(void)
     CHECK_EQ(escribir(1, (const uint8_t *)"fin", 3, &s), OS_OK);
     CHECK_EQ(s, 3);
     CHECK_EQ(fat_de(FAT1, CLUSTERS + 1u), 0xFFFF);
-    /* Within the cluster, but no cluster is free: refused as D-255 (1), the
-     * behaviour recorded in espacio, case c. */
+    /* Within the cluster, with no cluster free: it takes no unit and works
+     * (precision of D-255 of 24 December 2026; espacio, case c). */
     CHECK_EQ(escribir(1, (const uint8_t *)"mas", 3, &s), OS_OK);
-    CHECK_EQ(s, 0);
+    CHECK_EQ(s, 3);
     CHECK_EQ(leer_todo(1, &n), OS_OK);
-    CHECK_EQ(n, 3);
+    CHECK_EQ(n, 6);
     cerrar(1);
     CONSISTENTE();
     /* A chain that ends with 0xFFF8, the lowest end mark (p. 18), as another system may write. */
@@ -1884,6 +2450,13 @@ int main(void)
     end_mark_after_create();
     free_space_read_failure();
     free_space_read_failure_later();
+    unit_arcaos();
+    unit_limits();
+    unit_two_writers();
+    unit_same_file();
+    unit_release();
+    unit_overflow();
+    unit_ram();
     printf("fat16 escritura: %d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     free(plantilla);
     free(ram.d);

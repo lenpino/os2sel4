@@ -78,6 +78,17 @@ símbolos externos que `lib/objref`, el lector CPIO `roottask/cpio.c` y
   necesita más espacio que el reservado y el libre, responde `NO_MEMORY`
   (D-255, 5; D-334, 14, precisión del 14 de diciembre de 2026; antes,
   `IO_ERROR`).
+  Since the maintenance before H10e (Spec H10; D-255, 3, and D-334, 16,
+  precisions of 24 December 2026), the reservation counts the whole
+  allocation units that the growth takes, not bytes of data: a growth inside
+  the last unit of the file takes none, and an end that cannot be
+  represented does not fit. Each PFS declares its unit in `struct files_pfs`
+  (`unit`: the cluster in FAT16, 1 byte in `ram` and `bootfs`), and
+  `files_montar` refuses 0. The unit and the growth are of the PFS, as OS/2
+  PPC documents; the reservation is a policy of os2sel4; the rounding of the
+  sizes is provisional, for FAT16 and `ram`, and lives in one function of
+  `files.c` (`growth_space`). The PFS stays the authority: a reservation does
+  not guarantee that `crecer` succeeds.
 - **Posición:** por objeto abierto. Puede pasar el fin del archivo; una
   escritura allí rellena el hueco con ceros y lo cuenta como crecimiento.
   `files_mover` con un `whence` fuera de 0 a 2 responde `INVALID_REQUEST`,
@@ -125,8 +136,10 @@ December 2026); the rest of the file is not translated.
   position unchanged for a failed chunk. A failed open leaves no object
   and no reference; a file it had just created is removed with `quitar`.
 - **Lack of space inside a write (D-334, 14).** When `crecer` answers
-  `NO_MEMORY` although the byte reservation of D-255 (3) admitted the
-  growth (a FAT volume allocates whole clusters), the first chunk answers
+  `NO_MEMORY` although the reservation of D-255 (3) admitted the growth
+  (the PFS is the authority on the allocation; since the precision of 24
+  December 2026 the reservation counts whole clusters, so two writers of
+  different files no longer reach this case), the first chunk answers
   `OS_OK` with 0 bytes, as D-255 (1), and a later chunk ends the call with
   `OS_NO_MEMORY`. `crecer` changes nothing in that case. Every lack of space
   in a later chunk is `OS_NO_MEMORY`, including the path of D-255 (5)

@@ -30,7 +30,10 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   `proclife.exit` las libera; `objref.drop_all` no.
 - **Ventana (D-222):** con `window = true`. El demultiplexor generado toma
   la ventana del badge; la ranura del llamador (el TID del badge) es la
-  clave de la reserva de D-255 (3).
+  clave de la reserva de D-255 (3). Since the maintenance before H10e, the
+  reservation counts whole allocation units of the volume (the cluster of
+  `disk`, 1 byte in `ram`), not bytes of data (D-255, 3, precision of 24
+  December 2026; `lib/files/README.md`).
 - **Límite:** `files_space` de `[limits]` en `idl/servers.toml` (D-245, 8),
   `GEN_FILES_SPACE` en el código generado.
 - **Núcleo:** `lib/files/`, puro y probado en el host (`test/files/`).

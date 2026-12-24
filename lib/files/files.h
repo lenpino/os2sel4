@@ -69,7 +69,7 @@ struct files_volumen {
     char nombre[FILES_VOLUMEN_MAX];
     uint32_t largo;
     struct files_pfs pfs;
-    uint64_t reservado;           /* bytes reserved by the writes in progress (D-255, 3) */
+    uint64_t reservado;           /* bytes of whole units reserved by the writes in progress (D-255, 3) */
 };
 
 struct files_abierto {
@@ -97,7 +97,7 @@ struct files_retencion {
 #define FILES_RETENCION_ID(i, g) ((((g) & 0xFFFFu) << 16) | (((i) + 1u) & 0xFFFFu))
 _Static_assert(FILES_MAX_RETENCIONES < 0xFFFFu, "hold index in 16 bits");
 
-/* Bytes reserved by the write in progress of (PID index, slot), and its volume. */
+/* Bytes of whole units reserved by the write in progress of (PID index, slot), and its volume. */
 struct files_reserva {
     uint64_t bytes;
     uint32_t vol;
@@ -120,8 +120,9 @@ void files_init(struct files_fs *fs, uint32_t *vigente, struct files_reserva *re
 
 /*
  * Mounts the PFS pfs (copied) as the volume nombre (largo bytes, without «/»).
- * OS_OK and its index in *vol, OS_INVALID_ARGUMENT (a bad name or one already
- * mounted) or OS_QUOTA_EXCEEDED (FILES_MAX_VOLUMENES).
+ * OS_OK and its index in *vol, OS_INVALID_ARGUMENT (a bad name, one already
+ * mounted, or a PFS with an allocation unit of 0) or OS_QUOTA_EXCEEDED
+ * (FILES_MAX_VOLUMENES).
  */
 enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t largo, const struct files_pfs *pfs,
                             uint32_t *vol);
@@ -139,7 +140,7 @@ enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t la
  * than the volume admits), the failure status of the PFS unchanged (D-332, 3;
  * for example OS_BUSY, OS_CORRUPT or OS_IO_ERROR), OS_ALREADY_EXISTS (existing file without
  * open or replace), OS_BUSY (sharing with an open object or a hold, D-254, 2),
- * OS_NO_MEMORY (no space for cbfile or no free file entry) or
+ * OS_NO_MEMORY (no space for the whole units of cbfile, or no free file entry) or
  * OS_QUOTA_EXCEEDED (no free open object). The statuses of crear, truncar
  * and crecer of the PFS are returned unchanged (D-333, 5). A failed open
  * leaves no object and no reference.
@@ -227,12 +228,19 @@ void files_drenar(struct files_fs *fs, uint32_t pid, uint32_t ranura);
 /*
  * io.write, one chunk (D-255): n bytes of a call of total bytes, at offset
  * desde of it, from the slot of the caller. With desde 0 it reserves the
- * growth of the whole call, or answers OK with 0 bytes and no change if it
- * does not fit (D-255, 1). Writes the chunk at the position of the handle,
+ * space that the growth of the whole call takes, or answers OK with 0 bytes
+ * and no change if it does not fit (D-255, 1). The space is measured in whole
+ * allocation units of the PFS: a growth inside the last unit of the file
+ * takes none, and one whose end cannot be represented does not fit (D-255, 3,
+ * precision of 24 December 2026). The PFS documents its unit and its growth
+ * in OS/2 PPC; the reservation is a policy of os2sel4, and the rounding of
+ * the sizes is provisional, for FAT16 and ram (pfs.h, «Space»). Writes the
+ * chunk at the position of the handle,
  * which advances. OS_NO_MEMORY if a later chunk needs more growth than the
  * reservation and the free space hold (D-255, 5; D-334, 14, precision of 14
  * December 2026). If the growth fits the reservation but the PFS has no
- * space for it (crecer answers NO_MEMORY, D-334, 14): OS_OK with 0 bytes on
+ * space for it (crecer answers NO_MEMORY, D-334, 14; the PFS stays the
+ * authority on the allocation): OS_OK with 0 bytes on
  * the first chunk, OS_NO_MEMORY on a later one. Every lack of space in a
  * later chunk is OS_NO_MEMORY. Any other failure of the PFS (for example OS_IO_ERROR or OS_CORRUPT)
  * is returned unchanged, with 0 bytes and the position unchanged.
@@ -259,5 +267,6 @@ enum os_status files_consultar(const struct files_fs *fs, uint32_t pid, os_handl
 enum os_status files_vaciar(const struct files_fs *fs, uint32_t pid, os_handle_t h);
 
 /* Bytes of the space of volume vol that are free, in *bytes: the PFS's free
- * space minus the reservations. OS_OK, or the status of the PFS (BUG-022). */
+ * space minus the reservations, which are whole units. OS_OK, or the status
+ * of the PFS (BUG-022). */
 enum os_status files_libre(const struct files_fs *fs, uint32_t vol, uint64_t *bytes);

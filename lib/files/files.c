@@ -75,7 +75,7 @@ enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t la
     struct files_volumen *v;
     uint32_t i;
 
-    if (!nombre_valido(nombre, largo, FILES_VOLUMEN_MAX))
+    if (!nombre_valido(nombre, largo, FILES_VOLUMEN_MAX) || pfs->unit == 0)
         return OS_INVALID_ARGUMENT;
     for (i = 0; i < fs->nvol; i++) {
         if (files_nombres_iguales(FILES_COMPARA_EXACTA, fs->vol[i].nombre, fs->vol[i].largo, nombre, largo))
@@ -226,6 +226,41 @@ static struct files_reserva *reserva_de(struct files_fs *fs, uint32_t pid, uint3
     return &fs->reserva[pid * fs->max_ranuras + ranura];
 }
 
+/*
+ * The space that growing a file of volume v from antes to despues bytes takes
+ * from the volume, in *bytes: the whole units of despues minus those of
+ * antes, both rounded up to the unit of the PFS (Spec H10, «Maintenance before
+ * H10e», 2; D-255, 3, precision of 24 December 2026). 0 if despues <= antes,
+ * or if both fall in the same unit (the slack of the last unit). Own policy of
+ * os2sel4, and the rounding is provisional, for FAT16 and ram (pfs.h,
+ * «Space»): this is the one place that a PFS which answers the cost itself
+ * would change. Returns 0 if the space cannot be represented, which does not
+ * fit (D-255, 1); otherwise 1. No sum, rounding or product wraps.
+ */
+static int growth_space(const struct files_volumen *v, uint64_t antes, uint64_t despues, uint64_t *bytes)
+{
+    uint64_t u = v->pfs.unit, k;
+
+    *bytes = 0;
+    if (despues <= antes)
+        return 1;
+    /* Units rounded up, as quotient plus 1 for a remainder: no sum wraps. */
+    k = despues / u + (despues % u != 0) - (antes / u + (antes % u != 0));
+    if (k > UINT64_MAX / u)
+        return 0;
+    *bytes = k * u;
+    return 1;
+}
+
+/* pos + n in *fin; 0 if it cannot be represented (D-255, 1). */
+static int end_of(uint64_t pos, uint64_t n, uint64_t *fin)
+{
+    if (n > UINT64_MAX - pos)
+        return 0;
+    *fin = pos + n;
+    return 1;
+}
+
 static void liberar(struct files_fs *fs, struct files_reserva *r)
 {
     if (r) {
@@ -363,14 +398,14 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
     }
     /* Size of a new or replaced file: cbFile, against the space of the volume. */
     if (act != GEN_OBJREF_ACTION_EXISTED) {
-        uint64_t antes = existe ? pfs->tam(pfs->ctx, id) : 0, libre = 0;
+        uint64_t antes = existe ? pfs->tam(pfs->ctx, id) : 0, libre = 0, toma = 0;
 
         st = OS_OK;
-        if (cbfile > pfs->cap->tam_max) {
+        if (cbfile > pfs->cap->tam_max || !growth_space(&fs->vol[vol], antes, cbfile, &toma)) {
             st = OS_NO_MEMORY;
-        } else if (cbfile > antes) {
+        } else if (toma != 0) {
             /* A failure to count the space is its status, not «no space» (BUG-022). */
-            if ((st = files_libre(fs, vol, &libre)) == OS_OK && cbfile - antes > libre)
+            if ((st = files_libre(fs, vol, &libre)) == OS_OK && toma > libre)
                 st = OS_NO_MEMORY;
         }
         if (st != OS_OK)
@@ -679,9 +714,15 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
         return OS_OK;     /* cbWrite = 0: no effect on the file or the position (cp1.inf, toc:2002) */
     tam = pfs->tam(pfs->ctx, o->id);
     if (desde == 0) {
-        crece = o->pos + total > tam ? o->pos + total - tam : 0;
+        /* The first chunk reserves the space of the growth of the whole call,
+         * in whole units (D-255, 3, precision of 24 December 2026). The total
+         * comes from the client: an end that cannot be represented does not
+         * fit (D-255, 1). */
+        if (!end_of(o->pos, total, &fin) || !growth_space(&fs->vol[o->vol], tam, fin, &crece))
+            return OS_OK;   /* D-255 (1): 0 bytes, nothing changes */
         /* A failure to count the space is its status, with 0 bytes and
-         * nothing changed; only a real lack of space is D-255 (1) (BUG-022). */
+         * nothing changed; only a real lack of space is D-255 (1) (BUG-022).
+         * With 0 units the free space is not asked. */
         if (crece != 0 && (st = files_libre(fs, o->vol, &libre)) != OS_OK)
             return st;
         if (crece > libre)
@@ -690,8 +731,12 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
         r->vol = o->vol;
         fs->vol[o->vol].reservado += crece;
     }
-    fin = o->pos + n;
-    crece = fin > tam ? fin - tam : 0;
+    /* This chunk takes the units of its own growth, from the reservation
+     * first; the units of the chunks add up to those of the call. */
+    if (!end_of(o->pos, n, &fin) || !growth_space(&fs->vol[o->vol], tam, fin, &crece)) {
+        liberar(fs, r);
+        return desde == 0 ? OS_OK : OS_NO_MEMORY;   /* cannot be represented: no space */
+    }
     de_reserva = crece < r->bytes ? crece : r->bytes;
     if (crece - de_reserva != 0 && (st = files_libre(fs, o->vol, &libre)) != OS_OK) {
         liberar(fs, r);
@@ -709,8 +754,8 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
     fs->vol[r->vol].reservado -= de_reserva;
     st = pfs->crecer(pfs->ctx, o->id, fin);
     if (st == OS_NO_MEMORY) {
-        /* D-334 (14): the bytes fit the reservation but not the space of the
-         * PFS (a FAT volume allocates whole clusters); crecer changed nothing.
+        /* D-334 (14): the reservation was admitted, but the PFS, which is the
+         * authority on the allocation, has no space; crecer changed nothing.
          * The first chunk answers as D-255 (1); a later one ends the call
          * partial, with the earlier chunks in the file (D-255, 4). */
         liberar(fs, r);

@@ -126,6 +126,7 @@ void files_bootfs_pfs(struct files_bootfs *b, struct files_pfs *pfs)
 {
     pfs->cap = &capacidades_bootfs;
     pfs->ctx = b;
+    pfs->unit = 1u;   /* read-only: it never grows a file */
     pfs->buscar = buscar;
     pfs->crear = 0;
     pfs->quitar = 0;

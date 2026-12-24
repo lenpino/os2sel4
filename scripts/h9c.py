@@ -366,10 +366,13 @@ def esperado_w():
         # chunks stay in the file and the position reflects them (D-255, 4).
         "w.tarde": linea(40000, 112, NADA, 32768, 32768, patron(4, 32768)),
         "w.holgura_crear": linea(100, 0, "0x00000064", 100, 100, p5),
-        # The volume is full; the growth inside the slack is refused as D-255 (1)
-        # (D-334, 16, technical debt); so is the one into a new cluster.
-        "w.holgura_dentro": linea(1000, 0, "0x00000000", 100, 100, p5),
-        "w.holgura_fuera": linea(2000, 0, "0x00000000", 100, 100, p5),
+        # The volume is full. The growth inside the slack of the last cluster
+        # takes no unit and writes its 1000 bytes; the one into a new cluster
+        # is refused as D-255 (1), now at 1100 (Spec H10, «Maintenance before
+        # H10e»; D-334, 16, precision of 24 December 2026). Before, both were
+        # refused at 100.
+        "w.holgura_dentro": linea(1000, 0, "0x000003E8", 1100, 1100, p5 + patron(5, 1000)),
+        "w.holgura_fuera": linea(2000, 0, "0x00000000", 1100, 1100, p5 + patron(5, 1000)),
     }
 
 
@@ -476,7 +479,7 @@ def cmd_imagen(args):
     if args.modo == "w":
         for i, e in esperado_w().items():
             nombre = {"w.completa": "W1.TXT", "w.falla": "W2.TXT", "w.no_cabe": "W3.TXT", "w.tarde": "TARDE.TXT",
-                      "w.holgura_crear": "HOLGURA.TXT"}.get(i)
+                      "w.holgura_fuera": "HOLGURA.TXT"}.get(i)   # its last case
             if nombre is None:
                 continue
             if sha(hay.get(nombre, b"?")) == e["sha256"]:

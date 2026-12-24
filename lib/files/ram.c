@@ -278,6 +278,7 @@ void files_ram_pfs(struct files_ram *r, struct files_pfs *pfs)
 {
     pfs->cap = &capacidades_ram;
     pfs->ctx = r;
+    pfs->unit = 1u;   /* the limit counts bytes of data (ram.h) */
     pfs->buscar = buscar;
     pfs->crear = crear;
     pfs->quitar = quitar;
