@@ -249,8 +249,9 @@ out = [
 # subscribed, and another server that subscribes replaces it. While a server
 # is subscribed, Ctrl+C (the byte 0x03 of the terminal of COM1, or Ctrl and C
 # of PS/2) does not enter the keyboard queue: console counts it and signals
-# that server (KAL42_NOTIFY_BREAK). Without a subscriber, Ctrl+C stays the
-# key 0x03, as today (D-310). console knows no signal: the event is neutral.
+# that server (KAL42_NOTIFY_BREAK). With os2 subscribed, Ctrl+C is a signal
+# (D-348); without a subscriber, console delivers the key 0x03. console knows
+# no signal: the event is neutral.
 # Only the personality (callers).
 [[op]]
 name = "break_subscribe"

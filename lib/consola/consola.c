@@ -56,7 +56,7 @@ struct consola_res consola_dibujar(const struct consola *c, const char *donde)
     return total;
 }
 
-#define BREAK_KEY 0x03u   /* Ctrl+C (D-310) */
+#define BREAK_KEY 0x03u   /* Ctrl+C: a signal with os2 subscribed (D-348), else the key */
 
 /* Counts one break key for the subscriber and notifies it. */
 static void break_key(const struct consola *c)

@@ -390,8 +390,9 @@ static void break_key(void)
     struct textses_tecla t;
     uint32_t count, session;
 
-    /* Without a subscriber: the key event 0x03 enters the queue, the byte
-     * 0x03 of the terminal is dropped by the translator, as before (D-310). */
+    /* Without a subscriber, console delivers the key 0x03 (with os2
+     * subscribed it is a signal, D-348): the key event 0x03 enters the
+     * queue, and the translator drops the byte 0x03 of the terminal. */
     preparar();
     consola_init(&c, ses, 1, una, 1);
     consola_break_init(&c, &b, notify, &notified);

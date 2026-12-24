@@ -18,8 +18,9 @@
  *  - Tab (0x09) enters the line as 0x09 and is shown as spaces up to the next
  *    multiple of 8 of the cursor column (line_fn.column).
  *  - Ctrl+Z (0x1A) enters the line and is shown as «^Z» (d4).
- *  - [PROV] Any other control byte (0x00 to 0x1F), Ctrl+C (0x03, D-310)
- *    included, enters the line and is shown as «^X».
+ *  - [PROV] Any other control byte (0x00 to 0x1F) enters the line and is
+ *    shown as «^X». That includes Ctrl+C (0x03) when console delivers it as
+ *    a key, without a subscriber; with os2 subscribed it is a signal (D-348).
  *  - [PROV] A key without a character (arrows and function keys) is ignored.
  *    It is recognized by the flag of the key event, never by its byte.
  *  - The limit counts data bytes, not cells. At the limit any byte that would

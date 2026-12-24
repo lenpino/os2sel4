@@ -72,5 +72,7 @@ type 3.
 - d10 of `H10LEE`: since d2 of H10d it is compared with ArcaOS again. Only
   Ctrl+C is sent; `H10LEE.EXE` ends there, as in ArcaOS, so the case has
   only `cb=128` and there is no `H10LEE.fin`. The difference that D-310
-  accepted (the read returned `03 0D 0A`) is gone.
+  accepted (the read returned `03 0D 0A`) is gone: with `os2` subscribed,
+  Ctrl+C is a signal (D-348); without a subscriber, console delivers the
+  key 0x03. D-310 ended in the OS/2 sessions when H10d closed.
 - The field `ms` of `H10LEE` is not compared.

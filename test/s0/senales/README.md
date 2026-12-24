@@ -5,6 +5,12 @@ Evidencia para H7b (Spec H7b, R0; D-301): la semántica síncrona de
 Ninguna señal se produce, así que toda confirmación se hace sin señal
 pendiente. Los casos están en el comentario de `senales.c`.
 
+Note of 24 December 2026: since H10d, os2sel4 delivers Ctrl+C as
+`XCPT_SIGNAL` (D-348), and D-310 ended in the OS/2 sessions. The probe does
+not change: it presses no key, so its cases still run without a pending
+signal, and its expectations stay the same. The signals are proved by
+`test/h10de/`, `test/h10ds/` and `test/h10dn/`.
+
 - **`SENALES.EXE`:** un proceso con la secuencia completa: quitar el foco con
   el contador en 0, poner y quitar el foco en secuencia, `flag` 2,
   confirmación de 1, 3, 4, 0, 2, 5 y 0xFFFFFFFF sin foco y con foco, y

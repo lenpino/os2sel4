@@ -67,8 +67,13 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
   `DosSetSignalExceptionFocus` (378), local sobre el stub privado
   `DOS_SIGNAL_FOCUS` (`0xFFFA`, `os2proc.signal_focus`): escribe `*pulTimes`
   solo con resultado 0, porque ArcaOS valida el estado antes que el puntero.
-  `DosAcknowledgeSignalException` (418) es remota. Desviación: ninguna señal se
-  produce ni se entrega (D-106).
+  `DosAcknowledgeSignalException` (418) es remota. Since H10d (closed on 24
+  December 2026), Ctrl+C is delivered as `XCPT_SIGNAL`: type 1 to the
+  focus holder or, with no holder, type 3 to the OS/2 processes of the
+  session (D-348, 2). With `os2`
+  subscribed, Ctrl+C is a signal; without a subscriber, console delivers the
+  key 0x03. D-310 ended in the OS/2 sessions. Other signals are not produced
+  (D-106).
 - `arranque.inc` (escrito a mano): desplazamientos del bloque de arranque de
   `lib/os2exec/arranque.h`; una prueba del host compara los dos archivos.
 - `privadas.lnk` (escrito a mano): exporta `DOS_TRAMPOLINE` en el ordinal

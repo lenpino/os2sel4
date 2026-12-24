@@ -261,8 +261,11 @@ object reads one line, with the neutral engine and the delivery rules of
   session, not to a process. The end of a thread or of a process cancels
   only its own reads (see `xfer.drain` above); a finished line partly read
   stays for the next reader.
-- **Ctrl+C:** it is the key 0x03 (D-310) and enters the line as `^C`
-  (D-347, 8); its interruption is of H10d.
+- **Ctrl+C:** with `os2` subscribed (`text.break_subscribe`), Ctrl+C is a
+  signal (D-348): console counts it and notifies `os2`, and the key does not
+  enter the queue. Without a subscriber, console delivers the key 0x03, which
+  enters the line as `^C` (D-347, 8). D-310 ended in the OS/2 sessions when
+  H10d closed (24 December 2026).
 - **Bank:** `GEN_DEFERRED_SLOTS_CONSOLE` operations wait at most. When the
   bank is full, `io.read` answers `IO_ERROR` and writes «consola: aviso: banco
   de lecturas lleno» on COM2; `text.key_read` keeps `QUOTA_EXCEEDED`.

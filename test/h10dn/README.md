@@ -35,7 +35,7 @@ of the personality.
 | p4.console | Ctrl+C, `ok`, Enter | clear in time | `OK`, `ok` CR LF |
 | p4.time | none | none | `OK` (a wait of 10 ms) |
 | p5.pipes | Ctrl+C | `break_subscribe(0)`, then thread 2 | `OK`, the byte `x` |
-| p6.console | Ctrl+C, Enter | none | `OK`, 03 CR LF (no subscriber: D-310) |
+| p6.console | Ctrl+C, Enter | none | `OK`, 03 CR LF (no subscriber: console delivers the key 0x03) |
 
 Each step sets the mark of the next server before it clears the mark of the
 previous one. So the client gets `INTERRUPTED` whether its call was already

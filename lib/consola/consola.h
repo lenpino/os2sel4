@@ -24,9 +24,10 @@
  * 0x03 of a terminal and the key event with character 0x03 (Ctrl and C of
  * PS/2) are counted for the subscriber, which the router notifies through
  * the function of struct consola_break, at once, before the keys still in
- * the queue are read. Without a subscriber, nothing changes: the key event
- * 0x03 enters the queue and the terminal translator drops the byte 0x03, as
- * before (D-310). The event is neutral: it knows no signal.
+ * the queue are read. With os2 subscribed, Ctrl+C is a signal (D-348).
+ * Without a subscriber, console delivers the key 0x03: the key event 0x03
+ * enters the queue and the terminal translator drops the byte 0x03. The
+ * event is neutral: it knows no signal.
  */
 
 #pragma once

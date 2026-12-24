@@ -464,8 +464,8 @@ def leido_d(st, b=b""):
 
 
 # The client h10dnc: INTERRUPTED in each server after its raise; after the
-# clears, a read and a wait that finish normally; without subscriber, Ctrl+C
-# is the key 0x03 again (D-310).
+# clears, a read and a wait that finish normally; without a subscriber,
+# console delivers the key 0x03 (with os2 subscribed it is a signal, D-348).
 ESPERADO_D = {
     "p1.console": leido_d("INTERRUPTED"),
     "p2.pipes": leido_d("INTERRUPTED"),

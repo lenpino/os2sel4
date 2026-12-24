@@ -60,7 +60,8 @@
  * servers.toml); io.read and text.key_read with wait share one queue in
  * arrival order (D-347, 6). xfer.drain and proclife.exit cancel, without a
  * reply, the reads of the thread or of the process that ends (D-223; D-347,
- * 7). Ctrl+C is the key 0x03 (D-310). The README gives the details.
+ * 7). With os2 subscribed, Ctrl+C is a signal (D-348); without a subscriber,
+ * console delivers the key 0x03. The README gives the details.
  */
 
 #include <sel4/sel4.h>
