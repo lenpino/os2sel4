@@ -53,6 +53,13 @@ for `k2b.read`, a Ctrl+C for `k3.kbd` (`KbdCharIn`, 95 [PROV]; Spec H10,
 «Expectations that change in d2») and the key `k` for `k3b.kbd`. The bootfs
 holds `TEXT32.DLL` for `KbdCharIn`.
 
+`p1.write` and `p3.write` (d3, step 1) block `DosWrite` in a full pipe of
+64 bytes. At P1 the pipe is full, so the write of 8 bytes gives 95 (rule 6)
+and nothing enters. At P3 thread 2 takes 8 bytes one by one while thread 1
+writes 72: the write waits in any order, and P3 comes after its reply, with
+rc 0 and every byte once. After each case, a byte `z` written to the pipe
+must come back alone. Neither case is observed in ArcaOS.
+
 The checker also requires, on COM2, the access violation of the handler of
 the child of `x1.nested` (`os2: excepcion ... numero=0xc0000005`) followed
 by the end of that child with the first cause (`numero=0xc0010003`,

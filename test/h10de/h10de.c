@@ -22,6 +22,9 @@
  *   tipo    ExceptionInfo[0] of the last delivery (1 XCPT_SIGNAL_INTR)
  *   prof    the deepest nesting of the handler during the case
  *
+ * p1.write and p3.write (d3, step 1): DosWrite blocked in a full pipe. Not
+ * observed in ArcaOS; rule 6 cites no observation for DosWrite.
+ *
  * Cases marked «wait=1» need keys of the test (scripts/h10c.py, VNC on
  * 127.0.0.1): p3.con a line, k1, k2 and k3 a Ctrl+C, k2b a line, k3b the
  * key k.
@@ -330,6 +333,92 @@ static void wait_case(const char *c, ULONG pt, char w)
     }
 }
 
+/* --- DosWrite blocked in a full pipe (d3, step 1) --------------------------------- */
+
+#define WP_SIZE 64u     /* the size asked of DosCreatePipe */
+#define WP_EXTRA 8u     /* bytes beyond the size, taken one by one by thread 2 */
+
+static ULONG wpr, wpw;
+static unsigned char wbuf[WP_SIZE + WP_EXTRA], wread[WP_SIZE + WP_EXTRA];
+
+/* Thread 2 of p3.write: WP_EXTRA reads of one byte each. */
+static void __syscall thread_take(ULONG unused)
+{
+    ULONG i, got = 0;
+
+    (void)unused;
+    for (i = 0; i < WP_EXTRA; i++)
+        (void)DosRead(wpr, wread + i, 1, &got);
+}
+
+/* After the case: one byte z must come back alone, so the pipe held nothing else. */
+static void check_empty(const char *c)
+{
+    ULONG got = 0;
+
+    (void)DosWrite(wpw, "z", 1, &got);
+    got = 0;
+    (void)DosRead(wpr, buf, 16, &got);
+    s0_dec(c, "sig_n", got);
+    s0_hex(c, "sig", got == 1 ? buf[0] : NADA);
+}
+
+/*
+ * p1.write: the pipe is full (WP_SIZE bytes f); the write of WP_EXTRA bytes
+ * would wait, so the signal at P1 gives 95 (rule 6) and nothing enters. The
+ * pipe is drained and must hold only the bytes f.
+ * p3.write: the pipe is empty; thread 2 takes WP_EXTRA bytes one by one and
+ * thread 1 writes WP_SIZE + WP_EXTRA. The server handles a write in one turn
+ * and at most one read of one byte waits then, so the write waits in any
+ * order of the two threads. At P3 the write has finished: rc 0 and every
+ * byte, once.
+ */
+static void write_cases(void)
+{
+    ULONG i, got = 0, ok, tid = 0;
+    APIRET rc;
+
+    for (i = 0; i < WP_SIZE; i++)
+        wbuf[i] = 'f';
+    (void)DosWrite(wpw, wbuf, WP_SIZE, &got);
+    s0_dec("p1.write", "lleno", got);
+    for (i = 0; i < WP_EXTRA; i++)
+        wbuf[i] = (unsigned char)('a' + i);
+    begin();
+    arm(PR_P1);
+    got = 0;    /* as p1.pipe: with 95 DOSCALLS leaves the variable as it was */
+    rc = DosWrite(wpw, wbuf, WP_EXTRA, &got);
+    after = 1;
+    result("p1.write", rc);
+    s0_dec("p1.write", "n", got);
+    got = 0;
+    (void)DosRead(wpr, wread, WP_SIZE, &got);
+    for (i = 0, ok = got == WP_SIZE; i < got; i++)
+        ok = ok && wread[i] == 'f';
+    s0_dec("p1.write", "vaciado", got);
+    s0_dec("p1.write", "solo_f", ok);
+    check_empty("p1.write");
+
+    for (i = 0; i < WP_SIZE + WP_EXTRA; i++)
+        wbuf[i] = (unsigned char)('A' + i % 26);
+    (void)DosCreateThread(&tid, thread_take, 0, CREATE_READY, 0x4000);
+    begin();
+    arm(PR_P3);
+    got = NADA;
+    rc = DosWrite(wpw, wbuf, WP_SIZE + WP_EXTRA, &got);
+    after = 1;
+    result("p3.write", rc);
+    s0_dec("p3.write", "n", got);
+    (void)DosWaitThread(&tid, DCWW_WAIT);
+    got = 0;
+    (void)DosRead(wpr, wread + WP_EXTRA, WP_SIZE, &got);
+    for (i = 0, ok = got == WP_SIZE; i < WP_SIZE + WP_EXTRA; i++)
+        ok = ok && wread[i] == wbuf[i];
+    s0_dec("p3.write", "leidos", WP_EXTRA + got);
+    s0_dec("p3.write", "iguales", ok);
+    check_empty("p3.write");
+}
+
 static void points_1_to_3(void)
 {
     static const char waits[] = "cpshtm";
@@ -345,6 +434,7 @@ static void points_1_to_3(void)
     wait_case("p2.mutex", PR_P2, 'm');
     for (i = 0; i < 6; i++)
         wait_case(n3[i], PR_P3, waits[i]);
+    write_cases();
 }
 
 /* --- P4 to P6 ---------------------------------------------------------------------- */
@@ -623,6 +713,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     (void)DosCreatePipe(&pr2, &pw2, 64);
     (void)DosCreatePipe(&pr3, &pw3, 64);
     (void)DosCreatePipe(&ready_r, &ready_w, 64);
+    (void)DosCreatePipe(&wpr, &wpw, WP_SIZE);
     (void)DosCreateMutexSem(0, &mtx, 0, 0);
     points_1_to_3();
     points_4_to_6();

@@ -564,6 +564,11 @@ ESPERADO_E = {
     "p3.child": caso_e(0, fin_rc=0, fin_result=6),
     "p3.thread": caso_e(0, fin_rc=0),
     "p3.mutex": caso_e(0, fin_rc=0),
+    # DosWrite blocked in a full pipe (d3, step 1; not observed in ArcaOS): at
+    # P1, 95 (rule 6) and no byte enters; at P3, rc 0 and every byte, once.
+    # sig: the byte z written after the case comes back alone.
+    "p1.write": caso_e(95, n=0, lleno=64, vaciado=64, solo_f=1, sig_n=1, sig="0x0000007A"),
+    "p3.write": caso_e(0, n=72, leidos=72, iguales=1, sig_n=1, sig="0x0000007A"),
     # P4 and P5: a loop; at P5 the second key merges (rule 4).
     "p4.loop": caso_e(0),
     "p5.merge": caso_e(0),
