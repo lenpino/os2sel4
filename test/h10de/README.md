@@ -2,7 +2,8 @@
 
 Spec H10, H10d, section 5, levels 2 and 3, and rule 9. B only (the monitor
 needs VT-x). Built by `scripts/build.sh B h10de`, run by
-`scripts/test-h10de.sh B`. `scripts/ci.sh` does not run it.
+`scripts/test-h10de.sh B`. `scripts/ci.sh --run` runs it in B, an explicit
+exception of the maintenance before H10e (Spec H10, «Maintenance before H10e», section 2).
 
 ## The image
 

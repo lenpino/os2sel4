@@ -7,7 +7,8 @@
 # VNC of the VM on 127.0.0.1 in B.
 #
 # Usage: scripts/test-h10dn.sh A|B
-# Requires scripts/build.sh <config> h10dn. scripts/ci.sh does not run it.
+# Requires scripts/build.sh <config> h10dn. scripts/ci.sh --run runs it in A
+# and B, an explicit exception of the maintenance before H10e (Spec H10, «Maintenance before H10e», section 2).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"

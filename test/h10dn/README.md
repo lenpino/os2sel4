@@ -69,4 +69,5 @@ scripts/build.sh B h10dn && scripts/test-h10dn.sh B
 
 The keys go by QMP in A and by the VNC of the VM on 127.0.0.1 in B
 (`scripts/h10c_correr.sh`). The run is kept in `out/corridas/h10dn/`.
-`scripts/ci.sh` does not run this image.
+`scripts/ci.sh --run` runs this image in A and B, an explicit exception of
+the maintenance before H10e (Spec H10, «Maintenance before H10e», section 2).

@@ -6,7 +6,8 @@
 # 127.0.0.1.
 #
 # Usage: scripts/test-h10de.sh B
-# Requires scripts/build.sh B h10de. scripts/ci.sh does not run it.
+# Requires scripts/build.sh B h10de. scripts/ci.sh --run runs it in B, an
+# explicit exception of the maintenance before H10e (Spec H10, «Maintenance before H10e», section 2).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"

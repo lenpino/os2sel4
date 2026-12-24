@@ -40,19 +40,22 @@
 #               It only reads text. Prints one line, in the summary too.
 #   run-A       test-s3, test-s5, test-s7, test-s8, test-s9, test-st, test-s10n,
 #               test-s11n, test-s12n, test-h6s, test-h8v, test-h8t, test-h9a,
-#               test-h9bn, test-h9cn, test-h10bn and test-h10cn in A
+#               test-h9bn, test-h9cn, test-h10bn, test-h10cn and test-h10dn
+#               in A
 #               (--run only; test-h10bn and the build of h10bn: an explicit
 #               exception of the maintenance after H10b; test-h10cn and the
 #               build of h10cn: an explicit exception of the maintenance after
-#               H10c)
+#               H10c; test-h10dn and the build of h10dn: an explicit exception
+#               of the maintenance before H10e, Spec H10, «Maintenance before
+#               H10e», section 2)
 #   run-B       test-s3, test-s4, test-s5, test-s6b, test-s7, test-s8, test-s9,
 #               test-s9p, test-st, test-s10, test-s10n, test-s10p,
 #               test-s10a, test-s10w, test-sm, test-s13, test-s11, test-s11n,
 #               test-s12, test-s12n, test-h5, test-h6s, test-h6, test-h6b,
 #               test-h6ba, test-h6bk, test-h7, test-h7b, test-h8i, test-h9a,
 #               test-h9b, test-h9bn, test-h9c, test-h9cn, test-h10a,
-#               test-h10b, test-h10bn, test-h10c, test-h10cn and test-h10dc
-#               in B
+#               test-h10b, test-h10bn, test-h10c, test-h10cn, test-h10dc,
+#               test-h10dn and test-h10de in B
 #               (--run only; test-h10a and the build of h10a: an explicit
 #               exception of D-343, precision of 18 December 2026; test-h10b,
 #               test-h10bn and the builds of h10b and h10bn: an explicit
@@ -66,7 +69,9 @@
 #               H10d, section 4, with its three cases, so that the three
 #               rules of RF of D-349 and their negative controls run at every
 #               closing of a spec, as approved by the user on 22 December
-#               2026)
+#               2026; test-h10dn, test-h10de and the builds of h10dn and
+#               h10de: an explicit exception of the maintenance before H10e,
+#               Spec H10, «Maintenance before H10e», section 2)
 # Spec S9 added the native image s9 (R5) and the parallel OS/2 image s9p (R7);
 # Spec ST, the native image st (R4); Spec S10, the OS/2 image s10 and the
 # native image s10n (R1), the paging image s10p (R2) and the exhaustion
@@ -153,10 +158,10 @@ for arg in "$@"; do
 done
 [ "$RUN" = 1 ] || container_exec "$0" "$@"
 
-VARIANTS_A=(s1 s3 s5 s7 s8 s9 st s10n s11n s12n h6s h8v h8t h9a h9bn h9cn h10bn h10cn)
-VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n s12 s12n h5 n4 h6s h6 h6b h6ba h6bm h6bk h7 h7m h7b h8i h9a h9b h9bn h9c h9cn h10a h10b h10bn h10c h10cn h10dc)
-TESTS_A=(s3 s5 s7 s8 s9 st s10n s11n s12n h6s h8v h8t h9a h9bn h9cn h10bn h10cn)
-TESTS_B=(s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n s12 s12n h5 h6s h6 h6b h6ba h6bk h7 h7b h8i h9a h9b h9bn h9c h9cn h10a h10b h10bn h10c h10cn h10dc)
+VARIANTS_A=(s1 s3 s5 s7 s8 s9 st s10n s11n s12n h6s h8v h8t h9a h9bn h9cn h10bn h10cn h10dn)
+VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n s12 s12n h5 n4 h6s h6 h6b h6ba h6bm h6bk h7 h7m h7b h8i h9a h9b h9bn h9c h9cn h10a h10b h10bn h10c h10cn h10dc h10dn h10de)
+TESTS_A=(s3 s5 s7 s8 s9 st s10n s11n s12n h6s h8v h8t h9a h9bn h9cn h10bn h10cn h10dn)
+TESTS_B=(s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n s12 s12n h5 h6s h6 h6b h6ba h6bk h7 h7b h8i h9a h9b h9bn h9c h9cn h10a h10b h10bn h10c h10cn h10dc h10dn h10de)
 
 STEPS=(test-host build-A build-B analisis arquitectura)
 [ "$RUN" = 1 ] && STEPS+=(run-A run-B)
