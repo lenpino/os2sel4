@@ -676,6 +676,15 @@ $WASM -fo="$OBJ/h10de/fpu.o" "$ROOT/test/h10de/fpu.asm"
 link h10de/H10DE.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10de/h10de.o" "file $OBJ/h10de/fpu.o" \
     "file $OBJ/h10/h10.o" "$LIB" "@$ROOT/test/h10/h10.lnk" "library $ROOT/out/guest/TEXT32.LIB"
 
+# The launcher of the contrast image h10ds (Spec H10, H10d, d3;
+# test/h10ds/README.md), for os2sel4 only, into out/s0/h10ds/: H10DS.EXE,
+# with the helpers of test/h10/h10.o. The probes that it starts are the
+# binaries above, unchanged (D-293). A new binary only.
+mkdir -p "$OUT/h10ds" "$OBJ/h10ds"
+$WCC -i="$ROOT/test/h10" -fo="$OBJ/h10ds/h10ds.o" "$ROOT/test/h10ds/h10ds.c"
+link h10ds/H10DS.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10ds/h10ds.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$ROOT/test/h10/h10.lnk"
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

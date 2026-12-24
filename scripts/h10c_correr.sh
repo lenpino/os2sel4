@@ -3,11 +3,13 @@
 # (H10C.EXE, H10LEE.EXE and H10SH.EXE; B only) and h10cn (the native reader
 # h10cnc; A and B), and h10dn (Spec H10, H10d, d2, part 1c: the break key
 # and interrupt on the native client h10dnc; A and B), and h10de (Spec H10,
-# H10d, d2, part 2 e and f: the stop points and H10DE.EXE; B only). The keys come from scripts/h10c.py: by QMP send-key in A
+# H10d, d2, part 2 e and f: the stop points and H10DE.EXE; B only), and
+# h10ds (Spec H10, H10d, d3: the contrast with ArcaOS; B only, keys and
+# checks from scripts/h10ds.py). The keys come from scripts/h10c.py: by QMP send-key in A
 # and by the VNC of the VM in B, which listens on 127.0.0.1 only (checked
 # before any key is sent). Leaves the run in out/corridas/<image>/.
 #
-# Usage: scripts/h10c_correr.sh h10c|h10de B | h10cn|h10dn A|B
+# Usage: scripts/h10c_correr.sh h10c|h10de|h10ds B | h10cn|h10dn A|B
 # Requires the image of scripts/build.sh <config> <image>.
 
 set -euo pipefail
@@ -15,7 +17,7 @@ source "$(dirname "$0")/common.sh"
 
 IMAGEN=${1:-}
 CONFIG=${2:-}
-case "$IMAGEN:$CONFIG" in h10c:B|h10de:B|h10cn:A|h10cn:B|h10dn:A|h10dn:B) ;; *) die "uso: scripts/h10c_correr.sh h10c|h10de B | h10cn|h10dn A|B" ;; esac
+case "$IMAGEN:$CONFIG" in h10c:B|h10de:B|h10ds:B|h10cn:A|h10cn:B|h10dn:A|h10dn:B) ;; *) die "uso: scripts/h10c_correr.sh h10c|h10de|h10ds B | h10cn|h10dn A|B" ;; esac
 in_container && die "h10c_correr.sh corre en macOS"
 IMG="$ROOT/out/$CONFIG-$IMAGEN"
 [ -f "$IMG/kernel.elf32" ] || die "falta out/$CONFIG-$IMAGEN; ejecute scripts/build.sh $CONFIG $IMAGEN"
@@ -34,6 +36,10 @@ elif [ "$IMAGEN" = h10de ]; then
     MARCAS=$COM1_LOG              # H10DE.EXE writes on handle 1, the console on COM1
     FIN='^S0 H10DE\.fin ok=1'
     INICIO='^os2: exec H10DE\.EXE '
+elif [ "$IMAGEN" = h10ds ]; then
+    MARCAS=$COM1_LOG              # the probes and H10SH.EXE write on the console, COM1
+    FIN='^S0 H10DS\.fin ok=1'
+    INICIO='^os2: exec H10DS\.EXE '
 elif [ "$IMAGEN" = h10cn ]; then
     MARCAS=$LOG                   # h10cnc writes on COM2
     FIN='^H10CN (OK|FALLA)'       # on COM2
@@ -99,7 +105,11 @@ VMX
     if esperar "$INICIO" 180; then
         sleep 2
         if vnc_solo_local "$PORT" > "$CORRIDA/vnc-escucha.txt"; then
-            python3 -I "$ROOT/scripts/h10c.py" teclas "$IMAGEN" vnc "$PORT" "$MARCAS" "$CORRIDA" || RC=1
+            if [ "$IMAGEN" = h10ds ]; then
+                python3 -I "$ROOT/scripts/h10ds.py" teclas vnc "$PORT" "$MARCAS" "$CORRIDA" || RC=1
+            else
+                python3 -I "$ROOT/scripts/h10c.py" teclas "$IMAGEN" vnc "$PORT" "$MARCAS" "$CORRIDA" || RC=1
+            fi
         else
             echo "$IMAGEN: el VNC de la VM no escucha solo en 127.0.0.1:$PORT; no envío teclas"
             RC=1
@@ -129,6 +139,9 @@ RESUMEN="$CORRIDA/resumen.txt"
     done
     if [ "$IMAGEN" = h10c ]; then
         python3 -I "$ROOT/scripts/h10c.py" comprobar h10c "$CORRIDA/com1.log" "$CORRIDA" || echo "rc=1"
+    elif [ "$IMAGEN" = h10ds ]; then
+        python3 -I "$ROOT/scripts/h10ds.py" comprobar "$CORRIDA/com1.log" "$CORRIDA/serial.log" \
+            "$ROOT/out/build-B-h10ds/test/h10ds/cpio" "$CORRIDA" || echo "rc=1"
     else
         python3 -I "$ROOT/scripts/h10c.py" comprobar "$IMAGEN" "$CORRIDA/com1.log" "$CORRIDA/serial.log" "$CORRIDA" \
             || echo "rc=1"
@@ -142,7 +155,8 @@ cat "$RESUMEN"
     git -C "$ROOT" status --short
 } > "$CORRIDA/commit.txt"
 (cd "$ROOT" && for f in "out/$CONFIG-$IMAGEN/kernel.elf32" "out/$CONFIG-$IMAGEN/roottask.elf" \
-        out/s0/h10c/H10C.EXE out/s0/h10de/H10DE.EXE out/s0/h10/H10LEE.EXE out/guest/H10SH.EXE; do
+        out/s0/h10c/H10C.EXE out/s0/h10de/H10DE.EXE out/s0/h10/H10LEE.EXE out/guest/H10SH.EXE \
+        out/s0/h10ds/H10DS.EXE out/s0/h10pc/H10SIG2.EXE out/s0/h10pc2/H10SIG3.EXE out/s0/h10/H10KID.EXE; do
     [ -f "$f" ] && shasum -a 256 "$f"; done) > "$CORRIDA/sha256.txt"
 echo "rc=$RC" > "$CORRIDA/rc.txt"
 echo "$IMAGEN: corrida guardada en ${CORRIDA#"$ROOT"/} (rc=$RC)"

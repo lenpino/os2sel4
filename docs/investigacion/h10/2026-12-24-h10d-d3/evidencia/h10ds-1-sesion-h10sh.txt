@@ -1,0 +1,13 @@
+S0 H10DS.sh dir_rc=0
+S0 H10DS.sh set_rc=0
+[D:\]
+[D:\]ver
+H10SH 0.1 (os2sel4 H10 R1), OS/2 version 20.45
+[D:\]H10KID sig sh.leer leer nada
+ESPERANDO: pulse Ctrl+C una vez
+H10SH: program ended, codeTerminate=3 codeResult=0
+[D:\]H10KID sig sh.bucle bucle nada
+ESPERANDO: pulse Ctrl+C una vez
+H10SH: program ended, codeTerminate=3 codeResult=0
+[D:\]ver
+H10SH 0.1 (os2sel4 H10 R1), OS/2 version 20.45
