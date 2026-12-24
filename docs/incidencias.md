@@ -60,7 +60,7 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
   end, while `ci.sh` built in the container; it was not measured at the
   moment of `test-h6s`. Logs (not versioned):
   `out/baseline-sel4-17-M0-intento2/` (`run-A.log`, `A-h6s-dir/`).
-- **Appearance of 23 December 2026, first in B** (closing of d2 of H10d,
+- **Appearance of 23 December 2026, second in B** (closing of d2 of H10d,
   attempt 1 of `scripts/ci.sh --run` on `0f136b1`): `test-h6s` in **B**
   (VMware Fusion), right after «H6S carga linea listo»: one line
   `consola: espera del transmisor agotada en text.write_cells us=10001`,

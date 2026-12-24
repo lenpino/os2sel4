@@ -1,17 +1,19 @@
-# H10d, stage d2, part 1: the signal core, the host test with it and the calls of d1 in B
+# H10d, stage d2: the signal core, Ctrl+C delivered as XCPT_SIGNAL, and the closing
 
-Summary. Part 1 of d2 is implemented and stopped for review. The signal core
-lives in `lib/os2signal/`; the host test of d1 now runs on it and on the real
-waits of `os2`, and finds no violation in 1223 scripts. The image `h10dn`
-runs every call of d1 that only ran in the host, by the generated code, in
-A and B, with 13 of 13 checks. One mutant is equivalent by construction:
-see «R1».
+Summary. Stage d2 is done and closed (`docs/specs/H10.md`, «Closing of
+stage d2»). Part 1 (sections 1 to 7): the signal core lives in
+`lib/os2signal/`; the host test of d1 runs on it and on the real waits of
+`os2`; the image `h10dn` runs the calls of d1 in A and B. Part 2 (section
+8): Ctrl+C reaches an OS/2 program as `XCPT_SIGNAL`, and the image `h10de`
+proves P1 to P9 and rules 7 and 9 in B. The closing (section 9):
+`scripts/ci.sh --run` green at the second attempt.
 
 Labels: [OBS] observed in a run (with its log), [INF] inferred, [UNK] not
 known. Requested in `out/borrador-h10-2026-12-15/H10d-d2-claude-code.txt`,
 part 1 only, with the two precisions of 23 December 2026 registered in
 `c9e7547` (two types of signal) and `586419c` (a process that is ending is
-not a candidate). Part 2 is not started.
+not a candidate). Part 2 followed
+`H10d-d2-parte2-claude-code.txt` and `H10d-d2-expectativas-claude-code.txt`.
 
 Baseline: `out/baseline-H10-d2/`, a copy of the green closing run of d1
 (`commit.txt` explains why it is not repeated).
@@ -178,9 +180,8 @@ Two, both in the glue of the test, not in the core or the modules:
 
 ## 4. What was not done
 
-- Part 2: `task.notify`, the monitor, DOSCALLS, APIRET, the image with P1 to
-  P9, and the rest.
-- `scripts/ci.sh --run`: it belongs to the closing of d2.
+- Part 2 is done (section 8) and `scripts/ci.sh --run` ran at the closing
+  (section 9). What d2 leaves for d3 is in section 8.4.
 - No decision is registered. `docs/conocimiento/`, `docs/revision-bugs/`,
   `test/review/`, `kernel/` and `scripts/ci.sh` are unchanged.
 
@@ -405,6 +406,8 @@ runs in a row. Point g, the expectations that change, waits for the promoter.
   Since `0f136b1`, `docs/fuentes.md` has a row for it, with the IBM
   assembler reference as source. [UNK] It is not verified against the
   manual of the processor, which the corpus does not hold.
+- A `DosWrite` blocked in a full pipe (95, rule 6) is proved only in the
+  host walk. h10de has no case for it; d3 adds it.
 
 ### 8.5. Point g: the expectations that change (observed, not changed)
 
@@ -474,8 +477,9 @@ exceptions.
   at `test-h6s`. COM1 shows «H6S carga linea listo», then «H6S FALLA
   text.write_cells 0xd»; COM2 shows `consola: espera del transmisor agotada
   en text.write_cells us=10001`. The suites of B after `h6s` did not run.
-  This is incident I-2 (`docs/incidencias.md`), the first time in B; the
-  appearance is recorded there. The image h6s is native and links no code
+  This is incident I-2 (`docs/incidencias.md`), its second appearance in B;
+  the first one was on 15 December 2026, on `ad211d2`. The appearance is
+  recorded there. The image h6s is native and links no code
   of d2. [UNK] The cause of I-2 is still unknown.
 - [OBS] Attempt 2 (`out/ci-run-d2-intento2.log`, logs in
   `out/ci-d2-intento2/`, summary in
@@ -520,10 +524,11 @@ Differences outside the expectations:
   code of DOSCALLS moved. `EXCEPCIONES.pila despachador1` is `0x1FFE06C9`
   instead of `0x1FFE06B9`. `SENALES.pnulo dir` and the EIP of the access
   violation of pid 23 are `0x1FFE104D` instead of `0x1FFE0FE3`. Nothing
-  else differs, and the check of h7b passed in `run-B`. [INF] Part 2
-  added code to DOSCALLS (`xcpt.c`, `xcptasm.asm`), so the addresses of
-  the code after it moved. I did not compare the map of the module to
-  confirm it.
+  else differs, and the check of h7b passed in `run-B`. The cause was
+  confirmed by the review, which disassembled DOSCALLS.DLL: the stub
+  `DOS_SIGNAL_RETURN` and its alignment give 0x10; adding `xcpt_signal_c`
+  with its alignment (0x54) and `DOS_SIGNAL_ENTRY` (6) gives 0x6A. The
+  difference was accepted (`docs/specs/H10.md`, «Closing of stage d2»).
 - [OBS] The other six files are the categories already known in the
   report of d1 (section 7): `A-h6s.com1.log` (8 lines) and
   `B-h6s.com1.log` (5), the length of the capture; `A-h9a.com2.log` (19)

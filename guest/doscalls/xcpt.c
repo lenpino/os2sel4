@@ -172,7 +172,8 @@ extern ULONG fs_leer(ULONG off);
 #pragma aux fs_leer = "mov eax, fs:[eax]" parm [eax] value [eax] modify exact [eax];
 extern void fs_escribir(ULONG off, ULONG v);
 #pragma aux fs_escribir = "mov fs:[eax], edx" parm [eax] [edx] modify exact [];
-/* The x87 state around the dispatch of a signal: 108 bytes in 32-bit protected mode (Intel SDM vol. 1, §8.1.10). */
+/* The x87 state around the dispatch of a signal: 108 bytes with a USE32 operand
+ * (IBM ALP reference, alpref.inf toc:2075; docs/fuentes.md, row of FNSAVE). */
 #define FPU_BYTES 108u
 extern void fpu_save(void *area);
 #pragma aux fpu_save = "fnsave [eax]" parm [eax] modify exact [];
