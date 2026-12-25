@@ -250,9 +250,10 @@ checker found 0 findings on the image.
 
 [INF] Two writers of COM2, the probe and `time` (the diagnostic of I-8,
 «medida tarde»), interleaved inside a line. It is not related to the
-change: `VARIOS.TXT` is replaced with 100 bytes, inside one unit. [UNK]
-Whether a line of the probe was cut like this before; I-8 does not record
-it. The record of I-8 is not changed here (outside the scope).
+change: `VARIOS.TXT` is replaced with 100 bytes, inside one unit. A line
+of a probe had been cut like this before, on 18 December 2026 in
+`test-h8t` in A: see I-8 in `docs/incidencias.md`, «The diagnosis can cut
+a line of a probe» (`af171b0`), which records both cases.
 
 ### 5.2. Attempt 2: green
 
@@ -269,7 +270,9 @@ Five warnings of I-8 («medida tarde», class `irq_tardia`) in `B-h10cn`,
 out/ci/serial` compared 114 files: 107 are equal after the rules and 7
 differ (`evidencia/cierre-baseline.txt`, the verdict of each file; the
 whole output, 12 MB of time stamps of `B-h6bk`, stays in
-`out/mant-cierre-baseline.txt`, not versioned).
+`out/mant-cierre-baseline.txt`, not versioned). [OBS] The SHA-256 of that
+whole output, checked on 25 December 2026, is
+`c6a028e4b482fb0a7f79c617c340099629868c7da43455d525ce8ffcffe79c3e`.
 
 - [OBS] Six are the categories known from d1, d2 and d3, with the same
   number of differing lines as in d3: `A-h6s.com1.log` (8) and
@@ -301,13 +304,35 @@ disk X (`h9c-B-x-antes`, `-tras1` and the final one) have one finding,
 boot, as the test expects. Disk W ends full (`libres=0`) with 0 findings.
 [OBS] `h10dn` and `h10de` write no disk image.
 
+### 5.5. The SHA-256 of the binaries (D-293)
+
+[OBS] `evidencia/cierre-sha256.txt` gives the SHA-256 of every binary that
+attempt 2 used, computed on 25 December 2026 from what the run left, with
+nothing rebuilt:
+
+- `kernel.elf32` and `roottask.elf` of the 18 images of `TESTS_A`, and
+  `kernel.elf32`, `roottask.elf` and `os2sel4.iso` of the 42 images of
+  `TESTS_B`: 162 values. The guest programs go inside `roottask.elf`.
+- The 30 guest programs and other files that the runs of attempt 2
+  recorded in `out/corridas/*/sha256.txt` (`h7`, `h7b` and the images of
+  H10, among them `H10DE.EXE` and `H10SH.EXE`).
+
+[OBS] Attempt 2 ran from 18:54:15 to 19:57:40 of 24 December 2026. Every
+one of the 162 files has a modification time between 19:08:05 and
+19:16:03 of that day, within the builds of attempt 2, so none was rebuilt
+afterwards and none is missing. The 86 values that the 25 runs of attempt
+2 recorded in `out/corridas/*/sha256.txt` are equal to the files today;
+`h8r3` and `h8r4` record `kernel.elf32` and `roottask.elf` without their
+directory, and they are those of `out/A-h8v` and `out/A-h8t`.
+
 ## 6. What needs review
 
 1. Two interpretations of the table: `free_space_read_failure_later` a
    counted as «the reservation after a first chunk» (section 2.2), and the
    image check of `HOLGURA.TXT` against `w.holgura_fuera` (section 2.2).
-2. The cut line of attempt 1 (section 5.1): a new form of I-8, which can
-   make a probe fail. I did not change I-8 nor the probe.
+2. The cut line of attempt 1 (section 5.1): a form of I-8 that can make a
+   probe fail. I did not change I-8 nor the probe. Since `af171b0`, I-8
+   records it with the earlier case of 18 December 2026.
 3. `suma_desborda` is detected only by a hang (section 2.4): the FAT16 PFS
    walks for a very long time when asked to write near 2^64. The LFS now
    never asks it; I did not change the PFS.
