@@ -612,3 +612,20 @@ A defect of the tools: a false failure, not a defect of os2sel4.
 - **Verification:** in configuration C (D-135), without nesting. It is not a
   criterion for closing H10d (D-349).
 - **Status:** open.
+
+## I-15. Three defects of `H10SH` 0.1, found by reading its code
+
+- **Origin:** design of H10e, 25 December 2026, reading of
+  `guest/h10sh/h10sh.c`. **None was reproduced, neither in ArcaOS nor in os2sel4.**
+  The effects are inferred from the code.
+  - S1: a signal with no child only sets `interrupted`, and `TYPE` and `DIR` do not
+    look at it. Ctrl+C would not stop them, and `read_line` would then drop the
+    next line.
+  - S2: `put_n` ignores the APIRET and `pcbActual` of `DosWrite`. `ECHO`, `TYPE` and
+    `DIR` with their output on a full disk would lose data without a message.
+  - S3: `child_pid` is set after `DosExecPgm` returns. A Ctrl+C in that window would
+    not end the program, and the next line could be lost.
+- **Scope:** the application, not os2sel4. H10 closes with this binary because it
+  is the one that ran in ArcaOS (D-350, 1). No ArcaOS test is asked for them.
+- **What to do:** a later version of the interpreter, outside H10.
+- **Status:** open.
