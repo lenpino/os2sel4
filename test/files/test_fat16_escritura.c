@@ -2034,9 +2034,11 @@ static void unit_same_file(void)
     CHECK_EQ(size_of("T       TXT"), 2u * BC);
     CHECK_EQ(fs.vol[vol].reservado, 0);
     CHECK_EQ(free_bytes(vol), BC);
-    /* Growths that overlap: h1 reserves the last free unit for a call of
-     * BC + 1 bytes at 2 * BC; h2 then asks 1 byte at 2 * BC, the same unit:
-     * refused whole. */
+    /* Growths that overlap: h1 starts a call of BC bytes at 2 * BC, and its
+     * first chunk, 1 byte, takes the last free unit, so h1 holds no unit
+     * after it. h2 then writes 1 byte at 2 * BC, which exists now: accepted,
+     * without growth. BC bytes of h2 at 2 * BC need a new unit, and none is
+     * free: refused whole. h1's second chunk stays inside its unit. */
     CHECK_EQ(seek_p(P1, 1, 2u * BC), OS_OK);
     CHECK_EQ(seek_p(P2, 1, 2u * BC), OS_OK);
     CHECK_EQ(chunk(P1, 0, 1, datos, 1, BC, 0, &e), OS_OK);
@@ -2044,7 +2046,7 @@ static void unit_same_file(void)
     CHECK_EQ(chunk(P2, 0, 1, datos, 1, 1, 0, &e), OS_OK);
     CHECK_EQ(e, 1);   /* byte 2 * BC exists now: no growth */
     CHECK_EQ(chunk(P2, 0, 1, datos, BC, BC, 0, &e), OS_OK);
-    CHECK_EQ(e, 0);   /* it needs the unit that h1 still holds */
+    CHECK_EQ(e, 0);   /* it needs a new unit, and none is free */
     CHECK_EQ(chunk(P1, 0, 1, datos, BC - 1u, BC, 1, &e), OS_OK);
     CHECK_EQ(e, BC - 1u);
     CHECK_EQ(size_of("T       TXT"), 3u * BC);
@@ -2065,6 +2067,34 @@ static void unit_same_file(void)
     CHECK_EQ(fs.vol[vol].reservado, 0);
     CHECK_EQ(free_bytes(vol), 0);
     cerrar(1);
+    CONSISTENTE();
+    /* The same growth asked by two handles while the first still holds a
+     * reserved unit (Spec H10, H10e, section 6, 2): the call of h1 (2 * BC
+     * bytes in chunks of BC) reserves 2 units and its first chunk takes one,
+     * so one unit stays reserved and none is free. h2 asks the growth that
+     * h1's second chunk will make, BC bytes at BC: it needs one unit, and
+     * the only one left is reserved, so it is refused whole. h1's second
+     * chunk then takes its reserved unit. */
+    unit_volume(2);
+    CHECK_EQ(abrir_p(P1, 1, "/disk/V.TXT", NUEVO, RW, 0, NULL), OS_OK);
+    CHECK_EQ(abrir_p(P2, 1, "/disk/V.TXT", ABRE, RW, 0, NULL), OS_OK);
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, 2u * BC, 0, &e), OS_OK);
+    CHECK_EQ(e, BC);
+    CHECK_EQ(fs.vol[vol].reservado, BC);
+    CHECK_EQ(seek_p(P2, 1, BC), OS_OK);
+    crecer_calls = 0;
+    CHECK_EQ(chunk(P2, 0, 1, datos, BC, BC, 0, &e), OS_OK);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(crecer_calls, 0);
+    CHECK_EQ(size_of("V       TXT"), BC);
+    CHECK_EQ(fs.vol[vol].reservado, BC);
+    CHECK_EQ(chunk(P1, 0, 1, datos, BC, 2u * BC, BC, &e), OS_OK);
+    CHECK_EQ(e, BC);
+    CHECK_EQ(size_of("V       TXT"), 2u * BC);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    CHECK_EQ(free_bytes(vol), 0);
+    files_cerrar(&fs, P1, hd(1));
+    files_cerrar(&fs, P2, hd(1));
     CONSISTENTE();
 }
 
@@ -2240,6 +2270,33 @@ static void unit_overflow(void)
     /* cbFile near 2^64 is refused (larger than the largest file). */
     CHECK_EQ(abrir_p(P1, 2, "/disk/O2.TXT", NUEVO, RW, UINT64_MAX, NULL), OS_NO_MEMORY);
     others_can_use(2);
+    cerrar(1);
+    CONSISTENTE();
+    /* A later chunk whose end cannot be represented (Spec H10, H10e, section
+     * 6, 2): the first chunk of a call of BC + 1 bytes takes one of the 2
+     * reserved units; the position is then set near 2^64 (inside the LFS,
+     * as above), so the end of the second chunk wraps. A later chunk
+     * answers NO_MEMORY, as every lack of space in a later chunk (D-334, 14,
+     * precision of 14 December 2026; lib/files/files.c); it writes nothing,
+     * grows nothing, and the reservation goes back: another writer takes
+     * every free cluster. */
+    unit_volume(2);
+    CHECK_EQ(abrir(1, "/disk/O3.TXT", NUEVO, RW), OS_OK);
+    for (k = 0; k < FILES_MAX_ABIERTOS && !(fs.ab[k].usado && fs.ab[k].vol == vol); k++)
+        ;
+    CHECK(k < FILES_MAX_ABIERTOS);
+    if (k >= FILES_MAX_ABIERTOS)
+        return;
+    CHECK_EQ(chunk(P1, 0, 1, datos, 1, BC + 1u, 0, &e), OS_OK);
+    CHECK_EQ(e, 1);
+    CHECK_EQ(fs.vol[vol].reservado, BC);
+    fs.ab[k].pos = UINT64_MAX - 3u;
+    crecer_calls = 0;
+    CHECK_EQ(chunk(P1, 0, 1, datos, 10, BC + 1u, 1, &e), OS_NO_MEMORY);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(crecer_calls, 0);
+    CHECK_EQ(size_of("O3      TXT"), 1);
+    others_can_use(1);
     cerrar(1);
     CONSISTENTE();
 }
