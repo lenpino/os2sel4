@@ -486,6 +486,13 @@ Outside the functional scope of H9; nothing is broken today.
     consequences.
   - *Not authorized:* no backup mechanism is added to `time` as a consequence of
     this diagnosis. D-189 and D-190 do not change.
+- **Observation after the diagnosis** (closing run of round e1 of H10e, 25 December
+  2026; `docs/investigacion/h10/2026-12-25-h10e-e1/evidencia/cierre/ci-resumen.txt`).
+  One late wait in `B-s6b`, the test where this entry began: `irq_tardia`,
+  `retraso_us=451409`, `edad_ms=12231`, while `TIEMPO.EXE` ran. `DosSleep(50)` gave
+  `dif=93`, the usual value, and the test passed. It is one event, without functional
+  consequence. It is recorded only as an observation: it does not reopen the
+  investigation.
 
 ## I-9. `conservar_intento` keeps a re-read, named as an attempt
 
