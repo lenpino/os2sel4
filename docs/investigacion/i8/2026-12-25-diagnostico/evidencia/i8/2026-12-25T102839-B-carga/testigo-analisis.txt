@@ -1,0 +1,5 @@
+testigo: 5404 muestras, de 153410245963250 a 153545388229412 ns del Mac
+testigo: duración inicio→FIN por el invitado 122002 ms, por el Mac 121877 ms, diferencia 125 ms (incertidumbre del Mac ±53 ms)
+testigo: tiempo de CPU de vmware-vmx no disponible
+testigo: hueco espera edad_ms=13395 largo_us=504964: CPU de vmware-vmx durante sin dato, en el segundo anterior sin dato
+testigo: hueco gira edad_ms=13404 largo_us=506901: CPU de vmware-vmx durante sin dato, en el segundo anterior sin dato

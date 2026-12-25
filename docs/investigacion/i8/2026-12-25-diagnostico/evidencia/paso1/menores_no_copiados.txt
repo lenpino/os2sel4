@@ -1,0 +1,15 @@
+disarmed                                         ok
+delayed_irq                                      ok
+on_time                                          ok
+line_limit                                       ok
+names                                            ok
+test_late.c:206: ev.minor = 0 (0x0), se esperaba 2 (0x2)
+line_threshold                                   FALLA
+class_both_sides                                 ok
+test_late.c:265: ev.minor = 0 (0x0), se esperaba 3 (0x3)
+test_late.c:271: ev.minor = 0 (0x0), se esperaba 4 (0x4)
+minor_waits                                      FALLA
+test_late.c:294: ev.minor = 0 (0x0), se esperaba 1000 (0x3e8)
+limit_without_minor                              FALLA
+2218 comprobaciones, 4 fallas
+make: *** [Makefile:48: run] Error 1

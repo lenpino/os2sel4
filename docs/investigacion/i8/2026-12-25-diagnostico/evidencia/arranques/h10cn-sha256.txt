@@ -1,0 +1,3 @@
+735f0fefe5110d4f36017ca469263a5365cef1c9e25e85606a45dccbead10230  out/B-h10cn/kernel.elf32
+e5d142fb10e1f177c72c0d8b9bfe48ae81dd86e494731bdf32442fcb2c35ad90  out/B-h10cn/roottask.elf
+f31ce1bb94ce29db76b6d6f2efad85510318cfbc8f3ce0f09643baac56fdd7b6  out/B-h10cn/os2sel4.iso

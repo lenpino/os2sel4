@@ -1,0 +1,24 @@
+168c168
+< S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 CD A5 03 00"
+---
+> S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 2D B6 03 00"
+172c172
+< S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 53 AA 03 00"
+---
+> S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 BC BA 03 00"
+302c302
+< S0 H10LEE.d1.abc ms=527
+---
+> S0 H10LEE.d1.abc ms=558
+317c317
+< S0 H10LEE.d3.esc ms=806
+---
+> S0 H10LEE.d3.esc ms=837
+337c337
+< S0 H10LEE.d6.tab ms=496
+---
+> S0 H10LEE.d6.tab ms=558
+344c344
+< S0 H10LEE.d7.corto ms=1054
+---
+> S0 H10LEE.d7.corto ms=1023

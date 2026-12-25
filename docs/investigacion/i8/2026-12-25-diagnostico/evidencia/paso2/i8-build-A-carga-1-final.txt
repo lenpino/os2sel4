@@ -1,0 +1,3 @@
+guest: DOSCALLS.DLL, NLS.DLL, VIOCALLS.DLL, KBDCALLS.DLL, TEXT32.DLL, sus bibliotecas e invitados de prueba en out/guest/
+s0: LX en out/s0/
+/os2sel4/idl/core/task.toml:op[create_thread].callers: «os2» no tiene a «root» en calls (D-201)

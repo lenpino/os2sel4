@@ -1,0 +1,8 @@
+commit 6e88e1e04bb66cd48d06711412f467cae6e7b9cc
+ M CMakeLists.txt
+ M roottask/CMakeLists.txt
+ M scripts/build.sh
+?? docs/assets/tusk4-logo-mono.png
+?? scripts/i8_testigo.py
+?? scripts/test-i8.sh
+?? test/i8/

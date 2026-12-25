@@ -1,0 +1,15 @@
+reset_after_irq                                  ok
+disarmed                                         ok
+delayed_irq                                      ok
+on_time                                          ok
+line_limit                                       ok
+names                                            ok
+line_threshold                                   ok
+class_both_sides                                 ok
+test_late.c:262: l.minor_max_ns = 70000000 (0x42c1d80), se esperaba 150000000 (0x8f0d180)
+test_late.c:266: ev.minor_max_ns = 70000000 (0x42c1d80), se esperaba 150000000 (0x8f0d180)
+test_late.c:272: ev.minor_max_ns = 100000000 (0x5f5e100), se esperaba 150000000 (0x8f0d180)
+minor_waits                                      FALLA
+limit_without_minor                              ok
+2218 comprobaciones, 3 fallas
+make: *** [Makefile:48: run] Error 1

@@ -1,0 +1,81 @@
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xb1c000 end=0xbd7838 size=0xbb838 name=''
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9f800 type 1
+	Physical Memory Region from 9f800 size 800 type 2
+	Physical Memory Region from dc000 size 24000 type 2
+	Physical Memory Region from 100000 size 3fde0000 type 1
+Adding physical memory region 0x100000-0x3fee0000
+	Physical Memory Region from 3fee0000 size 1f000 type 3
+	Physical Memory Region from 3feff000 size 1000 type 4
+	Physical Memory Region from 3ff00000 size 100000 type 1
+Adding physical memory region 0x3ff00000-0x40000000
+	Physical Memory Region from f0000000 size 8000000 type 2
+	Physical Memory Region from fec00000 size 10000 type 2
+	Physical Memory Region from fee00000 size 1000 type 2
+	Physical Memory Region from fffe0000 size 20000 type 2
+Got VBE info in multiboot. Current video mode is 3
+ACPI: RSDP paddr=0xf6a00
+ACPI: RSDP vaddr=0xf6a00
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+Warning: Your kernel was not compiled for the current microarchitecture.
+CPU reports not vulnerable to Rogue Data Cache Load (aka Meltdown https://meltdownattack.com) yet SKIM window is enabled. Performance is needlessly being impacted, consider disabling.
+Kernel loaded to: start=0x100000 end=0xa1c000 size=0x91c000 entry=0x10041e
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+ACPI: FADT paddr=0x3fefef67
+ACPI: FADT vaddr=0x3fefef67
+ACPI: FADT flags=0x21
+ACPI: MADT paddr=0x3feeec88
+ACPI: MADT vaddr=0x3feeec88
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=1 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x5
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0xad000 v_entry=0x40edd8 v_start=0x400000 v_end=0x4ad000 p_start=0xbd8000 p_end=0xc85000
+Moving loaded userland images to final location: from=0xbd8000 to=0xa1c000 size=0xad000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+vt-x: Load IA32_PERF_GLOBAL_CONTROL not supported. Hardware debugging may not work
+Available phys memory regions: 2
+  [100000..3fee0000)
+  [3ff00000..40000000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000ac9000)
+Booting all finished, dropped to user space
+S1 OK B seL4=17.0.0 untypeds=97
+VTX unrestricted=1
+S3 pool 15 caps 534736896 bytes (objetivo 534737900)
+time: tsc hz=3311997011 bootinfo_mhz=3311 invariante=1
+time: irq pin=2 observada
+S3 servidor time listo
+memoria: presupuestos pool=130551 objetos=92159 capacidad=92159 minimo=107 critica=11059,22118 cuota=23039 resto=81100,162200
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 servidor console listo
+S3 servidor files listo
+S3 servidor os2 listo
+S12N nativo a_niega_todo OK
+S12N nativo b_niega_nada OK
+S12N nativo b_tras_cierre OK
+S12N nativo a_niega_todo_con_b OK
+S12N nativo a_niega_todo_tras_cierre OK
+S12N med solo lote=4096 muestras=51 abrir_mediana_ns=10393 abrir_p95_ns=11115 cerrar_mediana_ns=8771 cerrar_p95_ns=11024
+time: medida tarde clase=irq_tardia retraso_us=500662 armado=wait cuenta=1184 cuenta_us=992 desde_carga_us=501654 vencida_sin_irq_us=0 edad_ms=12426 menores=0 menores_max_us=0
+S12N med con_b lote=2048 muestras=51 abrir_mediana_ns=21067 abrir_p95_ns=143217 cerrar_mediana_ns=30922 cerrar_p95_ns=150219
+S12N med carga vueltas=612316
+S12N nativo fin OK
+S3 fallo pid=2 tid=1 tipo=5 ip=0x401c09 dir=0x1000
+proc: fin pid=2 motivo=1 codigo=5
+S12N nativo fin OK
+S3 fallo pid=1 tid=1 tipo=5 ip=0x401ff9 dir=0x1000
+proc: fin pid=1 motivo=1 codigo=5
+S12N caso 1 dos_procesos OK
+S12N OK B

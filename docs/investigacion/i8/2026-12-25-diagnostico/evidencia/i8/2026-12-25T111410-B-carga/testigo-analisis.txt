@@ -1,0 +1,5 @@
+testigo: 5380 muestras, de 156140898077248 a 156275651007131 ns del Mac; intervalo máximo entre muestras 106.9 ms, muestras sin CPU 20
+testigo: duración inicio→FIN por el invitado 122002 ms, por el Mac 121826 ms, diferencia 176 ms (incertidumbre del Mac ±48 ms)
+testigo: CPU media de vmware-vmx en toda la muestra 0.94 de una CPU
+testigo: hueco espera edad_ms=13412 largo_us=504974: CPU de vmware-vmx durante 1.01, en el segundo anterior 1.01
+testigo: hueco gira edad_ms=13421 largo_us=505739: CPU de vmware-vmx durante 1.01, en el segundo anterior 1.01

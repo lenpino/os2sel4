@@ -1,0 +1,3 @@
+622b84ce4d69bb0699d49ccfdc8829cbbaee0e035817f5aaef79f5d8805dc882  out/B-h7/kernel.elf32
+f044a5b239dc19bb0f713a1817bf45d03a9cada1e6c78d8fc45ea4fd64f01a6d  out/B-h7/roottask.elf
+d177be14ef56bf22f0078605d9e09a3bb7ddec9254944aee87906545ec70efd8  out/B-h7/os2sel4.iso

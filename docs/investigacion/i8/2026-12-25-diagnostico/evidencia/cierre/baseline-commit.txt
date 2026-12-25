@@ -1,0 +1,13 @@
+Baseline of the bounded diagnosis of I-8, round 1
+(out/borrador-h10-2026-12-15/i8-diagnostico-claude-code.txt, step 0; registered in abdaaad).
+
+This is a copy of the green closing run of the maintenance before H10e:
+scripts/ci.sh --run, attempt 2, on code 0dd35cc (24 December 2026, 18:54:15 to
+19:57:40; out/ci-mant-intento2; output in ci-salida.txt). Its SHA-256 of the
+binaries are in docs/investigacion/h10/2026-12-24-mant-h10d/evidencia/cierre-sha256.txt.
+
+It is not repeated, because 0dd35cc..abdaaad change only files under docs/
+(git-diff-stat.txt): docs/incidencias.md, docs/specs/H10.md and the report of the
+maintenance with its evidence. `git diff --stat 0dd35cc abdaaad -- . ':!docs'` is
+empty. The two .py files under docs/ are evidence of the mutants; nothing builds
+nor runs them.

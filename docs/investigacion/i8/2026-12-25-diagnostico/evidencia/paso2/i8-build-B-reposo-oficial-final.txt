@@ -1,0 +1,3 @@
+cc1: all warnings being treated as errors
+[2/10] Building C object test/i8/CMakeFiles/i8espera.dir/i8espera.c.obj
+ninja: build stopped: subcommand failed.

@@ -1,0 +1,15 @@
+names                                            ok
+test_late.c:200: late_answered(&l, 0, LINEA, &ev) = 1 (0x1), se esperaba 0 (0x0)
+test_late.c:201: l.minor = 1 (0x1), se esperaba 2 (0x2)
+test_late.c:202: l.minor_max_ns = 62000001 (0x3b20b81), se esperaba 155000000 (0x93d1cc0)
+test_late.c:203: l.lines = 1 (0x1), se esperaba 0 (0x0)
+test_late.c:206: ev.minor = 1 (0x1), se esperaba 2 (0x2)
+test_late.c:207: ev.minor_max_ns = 62000001 (0x3b20b81), se esperaba 155000000 (0x93d1cc0)
+test_late.c:208: l.minor = 1 (0x1), se esperaba 2 (0x2)
+test_late.c:209: l.lines = 2 (0x2), se esperaba 1 (0x1)
+line_threshold                                   FALLA
+class_both_sides                                 ok
+minor_waits                                      ok
+limit_without_minor                              ok
+2218 comprobaciones, 8 fallas
+make: *** [Makefile:48: run] Error 1

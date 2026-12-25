@@ -1,0 +1,1 @@
+QEMU: /usr/local/opt/qemu/bin/qemu-system-x86_64 (QEMU emulator version 9.2.3)

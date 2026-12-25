@@ -1,0 +1,13 @@
+== ci: test-host (salida en out/ci/test-host.log)
+--- últimas líneas de out/ci/test-host.log
+== regla de portabilidad (Spec S6b, R0; D-145)
+portabilidad: sin apariciones fuera de las zonas de D-143 (0 excepciones)
+== regla de nombres kal42 (Spec SK, R4; D-214)
+kal42: scripts/build.sh usa OS2SEL4_I8_MODO
+kal42: test/i8/CMakeLists.txt usa OS2SEL4_I8_MODO
+ci: test-host falla 2
+ci: build-A omitido 0
+ci: build-B omitido 0
+ci: analisis omitido 0
+ci: arquitectura omitido 0
+ci: FALLA

@@ -1,0 +1,15 @@
+class_both_sides                                 ok
+test_late.c:269: late_answered(&l, 6000 * MS, 6300 * MS, &ev) = 2 (0x2), se esperaba 1 (0x1)
+test_late.c:270: ev.age_ns = 4500000000 (0x10c388d00), se esperaba 6300000000 (0x177825f00)
+test_late.c:271: ev.minor = 3 (0x3), se esperaba 4 (0x4)
+minor_waits                                      FALLA
+test_late.c:291: l.lines = 1000 (0x3e8), se esperaba 0 (0x0)
+test_late.c:293: late_answered(&l, 0, 200 * MS, &ev) = 2 (0x2), se esperaba 1 (0x1)
+test_late.c:293: late_answered(&l, 0, 200 * MS, &ev) = 0 (0x0), se esperaba 1 (0x1)
+test_late.c:293: late_answered(&l, 0, 200 * MS, &ev) = 0 (0x0), se esperaba 1 (0x1)
+test_late.c:293: late_answered(&l, 0, 200 * MS, &ev) = 0 (0x0), se esperaba 1 (0x1)
+test_late.c:294: ev.minor = 0 (0x0), se esperaba 1000 (0x3e8)
+test_late.c:296: late_answered(&l, 0, 200 * MS, &ev) = 0 (0x0), se esperaba 2 (0x2)
+limit_without_minor                              FALLA
+2218 comprobaciones, 12 fallas
+make: *** [Makefile:48: run] Error 1

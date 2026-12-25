@@ -1,0 +1,15 @@
+pending_race                                     ok
+reset_after_irq                                  ok
+disarmed                                         ok
+delayed_irq                                      ok
+on_time                                          ok
+line_limit                                       ok
+names                                            ok
+line_threshold                                   ok
+class_both_sides                                 ok
+test_late.c:264: ev.age_ns = 500000000 (0x1dcd6500), se esperaba 4500000000 (0x10c388d00)
+test_late.c:270: ev.age_ns = 300000000 (0x11e1a300), se esperaba 6300000000 (0x177825f00)
+minor_waits                                      FALLA
+limit_without_minor                              ok
+2218 comprobaciones, 2 fallas
+make: *** [Makefile:48: run] Error 1

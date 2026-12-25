@@ -1,0 +1,204 @@
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xb1c000 end=0xc65270 size=0x149270 name=''
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9f800 type 1
+	Physical Memory Region from 9f800 size 800 type 2
+	Physical Memory Region from dc000 size 24000 type 2
+	Physical Memory Region from 100000 size 3fde0000 type 1
+Adding physical memory region 0x100000-0x3fee0000
+	Physical Memory Region from 3fee0000 size 1f000 type 3
+	Physical Memory Region from 3feff000 size 1000 type 4
+	Physical Memory Region from 3ff00000 size 100000 type 1
+Adding physical memory region 0x3ff00000-0x40000000
+	Physical Memory Region from f0000000 size 8000000 type 2
+	Physical Memory Region from fec00000 size 10000 type 2
+	Physical Memory Region from fee00000 size 1000 type 2
+	Physical Memory Region from fffe0000 size 20000 type 2
+Got VBE info in multiboot. Current video mode is 3
+ACPI: RSDP paddr=0xf6a00
+ACPI: RSDP vaddr=0xf6a00
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+Warning: Your kernel was not compiled for the current microarchitecture.
+CPU reports not vulnerable to Rogue Data Cache Load (aka Meltdown https://meltdownattack.com) yet SKIM window is enabled. Performance is needlessly being impacted, consider disabling.
+Kernel loaded to: start=0x100000 end=0xa1c000 size=0x91c000 entry=0x10041e
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+ACPI: FADT paddr=0x3fefef67
+ACPI: FADT vaddr=0x3fefef67
+ACPI: FADT flags=0x21
+ACPI: MADT paddr=0x3feeec88
+ACPI: MADT vaddr=0x3feeec88
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=1 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x5
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0x13b000 v_entry=0x40edd8 v_start=0x400000 v_end=0x53b000 p_start=0xc66000 p_end=0xda1000
+Moving loaded userland images to final location: from=0xc66000 to=0xa1c000 size=0x13b000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+vt-x: Load IA32_PERF_GLOBAL_CONTROL not supported. Hardware debugging may not work
+Available phys memory regions: 2
+  [100000..3fee0000)
+  [3ff00000..40000000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000b57000)
+Booting all finished, dropped to user space
+S1 OK B seL4=17.0.0 untypeds=95
+VTX unrestricted=1
+S3 pool 11 caps 534446080 bytes (objetivo 534447100)
+time: tsc hz=3312108531 bootinfo_mhz=3311 invariante=1
+time: irq pin=2 observada
+S3 servidor time listo
+memoria: presupuestos pool=130480 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=22527 resto=79298,158596
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 servidor console listo
+S3 servidor files listo
+S3 servidor pipes listo
+S3 servidor os2 listo
+os2: exec ABREEXE.EXE pid=1 hmod=1
+proc: fin pid=1 motivo=0 codigo=0
+os2: fin pid=1 motivo=exit codigo=0
+os2: estadisticas vmctl=90069,0,0 tablas=0/1/1,0/2/2,0/6/6,7/4/11,11/11/22 objetos=0,0 consola=0 tareas=484096000,0 piso=0x1ffe0000
+os2: exec HIJOS.EXE pid=2 hmod=3
+os2: execpgm HIJOS.EXE pid=3 padre=2 modo=0
+proc: fin pid=3 motivo=0 codigo=42
+os2: fin pid=3 motivo=exit codigo=42
+os2: estadisticas vmctl=89935,110,1 tablas=1/1/2,2/2/4,6/6/12,11/4/15,22/11/33 objetos=3,1 consola=3 tareas=479901696,1 piso=0x1ffe0000
+os2: execpgm HIJOS.EXE pid=4 padre=2 modo=1
+proc: fin pid=4 motivo=0 codigo=7
+os2: fin pid=4 motivo=exit codigo=7
+os2: estadisticas vmctl=89935,110,1 tablas=1/1/2,2/2/4,6/6/12,11/4/15,22/11/33 objetos=3,1 consola=3 tareas=479901696,1 piso=0x1ffe0000
+os2: execpgm HIJOS.EXE pid=5 padre=2 modo=2
+proc: fin pid=5 motivo=0 codigo=9
+os2: fin pid=5 motivo=exit codigo=9
+os2: estadisticas vmctl=89935,110,1 tablas=1/1/2,2/2/4,6/6/12,11/4/15,22/11/33 objetos=3,1 consola=3 tareas=479901696,1 piso=0x1ffe0000
+os2: execpgm HIJOS.EXE pid=6 padre=2 modo=2
+proc: fin pid=6 motivo=2 codigo=0
+os2: fin pid=6 motivo=kill
+os2: estadisticas vmctl=89935,110,1 tablas=1/1/2,2/2/4,6/6/12,11/4/15,22/11/33 objetos=3,1 consola=3 tareas=479901696,1 piso=0x1ffe0000
+os2: execpgm HIJOS.EXE pid=7 padre=2 modo=2
+proc: fin pid=7 motivo=0 codigo=5
+os2: fin pid=7 motivo=exit codigo=5
+os2: estadisticas vmctl=89935,110,1 tablas=1/1/2,2/2/4,6/6/12,11/4/15,22/11/33 objetos=3,1 consola=3 tareas=479901696,1 piso=0x1ffe0000
+os2: execpgm HIJOS.EXE pid=8 padre=2 modo=2
+os2: execpgm HIJOS.EXE pid=9 padre=2 modo=2
+proc: fin pid=9 motivo=0 codigo=12
+os2: fin pid=9 motivo=exit codigo=12
+os2: estadisticas vmctl=89785,236,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475707392,2 piso=0x1ffe0000
+proc: fin pid=8 motivo=0 codigo=11
+os2: fin pid=8 motivo=exit codigo=11
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffe0000
+os2: execpgm HIJOS.EXE pid=10 padre=2 modo=0
+proc: fin pid=10 motivo=1 codigo=2
+os2: fin pid=10 motivo=excepcion tipo=2 numero=0xc0000005 eip=0x102c2 modulo=HIJOS offset=0x2c2
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffe0000
+os2: execpgm HIJOS.EXE pid=11 padre=2 modo=0
+proc: fin pid=11 motivo=1 codigo=1
+os2: fin pid=11 motivo=excepcion tipo=1 numero=0xc000009b eip=0x102df modulo=HIJOS offset=0x2df
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffe0000
+proc: fin pid=12 motivo=3 codigo=0
+os2: execpgm HIJOS.EXE pid=13 padre=2 modo=0
+proc: fin pid=13 motivo=0 codigo=13
+os2: fin pid=13 motivo=exit codigo=13
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+monitor: VMCALL desconocido eax=0x10103 eip=0x1ffe00cc DOSCALLS.259
+os2: execpgm HIJOS.EXE pid=14 padre=2 modo=2
+os2: execpgm HIJOS.EXE pid=15 padre=14 modo=2
+proc: fin pid=14 motivo=0 codigo=21
+os2: fin pid=14 motivo=exit codigo=21
+os2: estadisticas vmctl=89785,236,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475707392,2 piso=0x1ffd0000
+proc: fin pid=15 motivo=0 codigo=22
+os2: fin pid=15 motivo=exit codigo=22
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+monitor: VMCALL desconocido eax=0x10103 eip=0x1ffe00cc DOSCALLS.259
+monitor: VMCALL desconocido eax=0x10103 eip=0x1ffe00cc DOSCALLS.259
+os2: execpgm HIJOS.EXE pid=16 padre=2 modo=1
+proc: fin pid=16 motivo=0 codigo=22
+os2: fin pid=16 motivo=exit codigo=22
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+monitor: VMCALL desconocido eax=0x10103 eip=0x1ffe00cc DOSCALLS.259
+os2: execpgm HIJOS.EXE pid=17 padre=2 modo=0
+proc: fin pid=17 motivo=0 codigo=0
+os2: fin pid=17 motivo=exit codigo=0
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+os2: execpgm HIJOS.EXE pid=18 padre=2 modo=0
+proc: fin pid=18 motivo=0 codigo=0
+os2: fin pid=18 motivo=exit codigo=0
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+os2: execpgm HIJOS.EXE pid=19 padre=2 modo=0
+proc: fin pid=19 motivo=0 codigo=0
+os2: fin pid=19 motivo=exit codigo=0
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+os2: execpgm HIJOS.EXE pid=20 padre=2 modo=0
+proc: fin pid=20 motivo=0 codigo=0
+os2: fin pid=20 motivo=exit codigo=0
+os2: estadisticas vmctl=89894,127,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+os2: execpgm HIJOSP.EXE pid=21 padre=2 modo=0
+proc: fin pid=21 motivo=0 codigo=31
+os2: fin pid=21 motivo=exit codigo=31
+os2: estadisticas vmctl=89907,114,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+os2: execpgm falla apiret=2 no encontrado
+proc: fin pid=2 motivo=0 codigo=0
+os2: fin pid=2 motivo=exit codigo=0
+os2: estadisticas vmctl=90021,0,0 tablas=0/3/3,0/6/6,0/18/18,7/12/19,11/33/44 objetos=0,0 consola=0 tareas=475707392,0 piso=0x1ffd0000
+os2: exec HERENCIA.EXE pid=22 hmod=7
+os2: execpgm HERENCIA.EXE pid=23 padre=22 modo=0
+proc: fin pid=23 motivo=0 codigo=0
+os2: fin pid=23 motivo=exit codigo=0
+os2: estadisticas vmctl=89907,114,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=7,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+os2: execpgm HERENCIA.EXE pid=24 padre=22 modo=0
+proc: fin pid=24 motivo=0 codigo=0
+os2: fin pid=24 motivo=exit codigo=0
+os2: estadisticas vmctl=89907,114,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=7,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+os2: execpgm HERENCIA.EXE pid=25 padre=22 modo=0
+proc: fin pid=25 motivo=0 codigo=0
+os2: fin pid=25 motivo=exit codigo=0
+os2: estadisticas vmctl=89907,114,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=11,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+monitor: VMCALL desconocido eax=0x10103 eip=0x1ffe00cc DOSCALLS.259
+monitor: VMCALL desconocido eax=0x10103 eip=0x1ffe00cc DOSCALLS.259
+monitor: VMCALL desconocido eax=0x10103 eip=0x1ffe00cc DOSCALLS.259
+monitor: VMCALL desconocido eax=0x10103 eip=0x1ffe00cc DOSCALLS.259
+monitor: VMCALL desconocido eax=0x10103 eip=0x1ffe00cc DOSCALLS.259
+monitor: VMCALL desconocido eax=0x10103 eip=0x1ffe00cc DOSCALLS.259
+proc: fin pid=22 motivo=0 codigo=0
+os2: fin pid=22 motivo=exit codigo=0
+os2: estadisticas vmctl=90021,0,0 tablas=0/3/3,0/6/6,0/18/18,7/12/19,11/33/44 objetos=0,0 consola=0 tareas=475707392,0 piso=0x1ffd0000
+os2: exec PIPES.EXE pid=26 hmod=8
+time: medida tarde clase=irq_tardia retraso_us=304162 armado=irq cuenta=64431 cuenta_us=53999 desde_carga_us=505937 vencida_sin_irq_us=0 edad_ms=13882 menores=0 menores_max_us=0
+os2: execpgm PIPES.EXE pid=27 padre=26 modo=2
+proc: fin pid=27 motivo=0 codigo=0
+os2: fin pid=27 motivo=exit codigo=0
+os2: estadisticas vmctl=89870,151,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=4,1 consola=3 tareas=475707392,1 piso=0x1ffd0000
+proc: fin pid=26 motivo=0 codigo=0
+os2: fin pid=26 motivo=exit codigo=0
+os2: estadisticas vmctl=90021,0,0 tablas=0/3/3,0/6/6,0/18/18,7/12/19,11/33/44 objetos=0,0 consola=0 tareas=475707392,0 piso=0x1ffd0000
+os2: exec LANZA.EXE pid=28 hmod=9
+os2: execpgm WDUMP.EXE pid=29 padre=28 modo=2
+monitor: VMCALL desconocido eax=0x1013f eip=0x1ffe01b6 DOSCALLS.319
+proc: fin pid=29 motivo=0 codigo=1
+os2: fin pid=29 motivo=exit codigo=1
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=4,1 consola=3 tareas=475707392,1 piso=0x1ffc0000
+os2: execpgm EXE2BIN.EXE pid=30 padre=28 modo=2
+monitor: VMCALL desconocido eax=0x1013f eip=0x1ffe01b6 DOSCALLS.319
+proc: fin pid=30 motivo=0 codigo=255
+os2: fin pid=30 motivo=exit codigo=255
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=4,1 consola=3 tareas=475707392,1 piso=0x1ffa0000
+os2: execpgm WTOUCH.EXE pid=31 padre=28 modo=2
+monitor: VMCALL desconocido eax=0x1013f eip=0x1ffe01b6 DOSCALLS.319
+monitor: VMCALL desconocido eax=0x20005 eip=0x1ffc005d NLS.5
+monitor: VMCALL desconocido eax=0x100e6 eip=0x1ffe0064 DOSCALLS.230
+proc: fin pid=31 motivo=0 codigo=1
+os2: fin pid=31 motivo=exit codigo=1
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=4,1 consola=3 tareas=475707392,1 piso=0x1ffa0000
+proc: fin pid=28 motivo=0 codigo=0
+os2: fin pid=28 motivo=exit codigo=0
+os2: estadisticas vmctl=90021,0,0 tablas=0/3/3,0/6/6,0/18/18,7/12/19,11/33/44 objetos=0,0 consola=0 tareas=475707392,0 piso=0x1ffa0000
+os2: arranque terminado

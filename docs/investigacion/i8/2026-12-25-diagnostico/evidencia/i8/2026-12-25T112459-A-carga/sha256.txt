@@ -1,0 +1,2 @@
+d78a4b36cc5524c76ffc01aed529453c6b3353872901ac24e2046e35f1a6bb43  out/A-i8/kernel.elf32
+2a6efa4bba10b8cc2557573a0c20e281de9dffff4de1198a7a22ca90eb65fdc5  out/A-i8/roottask.elf

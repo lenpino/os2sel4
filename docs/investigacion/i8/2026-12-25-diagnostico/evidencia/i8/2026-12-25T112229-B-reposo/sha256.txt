@@ -1,0 +1,3 @@
+a454583e8ff06e05e464b61c437e6dd2957bd2baab21cc9661e16c9304993a41  out/B-i8/kernel.elf32
+ce7867e2e8c7edfbc639b05fffb2f8e9e358ee3cdf65bfc91ced6d5d844ec3e3  out/B-i8/roottask.elf
+79df734d8415e38ad6cae2cb3a7828700fdf994c481bbfa75d8acc36ea5c3ed4  out/B-i8/os2sel4.iso

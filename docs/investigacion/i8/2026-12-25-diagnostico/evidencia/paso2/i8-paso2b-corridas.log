@@ -1,0 +1,84 @@
+== build B i8 reposo
+== test-i8 B reposo corrida 1
+a454583e8ff06e05e464b61c437e6dd2957bd2baab21cc9661e16c9304993a41  out/B-i8/kernel.elf32
+ce7867e2e8c7edfbc639b05fffb2f8e9e358ee3cdf65bfc91ced6d5d844ec3e3  out/B-i8/roottask.elf
+79df734d8415e38ad6cae2cb3a7828700fdf994c481bbfa75d8acc36ea5c3ed4  out/B-i8/os2sel4.iso
+Fusion: vmrun version 1.17.0.25689522
+2026-12-25T11:18:00.457| ServiceImpl_Opener: PID 75200
+time: calibración hz=3312036631 invariante=1, irq por el pin 2; aviso: 1 esperas tardías (I-8)
+test-i8: B reposo completo en 124 s
+test-i8: I8 inicio modo=reposo edad_ms=621
+test-i8: time: medida tarde clase=irq_tardia retraso_us=451553 armado=wait cuenta=11923 cuenta_us=9992 desde_carga_us=461544 vencida_sin_irq_us=0 edad_ms=13971 menores=0 menores_max_us=0
+test-i8: I8 espera fin esperas=11746 tempranas=0 media_us=215 max_us=503016 huecos=1 perdidos=0
+test-i8: I8 espera hueco edad_ms=13509 largo_us=503016
+test-i8: I8 FIN reposo edad_ms=120627
+testigo: 5316 muestras, de 156369482577544 a 156502573096403 ns del Mac; intervalo máximo entre muestras 85.9 ms, muestras sin CPU 17
+testigo: duración inicio→FIN por el invitado 120006 ms, por el Mac 119918 ms, diferencia 88 ms (incertidumbre del Mac ±53 ms)
+testigo: CPU media de vmware-vmx en toda la muestra 0.06 de una CPU
+testigo: hueco espera edad_ms=13509 largo_us=503016: CPU de vmware-vmx durante 0.04, en el segundo anterior 0.04
+test-i8: corrida guardada en out/corridas/i8/2026-12-25T111758-B-reposo (rc=0)
+rc=0
+== test-i8 B reposo corrida 2
+a454583e8ff06e05e464b61c437e6dd2957bd2baab21cc9661e16c9304993a41  out/B-i8/kernel.elf32
+ce7867e2e8c7edfbc639b05fffb2f8e9e358ee3cdf65bfc91ced6d5d844ec3e3  out/B-i8/roottask.elf
+79df734d8415e38ad6cae2cb3a7828700fdf994c481bbfa75d8acc36ea5c3ed4  out/B-i8/os2sel4.iso
+Fusion: vmrun version 1.17.0.25689522
+2026-12-25T11:20:16.226| ServiceImpl_Opener: PID 82279
+time: calibración hz=3312053991 invariante=1, irq por el pin 2; aviso: 1 esperas tardías (I-8)
+test-i8: B reposo completo en 124 s
+test-i8: I8 inicio modo=reposo edad_ms=637
+test-i8: time: medida tarde clase=irq_tardia retraso_us=451020 armado=wait cuenta=11923 cuenta_us=9992 desde_carga_us=461012 vencida_sin_irq_us=0 edad_ms=14229 menores=0 menores_max_us=0
+test-i8: I8 espera fin esperas=11746 tempranas=0 media_us=216 max_us=502528 huecos=1 perdidos=0
+test-i8: I8 espera hueco edad_ms=13768 largo_us=502528
+test-i8: I8 FIN reposo edad_ms=120649
+testigo: 5292 muestras, de 156505251222860 a 156637710893196 ns del Mac; intervalo máximo entre muestras 85.0 ms, muestras sin CPU 20
+testigo: duración inicio→FIN por el invitado 120012 ms, por el Mac 119925 ms, diferencia 87 ms (incertidumbre del Mac ±56 ms)
+testigo: CPU media de vmware-vmx en toda la muestra 0.06 de una CPU
+testigo: hueco espera edad_ms=13768 largo_us=502528: CPU de vmware-vmx durante 0.04, en el segundo anterior 0.04
+test-i8: corrida guardada en out/corridas/i8/2026-12-25T112014-B-reposo (rc=0)
+rc=0
+== test-i8 B reposo corrida 3
+a454583e8ff06e05e464b61c437e6dd2957bd2baab21cc9661e16c9304993a41  out/B-i8/kernel.elf32
+ce7867e2e8c7edfbc639b05fffb2f8e9e358ee3cdf65bfc91ced6d5d844ec3e3  out/B-i8/roottask.elf
+79df734d8415e38ad6cae2cb3a7828700fdf994c481bbfa75d8acc36ea5c3ed4  out/B-i8/os2sel4.iso
+Fusion: vmrun version 1.17.0.25689522
+2026-12-25T11:22:31.285| ServiceImpl_Opener: PID 89252
+time: calibración hz=3311962111 invariante=1, irq por el pin 2; aviso: 1 esperas tardías (I-8)
+test-i8: B reposo completo en 124 s
+test-i8: I8 inicio modo=reposo edad_ms=625
+test-i8: time: medida tarde clase=irq_tardia retraso_us=451369 armado=wait cuenta=11923 cuenta_us=9992 desde_carga_us=461361 vencida_sin_irq_us=0 edad_ms=14137 menores=0 menores_max_us=0
+test-i8: I8 espera fin esperas=11738 tempranas=0 media_us=222 max_us=504497 huecos=1 perdidos=0
+test-i8: I8 espera hueco edad_ms=13676 largo_us=504497
+test-i8: I8 FIN reposo edad_ms=120632
+testigo: 5293 muestras, de 156640322006642 a 156772794858174 ns del Mac; intervalo máximo entre muestras 83.6 ms, muestras sin CPU 20
+testigo: duración inicio→FIN por el invitado 120007 ms, por el Mac 119908 ms, diferencia 99 ms (incertidumbre del Mac ±45 ms)
+testigo: CPU media de vmware-vmx en toda la muestra 0.06 de una CPU
+testigo: hueco espera edad_ms=13676 largo_us=504497: CPU de vmware-vmx durante 0.02, en el segundo anterior 0.04
+test-i8: corrida guardada en out/corridas/i8/2026-12-25T112229-B-reposo (rc=0)
+rc=0
+== build A i8 carga
+== test-i8 A carga corrida 1
+d78a4b36cc5524c76ffc01aed529453c6b3353872901ac24e2046e35f1a6bb43  out/A-i8/kernel.elf32
+2a6efa4bba10b8cc2557573a0c20e281de9dffff4de1198a7a22ca90eb65fdc5  out/A-i8/roottask.elf
+QEMU: /usr/local/opt/qemu/bin/qemu-system-x86_64 (QEMU emulator version 9.2.3)
+time: calibración hz=3312331552 invariante=0, irq por el pin 2
+test-i8: A carga completo en 125 s
+test-i8: I8 inicio modo=carga edad_ms=1116
+test-i8: I8 espera fin esperas=11090 tempranas=0 media_us=820 max_us=0 huecos=0 perdidos=0
+test-i8: I8 gira fin lecturas=4360084570 max_us=0 huecos=0 perdidos=0
+test-i8: I8 FIN carga edad_ms=123118
+test-i8: corrida guardada en out/corridas/i8/2026-12-25T112459-A-carga (rc=0)
+rc=0
+== build A i8 reposo
+== test-i8 A reposo corrida 1
+d78a4b36cc5524c76ffc01aed529453c6b3353872901ac24e2046e35f1a6bb43  out/A-i8/kernel.elf32
+a230ae200c283bbc7476c325e3a2e1d992dba0bdfef6b5544fe167db8188b6d5  out/A-i8/roottask.elf
+QEMU: /usr/local/opt/qemu/bin/qemu-system-x86_64 (QEMU emulator version 9.2.3)
+time: calibración hz=3312191751 invariante=0, irq por el pin 2
+test-i8: A reposo completo en 123 s
+test-i8: I8 inicio modo=reposo edad_ms=1109
+test-i8: I8 espera fin esperas=11093 tempranas=0 media_us=817 max_us=0 huecos=0 perdidos=0
+test-i8: I8 FIN reposo edad_ms=121115
+test-i8: corrida guardada en out/corridas/i8/2026-12-25T112713-A-reposo (rc=0)
+rc=0
+FIN
