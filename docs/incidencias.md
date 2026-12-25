@@ -355,16 +355,17 @@ Outside the functional scope of H9; nothing is broken today.
     stop the VM;
   - unknown: the host time of the events. COM2 has no host clock, and
     without the `vmware.log` of those runs there is nothing to correlate.
-  - to keep them (proposal, not applied): `step_run` of `scripts/ci.sh`
-    would copy `out/B-<suite>/vm/vmware.log` to
+  - to keep them: `scripts/ci.sh` copies `out/B-<suite>/vm/vmware.log` to
     `out/ci/serial/B-<suite>.vmware.log` after every test of B, passed or
-    failed.
+    failed (`copiar_vmware`). Until 25 December 2026 this record said that it
+    was a proposal, not applied. That was no longer true.
 - **An event of class `perdida`** (closing run of H10a, 18 December 2026;
   `docs/investigacion/h10/2026-12-18-h10a/evidencia/ci-run-resumen.txt`),
   found on 25 December 2026. Two waits of `B-s12n`: `retraso_us=500129` and
   `499144`, `armado=wait`, both with `vencida_sin_irq_us=500069`. The run was
   green. The statement above that no event of this class has appeared is no
-  longer true, so **proposals 2 and 3 are to be reconsidered** (pending).
+  longer true, so proposals 2 and 3 were reconsidered (review of 25 December
+  2026, below).
 - **An event of class `a_tiempo`** (closing run of d3 of H10d, 24 December 2026;
   `docs/investigacion/h10/2026-12-24-h10d-d3/evidencia/cierre-ci-resumen.txt`):
   `B-h10dc`, `retraso_us=499904`, `armado=wait`, `cuenta=1`,
@@ -388,8 +389,50 @@ Outside the functional scope of H9; nothing is broken today.
   In both, the program did what was expected. `scripts/ci.sh` gives no warning
   for them, because it looks for `time:` at the start of a line; earlier counts
   of late waits can miss events of this kind.
-  Proposal, not approved: the checkers take the line of `time` out and join
-  the two parts of the cut line before they read the log.
+  See the review of 25 December 2026, below, for the decision.
+- **Review of 25 December 2026** (reading only: the logs kept in `out/`, not
+  versioned, and the code).
+  - *Observed:*
+    - the logs hold 65 different lines of late waits in B and 2 in A. In B they
+      come from four tests only, `h7`, `s12n`, `h10cn` and `h10dc`, and almost
+      always at the same point of each test;
+    - in B, from the last load of the timer to the answer there are 450 to 506
+      ms in every line of class `irq_tardia`. The smallest delay is 194 ms. The
+      delays of A are 72 and 122 ms;
+    - in the closing run of the maintenance before H10e, the VMs of those four
+      tests lasted 34 to 77 s, from the BIOS to the stop. No VM that lasted less
+      than 34 s shows a line. Seven that lasted 35 to 266 s show none either
+      (`h8i`, `h6bk`, `s12`, `h6s`, `sm`, `s11`, `h10c`);
+    - the failure of M0 was at 12.4 s of `QSV_MS_COUNT`. The passing runs of
+      `test-s6b` kept there end between 12.5 and 13.4 s;
+    - in `h10dc`, the counter `en_ventana` grows by about 500 near the event in
+      every run. It counts notifications that came before the guest could go
+      on: the guest advanced very little then. It does not show that the guest
+      kept running;
+    - the logs of Fusion of the last run have no line at those moments.
+  - *Hypothesis:* the whole guest stops once per boot, for about 500 ms, at a
+    similar age of the VM. One stop would give the three classes: `irq_tardia`,
+    with the timer armed; `perdida`, if a request reaches `time` before the
+    pending interrupt; `a_tiempo`, if the stop comes while `time` serves the
+    request. The last one is hard to explain by a lost interrupt. It would also
+    explain why `test-s6b` fails rarely: it would end just before the stop.
+  - *Not known:* the age of the VM at each event; whether the age or the work of
+    the test decides it; and what stops: the VM from outside, the guest kernel,
+    the server `time` or the delivery of its interrupt, or only the clock, by a
+    jump of the TSC. A same age alone does not show that the cause is outside
+    the guest. Nothing here is attributed to Fusion nor to macOS.
+  - *Decided by the promoter* (25 December 2026): one bounded diagnosis, with the
+    age in the line, ten boots of each of the four tests and one simple test of
+    long duration that does not depend on `time` alone. Proposals 2 and 3 are not
+    implemented; D-189, D-190 and the behaviour of `time` do not change. If a
+    general stop is shown but not its origin, that is the conclusion. I-8 does
+    not block H10e.
+  - *Cut lines, decided the same day:* the threshold of the warning goes from 62
+    to 155 ms (five ticks of 31 ms), provisionally. It changes only when the
+    line is written. It would have avoided the two cuts without losing any line
+    of B seen until now. **It makes the problem less frequent and does not
+    correct its cause:** a line of `time` can still cut another one. The checkers
+    do not change now.
 
 ## I-9. `conservar_intento` keeps a re-read, named as an attempt
 
