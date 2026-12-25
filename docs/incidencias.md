@@ -359,6 +359,37 @@ Outside the functional scope of H9; nothing is broken today.
     would copy `out/B-<suite>/vm/vmware.log` to
     `out/ci/serial/B-<suite>.vmware.log` after every test of B, passed or
     failed.
+- **An event of class `perdida`** (closing run of H10a, 18 December 2026;
+  `docs/investigacion/h10/2026-12-18-h10a/evidencia/ci-run-resumen.txt`),
+  found on 25 December 2026. Two waits of `B-s12n`: `retraso_us=500129` and
+  `499144`, `armado=wait`, both with `vencida_sin_irq_us=500069`. The run was
+  green. The statement above that no event of this class has appeared is no
+  longer true, so **proposals 2 and 3 are to be reconsidered** (pending).
+- **An event of class `a_tiempo`** (closing run of d3 of H10d, 24 December 2026;
+  `docs/investigacion/h10/2026-12-24-h10d-d3/evidencia/cierre-ci-resumen.txt`):
+  `B-h10dc`, `retraso_us=499904`, `armado=wait`, `cuenta=1`,
+  `desde_carga_us=81`, `vencida_sin_irq_us=0`. By the table of
+  `servers/time/README.md`, the delay is in what was armed or in a jump of the
+  TSC, not in a late interrupt. [UNK] which. It goes with the same review.
+- **The diagnosis can cut a line of a probe.** COM2 is written one character at
+  a time (`kal42_puts`), and `time` can write its line in the middle of another
+  one. Two cases, both in A, both after two characters of the line, both of
+  class `irq_tardia`, and both turned a `scripts/ci.sh --run` red:
+  - 18 December 2026, first run of H10a on `36d66ed`, `test-h8t`: `H8`, the line
+    of `time` (`retraso_us=122007`), `T tecla n=2 …`. The driver waited 10 s for
+    a line that starts with `H8T tecla n=2`. The report of H10a gives the cause
+    as not known (section 3.1); the log shows this one
+    (`out/corridas/h8r4/2026-12-18T002625-A/serial.log`, not versioned);
+  - 24 December 2026, first attempt of the closing of the maintenance before
+    H10e, `test-h9cn`: `H9`, the line of `time` (`retraso_us=72639`),
+    `CN e.reemplazo_varios …`
+    (`docs/investigacion/h10/2026-12-24-mant-h10d/README.md`, section 5.1).
+
+  In both, the program did what was expected. `scripts/ci.sh` gives no warning
+  for them, because it looks for `time:` at the start of a line; earlier counts
+  of late waits can miss events of this kind.
+  Proposal, not approved: the checkers take the line of `time` out and join
+  the two parts of the cut line before they read the log.
 
 ## I-9. `conservar_intento` keeps a re-read, named as an attempt
 
