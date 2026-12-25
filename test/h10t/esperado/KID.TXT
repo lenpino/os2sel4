@@ -1,0 +1,8 @@
+S0 H10KID.sh.salida kid_module_rc=0
+S0 H10KID.sh.salida kid_module="C:\x5CH10R1\x5CH10KID.EXE"
+S0 H10KID.sh.salida disk_rc=0
+S0 H10KID.sh.salida disk=3
+S0 H10KID.sh.salida dir_c="H10R1"
+S0 H10KID.sh.salida dir_c_rc=0
+S0 H10KID.sh.salida dir_e=""
+S0 H10KID.sh.salida dir_e_rc=0
