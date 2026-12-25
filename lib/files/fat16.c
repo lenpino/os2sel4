@@ -549,14 +549,16 @@ static enum os_status leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, u
 {
     struct files_fat16 *f = ctx;
     uint32_t bytes_clus = f->sec_por_cluster * BLQ_SECTOR, c, sig, k = 0, fat_loaded = 0, necesarios;
-    uint64_t fin = pos + n;
+    uint64_t fin;
     const struct fat16_entrada *s = file_slot(f, id);
     enum os_status st;
 
     if (n == 0)
         return OS_OK;
-    if (s == 0 || fin > s->tam)
+    /* pos + n is not added before the check: it could wrap (Spec H10, H10e, section 6). */
+    if (s == 0 || pos > s->tam || n > s->tam - pos)
         return OS_INTERNAL;   /* not reached: the LFS asks within the size of an id of buscar */
+    fin = pos + n;
     necesarios = (uint32_t)(((uint64_t)s->tam + bytes_clus - 1) / bytes_clus);
     c = s->primero;
     for (;;) {
@@ -994,7 +996,7 @@ static enum os_status crecer(void *ctx, uint32_t id, uint64_t nuevo)
 }
 
 /*
- * Copies n bytes of buf into the file id at pos (pos + n <= size). The chain
+ * Copies n bytes of buf into the file id at pos (pos <= size, n <= size - pos). The chain
  * is checked whole first (D-334, 13). Only data are written: a partial
  * sector is read, changed and written; every byte of a written sector past
  * the size of the file is written as zero (D-334, 7).
@@ -1003,12 +1005,14 @@ static enum os_status escribir(void *ctx, uint32_t id, uint64_t pos, const uint8
 {
     struct files_fat16 *f = ctx;
     uint32_t ultimo = 0, k = 0, c, i, bc = bytes_por_cluster(f), v = 0;
-    uint64_t fin = pos + n, tam_archivo, desde;
+    uint64_t fin, tam_archivo, desde;
     const struct fat16_entrada *s = file_slot(f, id);
     enum os_status st;
 
-    if (s == 0 || fin > s->tam)
+    /* pos + n is not added before the check: it could wrap (Spec H10, H10e, section 6). */
+    if (s == 0 || pos > s->tam || n > s->tam - pos)
         return OS_INTERNAL;   /* not reached: the LFS writes within the size */
+    fin = pos + n;
     if (n == 0)
         return OS_OK;
     fat_soltar(&f->fat_a);

@@ -24,10 +24,15 @@
  * free cluster is 17.
  */
 
+#define _POSIX_C_SOURCE 200809L   /* alarm and signal under -std=c11 (pfs_bounds) */
+
+#include <setjmp.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "bloques.h"
 #include "comprobador.h"
@@ -2427,9 +2432,263 @@ static void bordes(void)
     (void)id;
 }
 
+/*
+ * Spec H10, H10e, section 6 (1): the bounds check of escribir and leer of the
+ * PFS, called directly, not through the LFS. A range is valid if pos <= size
+ * and n <= size - pos; pos + n is never computed, so it cannot wrap.
+ */
+
+/* The overflow cases run under a time limit: with a check that wraps, the
+ * walk of escribir may never end. */
+#define BOUNDS_SECONDS 10u
+
+static const char *bounds_case;
+static sigjmp_buf bounds_jump;
+
+/* The time limit ends the call: the case counts as a failure and the test
+ * goes on with the next one. */
+static void bounds_timeout(int sig)
+{
+    (void)sig;
+    siglongjmp(bounds_jump, 1);
+}
+
+/* Calls the PFS under the time limit; a call cut by it gives timed_out. */
+static int timed_out;
+#define UNDER_LIMIT(st, call)                                                  \
+    do {                                                                       \
+        timed_out = 0;                                                         \
+        if (sigsetjmp(bounds_jump, 1) == 0) {                                  \
+            alarm(BOUNDS_SECONDS);                                             \
+            (st) = (call);                                                     \
+            alarm(0);                                                          \
+        } else {                                                               \
+            timed_out = 1;                                                     \
+            prueba_checks++;                                                   \
+            prueba_fallas++;                                                   \
+            printf("falla: límite de tiempo de %u s, caso %s\n", BOUNDS_SECONDS, bounds_case); \
+        }                                                                      \
+    } while (0)
+
+/* The bytes of file id, read from the RAM disk through its chain in FAT1,
+ * without the PFS. */
+static void file_bytes(uint32_t id, uint8_t *out, uint32_t size)
+{
+    uint32_t c = first_cluster_of(id), done = 0;
+
+    while (done < size && c >= 2u && c < 0xFFF8u) {
+        uint32_t m = size - done < BC ? size - done : BC;
+
+        memcpy(out + done, cluster(c), m);
+        done += m;
+        c = fat_de(FAT1, c);
+    }
+    CHECK_EQ(done, size);
+}
+
+/* Bytes in which the RAM disk differs from copy. */
+static uint64_t bytes_changed(const uint8_t *copy)
+{
+    uint64_t k, n = 0;
+
+    for (k = 0; k < (uint64_t)DISCO * BLQ_SECTOR; k++)
+        n += ram.d[k] != copy[k];
+    return n;
+}
+
+#define FILLER 0xA5u
+
+/* A read of [pos, pos + n) refused with INTERNAL: no device access, and the
+ * buffer keeps its filler. */
+#define READ_REFUSED(id, pos, n) read_refused_at((id), (pos), (n), __LINE__)
+static void read_refused_at(uint32_t id, uint64_t pos, uint32_t n, int line)
+{
+    static uint8_t buf[64u * 1024u];
+    unsigned lect = ram.lecturas, esc = ram.escrituras;
+    uint32_t i, filler = 1;
+    int before = prueba_fallas;
+
+    memset(buf, FILLER, sizeof buf);
+    volatile enum os_status st = OS_INTERNAL;
+
+    UNDER_LIMIT(st, pfs.leer(pfs.ctx, id, pos, buf, n));
+    if (!timed_out)
+        CHECK_EQ(st, OS_INTERNAL);
+    CHECK_EQ(ram.lecturas, lect);
+    CHECK_EQ(ram.escrituras, esc);
+    for (i = 0; i < sizeof buf; i++)
+        filler &= buf[i] == FILLER;
+    CHECK(filler);
+    if (prueba_fallas != before)
+        printf("  (leer pos=%llu n=%u, línea %d)\n", (unsigned long long)pos, n, line);
+}
+
+/* A write of [pos, pos + n) refused with INTERNAL: no device access, and the
+ * whole image equals copy. */
+#define WRITE_REFUSED(id, pos, n, copy) write_refused_at((id), (pos), (n), (copy), __LINE__)
+static void write_refused_at(uint32_t id, uint64_t pos, uint32_t n, const uint8_t *copy, int line)
+{
+    static uint8_t buf[64u * 1024u];
+    unsigned lect = ram.lecturas, esc = ram.escrituras;
+    int before = prueba_fallas;
+
+    memset(buf, 0x5A, sizeof buf);
+    volatile enum os_status st = OS_INTERNAL;
+
+    UNDER_LIMIT(st, pfs.escribir(pfs.ctx, id, pos, buf, n));
+    if (!timed_out)
+        CHECK_EQ(st, OS_INTERNAL);
+    CHECK_EQ(ram.lecturas, lect);
+    CHECK_EQ(ram.escrituras, esc);
+    CHECK(memcmp(ram.d, copy, (size_t)DISCO * BLQ_SECTOR) == 0);
+    if (prueba_fallas != before)
+        printf("  (escribir pos=%llu n=%u, línea %d)\n", (unsigned long long)pos, n, line);
+}
+
+/* A valid read gives the exact bytes of the file. */
+static void read_valid(uint32_t id, uint64_t pos, uint32_t n, const uint8_t *ref)
+{
+    static uint8_t buf[64u * 1024u];
+    int before = prueba_fallas;
+
+    memset(buf, FILLER, sizeof buf);
+    CHECK_EQ(pfs.leer(pfs.ctx, id, pos, buf, n), OS_OK);
+    CHECK(memcmp(buf, ref + pos, n) == 0);
+    CHECK_EQ(buf[n], FILLER);   /* nothing past n */
+    if (prueba_fallas != before)
+        printf("  (leer válido pos=%llu n=%u)\n", (unsigned long long)pos, n);
+}
+
+/* A valid write changes exactly the n bytes of the file at pos: each new byte
+ * differs from the old one, so the disk differs from copy in n bytes, and
+ * the file read back is the old content with the patch. copy and ref are
+ * then brought up to date. */
+static void write_valid(uint32_t id, uint64_t pos, uint32_t n, uint8_t *copy, uint8_t *ref, uint32_t size)
+{
+    static uint8_t buf[64u * 1024u], back[64u * 1024u];
+    uint32_t i;
+    int before = prueba_fallas;
+
+    for (i = 0; i < n; i++)
+        buf[i] = (uint8_t)~ref[pos + i];
+    CHECK_EQ(pfs.escribir(pfs.ctx, id, pos, buf, n), OS_OK);
+    CHECK_EQ(bytes_changed(copy), n);
+    memcpy(ref + pos, buf, n);
+    file_bytes(id, back, size);
+    CHECK(memcmp(back, ref, size) == 0);
+    memcpy(copy, ram.d, (size_t)DISCO * BLQ_SECTOR);
+    if (prueba_fallas != before)
+        printf("  (escribir válido pos=%llu n=%u)\n", (unsigned long long)pos, n);
+}
+
+static void pfs_bounds(void)
+{
+    static uint8_t ref[64u * 1024u], buf[16];
+    uint8_t *copy = ASIGNADO((uint8_t *)malloc((size_t)DISCO * BLQ_SECTOR));
+    uint32_t id = 0, empty = 0, size, filler = 1, i;
+    uint64_t pos;
+    unsigned esc;
+
+    struct sigaction sa;
+
+    memset(&sa, 0, sizeof sa);
+    sa.sa_handler = bounds_timeout;   /* stays installed after each delivery */
+    sigemptyset(&sa.sa_mask);
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    CHECK_EQ(sigaction(SIGALRM, &sa, NULL), 0);
+    preparar();
+    CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "VARIOS.TXT", 10, &id, &found_attr), OS_OK);
+    size = (uint32_t)pfs.tam(pfs.ctx, id);
+    CHECK(size > BC + 10u && size >= 100u && size < sizeof ref);   /* more than one cluster */
+    file_bytes(id, ref, size);
+    memcpy(copy, ram.d, (size_t)DISCO * BLQ_SECTOR);
+    ram.lecturas = ram.escrituras = 0;
+
+    /* Overflow: the sum wraps to 0 and to 100. First, so that a check that
+     * wraps is seen before anything else changes the disk. */
+    bounds_case = "leer 2^64 - 1 y 1";
+    READ_REFUSED(id, UINT64_MAX, 1);
+    bounds_case = "leer 2^64 - 100 y 200";
+    READ_REFUSED(id, UINT64_MAX - 99u, 200);
+    bounds_case = "escribir 2^64 - 1 y 1";
+    WRITE_REFUSED(id, UINT64_MAX, 1, copy);
+    bounds_case = "escribir 2^64 - 100 y 200";
+    WRITE_REFUSED(id, UINT64_MAX - 99u, 200, copy);
+
+    /* Past the end. */
+    bounds_case = "fuera";
+    READ_REFUSED(id, size, 1);
+    READ_REFUSED(id, size - 1u, 2);
+    READ_REFUSED(id, 0, size + 1u);
+    WRITE_REFUSED(id, size, 1, copy);
+    WRITE_REFUSED(id, size - 1u, 2, copy);
+    WRITE_REFUSED(id, 0, size + 1u, copy);
+
+    /* Length 0, write: OK from 0 to size, INTERNAL at size + 1; never a write. */
+    esc = ram.escrituras;
+    for (pos = 0; pos <= size; pos++) {
+        enum os_status st = pfs.escribir(pfs.ctx, id, pos, buf, 0);
+
+        if (st != OS_OK) {
+            CHECK_EQ(st, OS_OK);
+            printf("  (escribir pos=%llu n=0)\n", (unsigned long long)pos);
+        }
+    }
+    CHECK_EQ(ram.escrituras, esc);
+    CHECK(memcmp(ram.d, copy, (size_t)DISCO * BLQ_SECTOR) == 0);
+    WRITE_REFUSED(id, (uint64_t)size + 1u, 0, copy);
+
+    /* Length 0, read: OK at any pos, nothing copied. */
+    {
+        static const uint64_t any[] = {0, 1, BC, 0, 0, 0, UINT64_MAX - 99u, UINT64_MAX};
+        uint64_t p[8];
+
+        memcpy(p, any, sizeof p);
+        p[3] = size;
+        p[4] = (uint64_t)size + 1u;
+        p[5] = (uint64_t)size + 1000000u;
+        for (i = 0; i < 8u; i++) {
+            memset(buf, FILLER, sizeof buf);
+            CHECK_EQ(pfs.leer(pfs.ctx, id, p[i], buf, 0), OS_OK);
+            for (unsigned k = 0; k < sizeof buf; k++)
+                filler &= buf[k] == FILLER;
+        }
+        CHECK(filler);
+    }
+
+    /* Valid limits: the whole file, the last byte, and a range over the border
+     * of the first two clusters. */
+    read_valid(id, 0, size, ref);
+    read_valid(id, size - 1u, 1, ref);
+    read_valid(id, BC - 10u, 20, ref);
+    write_valid(id, BC - 10u, 20, copy, ref, size);
+    write_valid(id, size - 1u, 1, copy, ref, size);
+    write_valid(id, 0, size, copy, ref, size);
+    read_valid(id, 0, size, ref);
+    CONSISTENTE();
+
+    /* Empty file: 0 and 0 OK, 0 and 1 INTERNAL, for both. */
+    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "VACIO.TXT", 9, &empty), OS_OK);
+    CHECK_EQ(pfs.tam(pfs.ctx, empty), 0);
+    memcpy(copy, ram.d, (size_t)DISCO * BLQ_SECTOR);
+    esc = ram.escrituras;
+    CHECK_EQ(pfs.escribir(pfs.ctx, empty, 0, buf, 0), OS_OK);
+    CHECK_EQ(ram.escrituras, esc);
+    CHECK(memcmp(ram.d, copy, (size_t)DISCO * BLQ_SECTOR) == 0);
+    CHECK_EQ(pfs.leer(pfs.ctx, empty, 0, buf, 0), OS_OK);
+    bounds_case = "vacío";
+    WRITE_REFUSED(empty, 0, 1, copy);
+    READ_REFUSED(empty, 0, 1);
+    CONSISTENTE();
+    free(copy);
+    sa.sa_handler = SIG_DFL;
+    sigaction(SIGALRM, &sa, NULL);
+}
+
 int main(void)
 {
     leer_plantilla();
+    pfs_bounds();
     modo_lectura();
     modo_escritura();
     caso_a();
