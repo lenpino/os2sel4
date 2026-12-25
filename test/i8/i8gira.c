@@ -12,7 +12,9 @@
 
 #define MARGEN_NS (2000ull * I8_MS)   /* prints after i8espera */
 
+#ifndef I8_REPOSO
 static struct i8_huecos huecos;
+#endif
 
 int main(void)
 {
