@@ -296,7 +296,8 @@ Outside the functional scope of H9; nothing is broken today.
 - **Afterwards (M2 of D-342):** ten boots of `test-s6b` with 17.0.0 had
   0 failures, with `dif=93` in all of them
   (`docs/investigacion/sel4-17/`, section 3).
-- **Status:** open; the cause is not shown.
+- **Status:** open; the cause is not shown. Current state: «Bounded diagnosis,
+  round 1», at the end of this entry.
 - **What to look at:** the value of `dif` and which case; whether another
   request reached `time` near the end of the wait.
 - **Diagnosis** (17 December 2026, maintenance outside D-342): `time`
@@ -433,6 +434,58 @@ Outside the functional scope of H9; nothing is broken today.
     of B seen until now. **It makes the problem less frequent and does not
     correct its cause:** a line of `time` can still cut another one. The checkers
     do not change now.
+- **Bounded diagnosis, round 1** (25 December 2026; report
+  `docs/investigacion/i8/2026-12-25-diagnostico/`; commits `6e88e1e`,
+  `12a783c`, `8c14480` and `667ced5`). **Closed, approved by the promoter on 25
+  December 2026, without a second experiment.** The line of `time` is written
+  over 155 ms and carries `edad_ms`, `menores` and `menores_max_us`; the class
+  still uses 62 ms. Three points marked «review» come from the review of the
+  architect over the same evidence and correct or complete the report.
+  - *Observed:*
+    - the stop appears in B in 40 of 40 boots of `h7`, `s12n`, `h10cn` and
+      `h10dc`, once per boot, and in every run of the native test `i8` in B;
+      never in A;
+    - in `i8`, a process that waits on `time` and a process that only reads the
+      clock have a gap of about 505 ms that starts at the same age, within 9 ms.
+      With the processor idle (mode reposo) the stop also happens, with the same
+      length;
+    - over the whole test, about 120 s, the guest measures 74 to 176 ms more than
+      the Mac;
+    - (review) those two clocks do not agree inside the test. From the start line
+      to the line of the late wait, as they become visible in COM2, the guest
+      counts 0.63 to 0.95 s less than the Mac; from there to the end, 0.72 to
+      1.07 s more;
+    - under load, `vmware-vmx` uses about one CPU before, during and after the
+      stop. (review) In reposo it uses at most 40 ms of CPU in any window of
+      520 ms, from 3 s before the line to 1 s after it, in the three runs;
+    - (review) by the clock of the Mac, the line becomes visible 15.35 to 15.38 s
+      after the first byte of COM2 in the eight runs of `i8` in B, with load and
+      without it;
+    - the `vmware.log` files have no line during the runs.
+  - *Inferred:*
+    - it is a general stop of what the guest runs, not only a late interrupt;
+    - (review) a kernel or a server busy for 500 ms would have used about 500 ms
+      of CPU, so the low use in reposo weakens that hypothesis. It does not
+      discard a problem of the idle state, of the interrupts or of the wake-up of
+      the processor. The report says that reposo does not separate the
+      candidates; this replaces it;
+    - (review) in `i8` the load does not seem to decide the moment.
+  - *Not shown:*
+    - (review) a jump of the clock. It is not discarded either: the comparison of
+      the totals would not see a jump that is compensated inside the test. The
+      difference inside the test may be a delay in the writing of COM2, or a
+      virtual clock that falls behind and recovers;
+    - the origin of the stop. Nothing here is attributed to Fusion nor to macOS;
+    - whether the age of the VM or the work decides the moment between different
+      images: not decided by the rules fixed beforehand.
+  - *Conclusion:* a general stop of the guest, of origin not identified. No defect
+    of os2sel4 was found, which does not show that there is none.
+  - *Status:* **open; it does not block H10e.** The investigation can be resumed if
+    relevant new evidence appears, if the phenomenon is reproduced in another
+    environment, if its frequency or its length changes, or if it has functional
+    consequences.
+  - *Not authorized:* no backup mechanism is added to `time` as a consequence of
+    this diagnosis. D-189 and D-190 do not change.
 
 ## I-9. `conservar_intento` keeps a re-read, named as an attempt
 
