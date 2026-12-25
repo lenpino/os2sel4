@@ -138,16 +138,36 @@ computes the same count as before (`arch_timer_count`, the computation that
   load is still armed, has received no interrupt and its count already
   ended, the time since that end is kept as «expired without an interrupt»;
   it is carried over further loads until the next interrupt.
+- **Two thresholds** (since the review of I-8 of 25 December 2026). The
+  class is decided by `LATE_THRESHOLD_NS`, as before: two ticks of the grid
+  of the OS/2 personality (`os2_timer_interval` of `servers.toml`, 31 ms,
+  so 62 ms; D-215), the unit in which the delay of I-8 was seen. Whether a
+  line is written is decided by `LATE_LINE_THRESHOLD_NS`: five ticks of the
+  same grid, 155 ms. The class of an event is the same as before the
+  change.
+- **The line threshold is provisional.** It makes less frequent the lines of
+  `time` that cut a line of another task (I-8, «The diagnosis can cut a line
+  of a probe»). It does **not** correct their cause: COM2 is still written
+  one character at a time (`kal42_puts`) by several tasks, so a line of
+  `time` can still cut another one.
 - **When a line is written.** Only a deferred wait answered more than
-  `LATE_THRESHOLD_NS` after its deadline: two ticks of the grid of the OS/2
-  personality (`os2_timer_interval` of `servers.toml`, 31 ms, so 62 ms;
-  D-215), the unit in which the delay of I-8 was seen. Nothing is written
-  otherwise. At most 4 event lines per boot, then one line
-  `time: medida tarde limite lineas=4`, then nothing.
+  155 ms after its deadline. A wait answered more than 62 ms and not more
+  than 155 ms late writes nothing: it is counted in `menores`, and its delay
+  in `menores_max_us` if it is the largest. At most 4 event lines per boot,
+  then one line `time: medida tarde limite lineas=4`, then nothing; the
+  minor waits do not count for that limit, and they go on being counted
+  after it.
 - **The line.** `time: medida tarde clase=<c> retraso_us=<answer − deadline>
   armado=<origin of the last load> cuenta=<ticks> cuenta_us=<count>
   desde_carga_us=<answer − load> vencida_sin_irq_us=<expired without an
-  interrupt>`. All times come from the TSC.
+  interrupt> edad_ms=<clock of time at the answer> menores=<minor waits so
+  far> menores_max_us=<the largest of them>`. All times come from the TSC.
+  `edad_ms` counts from the calibration of the TSC at the boot of `time`
+  (instant 0 of the clock), not from the power-on of the VM: the firmware,
+  the kernel and the boot of the root task before it are not in it.
+  `menores` and `menores_max_us` count since the boot of `time`; in a boot
+  without an event line they are not seen, because no other line or
+  operation shows them.
 - **In a deferred wait, only an interrupt answers it** (`despertar`). What a
   request can do is arm the PIT again; `armado` says whether the interrupt
   that answered came from a load of the interrupt chain or from a load made
@@ -171,6 +191,6 @@ What each class allows to conclude, and what it does not:
   (the reply, the monitor or the personality) or before the request. It does
   not say where.
 - **Limits.** If the host stops the VM and the TSC does not advance during
-  the stop, the delay does not show at all. The threshold hides delays of up
-  to 62 ms. The class looks only at the last load and at the overdue time
+  the stop, the delay does not show at all. The line threshold hides delays
+  of up to 155 ms, except in the counters of the next event line. The class looks only at the last load and at the overdue time
   carried since the last interrupt.

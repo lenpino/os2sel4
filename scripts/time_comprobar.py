@@ -36,7 +36,7 @@ LISTO = "S3 servidor time listo"
 TARDE_PREFIJO = "time: medida tarde "
 TARDE = re.compile(r"^time: medida tarde clase=(perdida|irq_tardia|a_tiempo) retraso_us=\d+ "
                    r"armado=(ninguno|irq|wait|cancel|drop|alarm|exit) cuenta=\d+ cuenta_us=\d+ "
-                   r"desde_carga_us=\d+ vencida_sin_irq_us=\d+$")
+                   r"desde_carga_us=\d+ vencida_sin_irq_us=\d+ edad_ms=\d+ menores=\d+ menores_max_us=\d+$")
 # LATE_MAX_EVENT_LINES of servers/time/late.h.
 TARDE_MAX = 4
 LIMITE_TARDE = f"time: medida tarde limite lineas={TARDE_MAX}"

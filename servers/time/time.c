@@ -20,9 +20,10 @@
  * waits of the process, both without answering (gen_defer_drop).
  *
  * Late waits (I-8 of docs/incidencias.md): late.c records every load of the
- * timer and every interrupt, and a wait answered more than LATE_THRESHOLD_NS
- * after its deadline writes one line «time: medida tarde …» (at most
- * LATE_MAX_EVENT_LINES, then one limit line). Nothing is written otherwise,
+ * timer and every interrupt, and a wait answered more than
+ * LATE_LINE_THRESHOLD_NS after its deadline writes one line
+ * «time: medida tarde …» (at most LATE_MAX_EVENT_LINES, then one limit line);
+ * LATE_THRESHOLD_NS still decides its class. Nothing is written otherwise,
  * and the timer is armed as before.
  */
 
@@ -48,11 +49,21 @@
 #define SONDA_LIMITE_NS (100u * NS_PER_MS) /* the probe gives up after this */
 
 /*
- * A late wait (I-8): two ticks of the grid of the OS/2 personality
+ * The class of a late wait (I-8): two ticks of the grid of the OS/2 personality
  * (os2_timer_interval of servers.toml, in tenths of ms; D-215), the unit in
  * which the delay of I-8 was seen.
  */
 #define LATE_THRESHOLD_NS (2ull * GEN_OS2_TIMER_INTERVAL * 100000u)
+
+/*
+ * When a late wait writes its line (I-8, review of 25 December 2026): five
+ * ticks of the same grid, 155 ms. Only the line depends on it; the class
+ * still depends on LATE_THRESHOLD_NS. The value is provisional. It makes the
+ * lines of time that cut a line of another task less frequent; it does NOT
+ * correct their cause, because COM2 is still written one character at a time
+ * by several tasks (kal42_puts).
+ */
+#define LATE_LINE_THRESHOLD_NS (5ull * GEN_OS2_TIMER_INTERVAL * 100000u)
 
 /* Ids of the deferred operations: each one answers with its own _reply. */
 #define OP_WAIT_UNTIL 2u
@@ -259,6 +270,12 @@ static void informar_tarde(enum late_output salida, const struct late_event *ev)
     kal42_put_dec(ev->since_load_ns / 1000u);
     kal42_puts(" vencida_sin_irq_us=");
     kal42_put_dec(ev->load.overdue_ns / 1000u);
+    kal42_puts(" edad_ms=");
+    kal42_put_dec(ev->age_ns / 1000000u);
+    kal42_puts(" menores=");
+    kal42_put_dec(ev->minor);
+    kal42_puts(" menores_max_us=");
+    kal42_put_dec(ev->minor_max_ns / 1000u);
     kal42_puts("\n");
 }
 
@@ -471,7 +488,7 @@ int main(void)
     plazos_init(&plazos, memoria_plazos, GEN_DEFERRED_SLOTS_TIME);
     marks_init(&marcas, marcas_mem, GEN_MAX_TASKS, GEN_MAX_THREADS);
     alarmas_init(&alarmas);
-    late_init(&late, LATE_THRESHOLD_NS);
+    late_init(&late, LATE_THRESHOLD_NS, LATE_LINE_THRESHOLD_NS);
     srv_defer_init(GEN_DEFERRED_SLOTS_TIME);
     calibrar();
     sonda_irq();

@@ -4,9 +4,10 @@
 
 #include "late.h"
 
-void late_init(struct late *l, uint64_t threshold_ns)
+void late_init(struct late *l, uint64_t threshold_ns, uint64_t line_threshold_ns)
 {
     l->threshold_ns = threshold_ns;
+    l->line_threshold_ns = line_threshold_ns;
     l->last.at_ns = 0;
     l->last.count_ns = 0;
     l->last.overdue_ns = 0;
@@ -16,6 +17,8 @@ void late_init(struct late *l, uint64_t threshold_ns)
     l->irq_since_load = 0;
     l->lines = 0;
     l->limit_written = 0;
+    l->minor = 0;
+    l->minor_max_ns = 0;
 }
 
 void late_armed(struct late *l, uint64_t now, uint32_t count, uint64_t count_ns, uint32_t origin)
@@ -50,15 +53,24 @@ void late_irq(struct late *l)
 
 enum late_output late_answered(struct late *l, uint64_t deadline, uint64_t now, struct late_event *ev)
 {
+    uint64_t delay;
+
     if (now <= deadline || now - deadline <= l->threshold_ns)
         return LATE_SILENT;
+    delay = now - deadline;
+    if (delay <= l->line_threshold_ns) {
+        l->minor++;
+        if (delay > l->minor_max_ns)
+            l->minor_max_ns = delay;
+        return LATE_SILENT;
+    }
     if (l->lines >= LATE_MAX_EVENT_LINES) {
         if (l->limit_written)
             return LATE_SILENT;
         l->limit_written = 1;
         return LATE_LIMIT;
     }
-    ev->delay_ns = now - deadline;
+    ev->delay_ns = delay;
     ev->since_load_ns = now > l->last.at_ns ? now - l->last.at_ns : 0;
     ev->load = l->last;
     if (l->last.overdue_ns > l->threshold_ns)
@@ -67,6 +79,9 @@ enum late_output late_answered(struct late *l, uint64_t deadline, uint64_t now, 
         ev->cls = LATE_CLASS_LATE_IRQ;
     else
         ev->cls = LATE_CLASS_ON_TIME;
+    ev->age_ns = now;
+    ev->minor = l->minor;
+    ev->minor_max_ns = l->minor_max_ns;
     l->lines++;
     return LATE_LINE;
 }

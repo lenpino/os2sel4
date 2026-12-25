@@ -19,7 +19,7 @@ def log(*lineas):
 
 DESCARTE = "time: irq temprana descartada us=412"
 TARDE = ("time: medida tarde clase=perdida retraso_us=403012 armado=wait cuenta=1 cuenta_us=0 "
-         "desde_carga_us=12 vencida_sin_irq_us=402950")
+         "desde_carga_us=12 vencida_sin_irq_us=402950 edad_ms=12431 menores=2 menores_max_us=93011")
 
 
 class Time(unittest.TestCase):
@@ -94,6 +94,11 @@ class Time(unittest.TestCase):
 
     def test_tardia_mal_formada(self):
         self.assertIn("mal formada", t.verificar(log(TSC1, IRQ2, t.LISTO, TARDE.replace("perdida", "otra")), "B"))
+
+    def test_tardia_sin_los_campos_nuevos(self):
+        # I-8, review of 25 December 2026: edad_ms, menores and menores_max_us end the line.
+        vieja = TARDE.split(" edad_ms=")[0]
+        self.assertIn("mal formada", t.verificar(log(TSC1, IRQ2, t.LISTO, vieja), "B"))
 
     def test_tardias_no_tapan_otras(self):
         self.assertIn("inesperadas", t.verificar(

@@ -8,11 +8,20 @@
  * disarm, every interrupt it processes (late_irq) and every wait it answers
  * (late_answered). In memory it keeps the last load: when, its count, who
  * armed it, and for how long an earlier load had expired without an
- * interrupt when a request armed the timer again. Only a wait answered more
- * than threshold_ns after its deadline produces output, and at most
- * LATE_MAX_EVENT_LINES event lines plus one limit line per boot.
+ * interrupt when a request armed the timer again.
  *
- * Classes (README.md of servers/time, «Late waits»):
+ * Two thresholds, apart (I-8, review of 25 December 2026):
+ *   threshold_ns       decides the class of an event, as before;
+ *   line_threshold_ns  decides only whether a line is written: a wait answered
+ *                      more than line_threshold_ns after its deadline produces
+ *                      output, at most LATE_MAX_EVENT_LINES event lines plus
+ *                      one limit line per boot. A wait late by more than
+ *                      threshold_ns but not more than line_threshold_ns writes
+ *                      nothing; it is counted in minor and minor_max_ns, which
+ *                      every later event line shows. In a boot without an event
+ *                      line these two values are not seen.
+ *
+ * Classes (README.md of servers/time, «Late waits»), by threshold_ns:
  *   LATE_CLASS_LOST     an earlier load expired more than threshold_ns before
  *                       a request armed the timer again, with no interrupt in
  *                       between: the interrupt of that load was not delivered;
@@ -63,12 +72,15 @@ struct late_load {
 };
 
 struct late {
-    uint64_t threshold_ns;
+    uint64_t threshold_ns;        /* decides the class */
+    uint64_t line_threshold_ns;   /* decides whether a line is written */
     struct late_load last;
     int armed;             /* the last load has not been disarmed */
     int irq_since_load;    /* an interrupt was processed after the last load */
     uint32_t lines;        /* event lines written in this boot */
     int limit_written;
+    uint32_t minor;        /* waits late by (threshold_ns, line_threshold_ns] */
+    uint64_t minor_max_ns; /* the largest delay of those */
 };
 
 /* One late answer: its delay, the time from the last load and the class. */
@@ -77,9 +89,13 @@ struct late_event {
     uint64_t since_load_ns;  /* answer − last.at_ns */
     struct late_load load;   /* the last load */
     enum late_class cls;
+    uint64_t age_ns;         /* now: the clock of time, from its calibration */
+    uint32_t minor;          /* struct late minor, at this answer */
+    uint64_t minor_max_ns;   /* struct late minor_max_ns, at this answer */
 };
 
-void late_init(struct late *l, uint64_t threshold_ns);
+/* line_threshold_ns must not be below threshold_ns. */
+void late_init(struct late *l, uint64_t threshold_ns, uint64_t line_threshold_ns);
 
 /*
  * The timer was loaded at now with count ticks (count_ns), by origin. If the
@@ -98,9 +114,11 @@ void late_irq(struct late *l);
 
 /*
  * A deferred wait with deadline was answered at now. If now − deadline is at
- * most threshold_ns: LATE_SILENT, *ev untouched. Otherwise *ev is filled and
- * the result is LATE_LINE for the first LATE_MAX_EVENT_LINES events, then
- * LATE_LIMIT once, then LATE_SILENT.
+ * most threshold_ns: LATE_SILENT, *ev untouched. If it is above threshold_ns
+ * but at most line_threshold_ns: LATE_SILENT, *ev untouched, and the wait is
+ * counted in minor and minor_max_ns. Otherwise *ev is filled and the result
+ * is LATE_LINE for the first LATE_MAX_EVENT_LINES events, then LATE_LIMIT
+ * once, then LATE_SILENT; the minor waits never count for that limit.
  */
 enum late_output late_answered(struct late *l, uint64_t deadline, uint64_t now, struct late_event *ev);
 
