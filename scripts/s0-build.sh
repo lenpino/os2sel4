@@ -685,6 +685,13 @@ $WCC -i="$ROOT/test/h10" -fo="$OBJ/h10ds/h10ds.o" "$ROOT/test/h10ds/h10ds.c"
 link h10ds/H10DS.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10ds/h10ds.o" "file $OBJ/h10/h10.o" "$LIB" \
     "@$ROOT/test/h10/h10.lnk"
 
+# The launcher of the image h10t (Spec H10, H10e; test/h10t/README.md), for
+# os2sel4 only, into out/s0/h10t/: H10T.EXE, with the declarations and
+# imports of the H10 R1 probes. A new binary only (D-293).
+mkdir -p "$OUT/h10t" "$OBJ/h10t"
+$WCC -i="$ROOT/test/h10" -fo="$OBJ/h10t/h10t.o" "$ROOT/test/h10t/h10t.c"
+link h10t/H10T.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10t/h10t.o" "$LIB" "@$ROOT/test/h10/h10.lnk"
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o
