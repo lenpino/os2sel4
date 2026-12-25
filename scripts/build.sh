@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B h8|h8v|h8t|h9|h9a|h9bn|h9cn|h10bn|h10cn|h10dn | B h8i|h9b|h9c|h10a|h10am|h10amd|h10b|h10bi|h10c|h10mx|h10dc|h10de|h10ds
+# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B i8 [carga|reposo] | A|B h8|h8v|h8t|h9|h9a|h9bn|h9cn|h10bn|h10cn|h10dn | B h8i|h9b|h9c|h10a|h10am|h10amd|h10b|h10bi|h10c|h10mx|h10dc|h10de|h10ds
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -19,6 +19,10 @@
 #   st          native image of Spec ST (R4): the time server with its native
 #               client sttest, its child stespera and the test server stsrv;
 #               generated code in out/gen-st/; images in out/<config>-st/
+#   i8 [carga|reposo]  native image of the bounded diagnosis of I-8 (step 2;
+#               test/i8/README.md): time with i8espera and i8gira; the mode
+#               «reposo» ends i8gira at once; generated code in out/gen-i8/;
+#               images in out/<config>-i8/. Not in scripts/ci.sh
 #   s8          real memory, objects and console with the personality and the
 #               native process of test/s8/ (Spec S8, R8); generated code in
 #               out/gen-s8/; images in out/<config>-s8/
@@ -231,6 +235,8 @@ case "$IMAGE" in
     s8) SUFFIX="-s8"; GEN="$ROOT/out/gen-s8" ;;
     s9) SUFFIX="-s9"; GEN="$ROOT/out/gen-s9" ;;
     st) SUFFIX="-st"; GEN="$ROOT/out/gen-st" ;;
+    i8) SUFFIX="-i8"; GEN="$ROOT/out/gen-i8"; I8_MODO=${3:-carga}
+        case "$I8_MODO" in carga|reposo) ;; *) die "modo de i8: carga o reposo, no «${I8_MODO}»" ;; esac ;;
     s4) SUFFIX="-s4"; GEN="$ROOT/out/gen-s4"
         [ "$CONFIG" = B ] || die "la imagen s4 solo existe en B (el monitor necesita VT-x)" ;;
     s6b) SUFFIX="-s6b"; GEN="$ROOT/out/gen-s6b"
@@ -313,7 +319,7 @@ case "$IMAGE" in
         [ "$CONFIG" = B ] || die "la imagen h7b solo existe en B (el monitor necesita VT-x)" ;;
     n4) SUFFIX="-n4"; GEN="$ROOT/out/gen-n4"
         [ "$CONFIG" = B ] || die "la imagen n4 solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8, h8v, h8t, h8i, h9, h9a, h9b, h9bn, h9c, h9cn, h10a, h10am, h10amd, h10b, h10bi, h10bn, h10c, h10cn, h10mx, h10dc, h10dn, h10de, h10ds u omítala)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8, h8v, h8t, h8i, h9, h9a, h9b, h9bn, h9c, h9cn, h10a, h10am, h10amd, h10b, h10bi, h10bn, h10c, h10cn, h10mx, h10dc, h10dn, h10de, h10ds, i8 u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -349,6 +355,11 @@ elif [ "$IMAGE" = st ]; then
     # The ST image adds the test service stctl (Spec ST, R4).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --idl "$ROOT/test/st/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/st/servers.toml" --out "$GEN"
+elif [ "$IMAGE" = i8 ]; then
+    # The image i8 (bounded diagnosis of I-8, step 2) uses the production IDL
+    # with test/i8/servers.toml.
+    python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
+        --servers "$ROOT/test/i8/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s8 ]; then
     # The S8 image uses the production IDL with test/s8/servers.toml (S8, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
@@ -397,6 +408,7 @@ cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja \
     -DCROSS_COMPILER_PREFIX= \
     -DOS2SEL4_IMAGE="$IMAGE" \
     -DOS2SEL4_GEN="$GEN" \
+    ${I8_MODO:+-DI8_MODO="$I8_MODO"} \
     -C "$ROOT/configs/$CONFIG.cmake"
 ninja -C "$BUILD_DIR"
 
