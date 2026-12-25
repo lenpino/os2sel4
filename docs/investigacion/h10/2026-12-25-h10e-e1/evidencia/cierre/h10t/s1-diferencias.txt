@@ -1,0 +1,12 @@
+22c22
+< 2026-12-17 20:27          20 SAL.TXT
+---
+> 1980-01-01 00:00          20 SAL.TXT
+71c71
+< S0 H10KID.sh.r reader_reads=2
+---
+> S0 H10KID.sh.r reader_reads=3
+73c73
+< S0 H10KID.sh.r reader_max=3000
+---
+> S0 H10KID.sh.r reader_max=2000

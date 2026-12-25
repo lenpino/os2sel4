@@ -1,0 +1,32 @@
+== h10t en B, arranque 2
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado en COM2
+ok     ninguna falla del dispositivo en COM2
+ok     H10T eligió el arranque 2
+ok     H10T s3 disk_rc=0
+ok     H10T s3 dir_rc=0
+ok     H10T s3 in_rc=0
+ok     H10T s3 out_rc=0
+ok     H10T s3 dup_rc=0
+ok     H10T s3 restore_rc=0
+ok     H10T s3 exec_rc=0
+ok     H10T s3 code_terminate=0x00000000
+ok     H10T s3 code_result=0x00000000
+ok     H10T fin
+== imagen tras el arranque 2 (scripts/h10t.py imagen)
+       imagen /Users/lenpino/os2sel4/out/discos-h10t/h10t-B.img: sha256=4d321ab59c9389a3315839663d5e2ad3892a50a11abc4b93bec635b04b322937
+       comprobador: /Users/lenpino/os2sel4/out/discos-h10t/h10t-B.img inicio=63 hallazgos=0 archivos=84 directorios=5 usados=58 libres=64052
+ok     comprobador del anfitrión: rc=0
+ok     FAT1 igual a FAT2
+ok     imagen: H10R1\H10SH.EXE sha256=1d8a36c5bc235995b15035f2f2ae2216fee265e084334a2d7688bade29817c17 (R1 1d8a36c5…)
+ok     imagen: H10R1\H10KID.EXE sha256=3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793 (R1 3ff90202…)
+ok     imagen: H10R1\F\SUB\H10KID.EXE sha256=3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793 (R1 3ff90202…)
+ok     imagen: H10R1\G1\H10DA.DLL sha256=b3a6a377c02267a0b8b23692f3b47f590c0a468cd8903004ec4341a05cfe136b (R1 b3a6a377…)
+ok     imagen: H10R1\SESION.TXT sha256=afca58b6bc00efa8a400bff606e6130885c07a165839d9c09529b2eefc95bf0a (R1 afca58b6…)
+ok     SH3.TXT: 24 líneas, 758 bytes, iguales a lo esperado
+ok     E:\SAL.TXT: 2 líneas, 20 bytes, iguales a lo esperado
+ok     imagen: E:\SAL.TXT igual tras el arranque 1 y el 2
+ok     E:\KID.TXT: 8 líneas, 285 bytes, iguales a lo esperado
+ok     imagen: E:\KID.TXT igual tras el arranque 1 y el 2
+ok     E:\ECO.TXT: 1 líneas, 73 bytes, iguales a lo esperado
+ok     imagen: E:\ECO.TXT igual tras el arranque 1 y el 2

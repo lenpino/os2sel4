@@ -1,0 +1,105 @@
+A-h6s.com1.log: 8 líneas, DIFIEREN
+--- base/A-h6s.com1.log
++++ nueva/A-h6s.com1.log
+@@ -8 +8 @@
+-(line 8 of the screen, 2773654 characters, SHA-256 4f93722cf6c9fb02c70aa8b7001b3f8cdd94952459a6cb991a785a4a816a56c8; not copied)
++(line 8 of the screen, 2892950 characters, SHA-256 4579fe6f392bc0579872fa3cfe63a1ae21af750df8720a577a13212dbd7f56e0; not copied)
+A-h9a.com2.log: 19 líneas, DIFIEREN
+--- base/A-h9a.com2.log
++++ nueva/A-h9a.com2.log
+@@ -11 +11 @@
+-H9A medida op=leer n=1 ciclos=5125664
++H9A medida op=leer n=1 ciclos=4656512
+@@ -13,3 +13,3 @@
+-H9A medida op=leer n=64 ciclos=291316284
+-H9A arranque=2 id=0x1ed7883d5743f lba_rel=4623 n=64
+-H9A fin arranque=2 id=0x1ed7883d5743f abrt_aceptados=0 puertos_fallas=0 resultado=ok
++H9A medida op=leer n=64 ciclos=281520110
++H9A arranque=2 id=0x2cb7fee37f43 lba_rel=4623 n=64
++H9A fin arranque=2 id=0x2cb7fee37f43 abrt_aceptados=0 puertos_fallas=0 resultado=ok
+B-h9a.com2.log: 20 líneas, DIFIEREN
+--- base/B-h9a.com2.log
++++ nueva/B-h9a.com2.log
+@@ -12 +12 @@
+-H9A medida op=leer n=1 ciclos=103436
++H9A medida op=leer n=1 ciclos=103483
+@@ -14,3 +14,3 @@
+-H9A medida op=leer n=64 ciclos=218249333
+-H9A arranque=2 id=0x26af1dd83 lba_rel=4623 n=64
+-H9A fin arranque=2 id=0x26af1dd83 abrt_aceptados=0 puertos_fallas=0 resultado=ok
++H9A medida op=leer n=64 ciclos=218348602
++H9A arranque=2 id=0x22bd10c1b lba_rel=4623 n=64
++H9A fin arranque=2 id=0x22bd10c1b abrt_aceptados=0 puertos_fallas=0 resultado=ok
+B-h6b.com2.log: 14 líneas, DIFIEREN
+--- base/B-h6b.com2.log
++++ nueva/B-h6b.com2.log
+@@ -10,2 +10,2 @@
+-monitor: ldt cerrojo publicar bytes=33554432 ns=12645
+-monitor: ldt cerrojo retirar bytes=33554432 ns=10130
++monitor: ldt cerrojo publicar bytes=33554432 ns=12786
++monitor: ldt cerrojo retirar bytes=33554432 ns=9726
+B-h10c.com1.log: 389 líneas, DIFIEREN
+--- base/B-h10c.com1.log
++++ nueva/B-h10c.com1.log
+@@ -168 +168 @@
+-S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 2D B6 03 00"
++S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 36 87 03 00"
+@@ -172 +172 @@
+-S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 BC BA 03 00"
++S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 CC 8B 03 00"
+@@ -302 +302 @@
+-S0 H10LEE.d1.abc ms=558
++S0 H10LEE.d1.abc ms=527
+@@ -317 +317 @@
+-S0 H10LEE.d3.esc ms=837
++S0 H10LEE.d3.esc ms=806
+@@ -369 +369 @@
+-S0 H10LEE.d9.siguiente ms=341
++S0 H10LEE.d9.siguiente ms=310
+B-h10de.com1.log: 254 líneas, DIFIEREN
+--- base/B-h10de.com1.log
++++ nueva/B-h10de.com1.log
+@@ -252 +252 @@
+-S0 H10DE.k3b.kbd info="6B 00 6B 00 25 40 00 00 00 00 00 00 56 18 00 00"
++S0 H10DE.k3b.kbd info="6B 00 6B 00 25 40 00 00 00 00 00 00 B9 16 00 00"
+B-h6bk.com2.log: 12319 líneas, DIFIEREN
+--- base/B-h6bk.com2.log
++++ nueva/B-h6bk.com2.log
+@@ -11934 +11934 @@
+-S0 VIOKBD.car_20 bytes="20 39 40 00 00 00 8B 7F 00 00"
++S0 VIOKBD.car_20 bytes="20 39 40 00 00 00 8F 7F 00 00"
+@@ -11936 +11936 @@
+-S0 VIOKBD.car_21 bytes="21 02 40 00 01 00 8E 7F 00 00"
++S0 VIOKBD.car_21 bytes="21 02 40 00 01 00 93 7F 00 00"
+@@ -11938 +11938 @@
+-S0 VIOKBD.car_22 bytes="22 28 40 00 01 00 96 7F 00 00"
++S0 VIOKBD.car_22 bytes="22 28 40 00 01 00 9B 7F 00 00"
+@@ -11940 +11940 @@
+-S0 VIOKBD.car_23 bytes="23 04 40 00 01 00 9A 7F 00 00"
++S0 VIOKBD.car_23 bytes="23 04 40 00 01 00 9F 7F 00 00"
+@@ -11942 +11942 @@
+-S0 VIOKBD.car_24 bytes="24 05 40 00 01 00 A2 7F 00 00"
++S0 VIOKBD.car_24 bytes="24 05 40 00 01 00 A7 7F 00 00"
+@@ -11944 +11944 @@
+-S0 VIOKBD.car_25 bytes="25 06 40 00 01 00 AB 7F 00 00"
++S0 VIOKBD.car_25 bytes="25 06 40 00 01 00 B3 7F 00 00"
+@@ -11948 +11948 @@
+-S0 VIOKBD.car_27 bytes="27 28 40 00 00 00 BA 7F 00 00"
++S0 VIOKBD.car_27 bytes="27 28 40 00 00 00 BF 7F 00 00"
+@@ -11952 +11952 @@
+-S0 VIOKBD.car_29 bytes="29 0B 40 00 01 00 C7 7F 00 00"
++S0 VIOKBD.car_29 bytes="29 0B 40 00 01 00 CB 7F 00 00"
+@@ -11954 +11954 @@
+-S0 VIOKBD.car_2A bytes="2A 09 40 00 01 00 CF 7F 00 00"
++S0 VIOKBD.car_2A bytes="2A 09 40 00 01 00 CE 7F 00 00"
+@@ -11956 +11956 @@
+-S0 VIOKBD.car_2B bytes="2B 0D 40 00 01 00 D3 7F 00 00"
++S0 VIOKBD.car_2B bytes="2B 0D 40 00 01 00 D7 7F 00 00"
+@@ -11958 +11958 @@
+-S0 VIOKBD.car_2C bytes="2C 33 40 00 00 00 D6 7F 00 00"
++S0 VIOKBD.car_2C bytes="2C 33 40 00 00 00 DB 7F 00 00"
+@@ -11960 +11960 @@
+-S0 VIOKBD.car_2D bytes="2D 0C 40 00 00 00 DE 7F 00 00"
++S0 VIOKBD.car_2D bytes="2D 0C 40 00 00 00 E3 7F 00 00"
+@@ -11962 +11962 @@
+-S0 VIOKBD.car_2E bytes="2E 34 40 00 00 00 E7 7F 00 00"

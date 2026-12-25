@@ -1,0 +1,79 @@
+== h10t B: arranque 1
+2026-12-25T17:00:26.094| ServiceImpl_Opener: PID 12777
+h10t: el arranque 1 no terminó en 600 s
+== h10t en B, arranque 1
+FALLA  files no montó disk: sin línea
+ok     ningún estado no declarado en COM2
+ok     ninguna falla del dispositivo en COM2
+FALLA  H10T no eligió el arranque 1: sin línea
+FALLA  H10T s1: sin disk_rc
+FALLA  H10T s1: sin dir_rc
+FALLA  H10T s1: sin in_rc
+FALLA  H10T s1: sin out_rc
+FALLA  H10T s1: sin dup_rc
+FALLA  H10T s1: sin restore_rc
+FALLA  H10T s1: sin exec_rc
+FALLA  H10T s1: sin code_terminate
+FALLA  H10T s1: sin code_result
+FALLA  H10T s2: sin disk_rc
+FALLA  H10T s2: sin dir_rc
+FALLA  H10T s2: sin in_rc
+FALLA  H10T s2: sin out_rc
+FALLA  H10T s2: sin dup_rc
+FALLA  H10T s2: sin restore_rc
+FALLA  H10T s2: sin exec_rc
+FALLA  H10T s2: sin code_terminate
+FALLA  H10T s2: sin code_result
+FALLA  falta «S0 H10T.fin ok=1»
+== imagen tras el arranque 1 (scripts/h10t.py imagen)
+       imagen /Users/lenpino/os2sel4/out/discos-h10t/h10t-B.img: sha256=cda496e97fd07f71a9fd9543d367821a0133753d89ea4b402cf6682eedf13f29
+       comprobador: /Users/lenpino/os2sel4/out/discos-h10t/h10t-B.img inicio=63 hallazgos=0 archivos=78 directorios=5 usados=51 libres=64059
+ok     comprobador del anfitrión: rc=0
+ok     FAT1 igual a FAT2
+ok     imagen: H10R1\H10SH.EXE sha256=1d8a36c5bc235995b15035f2f2ae2216fee265e084334a2d7688bade29817c17 (R1 1d8a36c5…)
+ok     imagen: H10R1\H10KID.EXE sha256=3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793 (R1 3ff90202…)
+ok     imagen: H10R1\F\SUB\H10KID.EXE sha256=3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793 (R1 3ff90202…)
+ok     imagen: H10R1\G1\H10DA.DLL sha256=b3a6a377c02267a0b8b23692f3b47f590c0a468cd8903004ec4341a05cfe136b (R1 b3a6a377…)
+ok     imagen: H10R1\SESION.TXT sha256=afca58b6bc00efa8a400bff606e6130885c07a165839d9c09529b2eefc95bf0a (R1 afca58b6…)
+FALLA  imagen: no está H10R1\SH.TXT
+FALLA  imagen: no está H10R1\SH2.TXT
+FALLA  imagen: no está E:\ECO.TXT
+ok     imagen: E:\NOPIPE.TXT no existe
+ok     imagen: E:\H10R1\LLENO\NUEVO.TXT no existe
+ok     imagen: el clúster de E:\H10R1\LLENO es igual al de antes del arranque
+rc=1
+== h10t B: arranque 2
+2026-12-25T17:10:41.121| ServiceImpl_Opener: PID 14479
+h10t: el arranque 2 no terminó en 600 s
+== h10t en B, arranque 2
+FALLA  files no montó disk: sin línea
+ok     ningún estado no declarado en COM2
+ok     ninguna falla del dispositivo en COM2
+FALLA  H10T no eligió el arranque 2: sin línea
+FALLA  H10T s3: sin disk_rc
+FALLA  H10T s3: sin dir_rc
+FALLA  H10T s3: sin in_rc
+FALLA  H10T s3: sin out_rc
+FALLA  H10T s3: sin dup_rc
+FALLA  H10T s3: sin restore_rc
+FALLA  H10T s3: sin exec_rc
+FALLA  H10T s3: sin code_terminate
+FALLA  H10T s3: sin code_result
+FALLA  falta «S0 H10T.fin ok=1»
+== imagen tras el arranque 2 (scripts/h10t.py imagen)
+       imagen /Users/lenpino/os2sel4/out/discos-h10t/h10t-B.img: sha256=cda496e97fd07f71a9fd9543d367821a0133753d89ea4b402cf6682eedf13f29
+       comprobador: /Users/lenpino/os2sel4/out/discos-h10t/h10t-B.img inicio=63 hallazgos=0 archivos=78 directorios=5 usados=51 libres=64059
+ok     comprobador del anfitrión: rc=0
+ok     FAT1 igual a FAT2
+ok     imagen: H10R1\H10SH.EXE sha256=1d8a36c5bc235995b15035f2f2ae2216fee265e084334a2d7688bade29817c17 (R1 1d8a36c5…)
+ok     imagen: H10R1\H10KID.EXE sha256=3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793 (R1 3ff90202…)
+ok     imagen: H10R1\F\SUB\H10KID.EXE sha256=3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793 (R1 3ff90202…)
+ok     imagen: H10R1\G1\H10DA.DLL sha256=b3a6a377c02267a0b8b23692f3b47f590c0a468cd8903004ec4341a05cfe136b (R1 b3a6a377…)
+ok     imagen: H10R1\SESION.TXT sha256=afca58b6bc00efa8a400bff606e6130885c07a165839d9c09529b2eefc95bf0a (R1 afca58b6…)
+FALLA  imagen: no está H10R1\SH3.TXT
+FALLA  imagen: no está E:\SAL.TXT
+FALLA  imagen: no está E:\KID.TXT
+FALLA  imagen: no está E:\ECO.TXT
+rc=1
+h10t B: corrida guardada en out/corridas/h10t/2026-12-25T170021-B (rc=1)
+rc=1

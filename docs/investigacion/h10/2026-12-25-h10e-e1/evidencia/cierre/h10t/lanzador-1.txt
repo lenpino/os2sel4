@@ -1,0 +1,21 @@
+S0 H10T.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10T.inicio arranque=1
+S0 H10T.s1 disk_rc=0
+S0 H10T.s1 dir_rc=0
+S0 H10T.s1 in_rc=0
+S0 H10T.s1 out_rc=0
+S0 H10T.s1 dup_rc=0
+S0 H10T.s1 restore_rc=0
+S0 H10T.s1 exec_rc=0
+S0 H10T.s1 code_terminate=0x00000000
+S0 H10T.s1 code_result=0x00000000
+S0 H10T.s2 disk_rc=0
+S0 H10T.s2 dir_rc=0
+S0 H10T.s2 in_rc=0
+S0 H10T.s2 out_rc=0
+S0 H10T.s2 dup_rc=0
+S0 H10T.s2 restore_rc=0
+S0 H10T.s2 exec_rc=0
+S0 H10T.s2 code_terminate=0x00000000
+S0 H10T.s2 code_result=0x00000000
+S0 H10T.fin ok=1

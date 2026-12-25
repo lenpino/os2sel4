@@ -1,0 +1,47 @@
+== h10t en B, arranque 1
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado en COM2
+ok     ninguna falla del dispositivo en COM2
+ok     H10T eligió el arranque 1
+ok     H10T s1 disk_rc=0
+ok     H10T s1 dir_rc=0
+ok     H10T s1 in_rc=0
+ok     H10T s1 out_rc=0
+ok     H10T s1 dup_rc=0
+ok     H10T s1 restore_rc=0
+ok     H10T s1 exec_rc=0
+ok     H10T s1 code_terminate=0x00000000
+ok     H10T s1 code_result=0x00000000
+ok     H10T s2 disk_rc=0
+ok     H10T s2 dir_rc=0
+ok     H10T s2 in_rc=0
+ok     H10T s2 out_rc=0
+ok     H10T s2 dup_rc=0
+ok     H10T s2 restore_rc=0
+ok     H10T s2 exec_rc=0
+ok     H10T s2 code_terminate=0x00000000
+ok     H10T s2 code_result=0x00000000
+ok     H10T fin
+== imagen tras el arranque 1 (scripts/h10t.py imagen)
+       imagen /Users/lenpino/os2sel4/out/discos-h10t/h10t-B.img: sha256=28c27b9766b5612a7a8b6662c14d6becdf61f5430dca5dd155179fd2d1013c3a
+       comprobador: /Users/lenpino/os2sel4/out/discos-h10t/h10t-B.img inicio=63 hallazgos=0 archivos=83 directorios=5 usados=57 libres=64053
+ok     comprobador del anfitrión: rc=0
+ok     FAT1 igual a FAT2
+ok     imagen: H10R1\H10SH.EXE sha256=1d8a36c5bc235995b15035f2f2ae2216fee265e084334a2d7688bade29817c17 (R1 1d8a36c5…)
+ok     imagen: H10R1\H10KID.EXE sha256=3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793 (R1 3ff90202…)
+ok     imagen: H10R1\F\SUB\H10KID.EXE sha256=3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793 (R1 3ff90202…)
+ok     imagen: H10R1\G1\H10DA.DLL sha256=b3a6a377c02267a0b8b23692f3b47f590c0a468cd8903004ec4341a05cfe136b (R1 b3a6a377…)
+ok     imagen: H10R1\SESION.TXT sha256=afca58b6bc00efa8a400bff606e6130885c07a165839d9c09529b2eefc95bf0a (R1 afca58b6…)
+ok     S1 E1: «1980-01-01 00:00          20 SAL.TXT» (ArcaOS «2026-12-17 20:27          20 SAL.TXT»)
+ok     S1 E2: sh.w, 3 líneas en su orden, iguales a ArcaOS
+ok     S1 E3: sh.r reader_bytes=3000 (ArcaOS 3000)
+ok     S1 E3: sh.r reader_last_rc=0 (ArcaOS 0)
+ok     S1 E3: sh.r reader_last_pcb=0x00000000 (ArcaOS 0x00000000)
+ok     S1 E3: sh.r reader_reads=3 (al menos 2; ArcaOS 2)
+ok     S1 E3: sh.r reader_max=2000 (de 1 a 3000; ArcaOS 3000)
+ok     S1: 104 líneas, iguales a SH.TXT de R1 salvo E1, E2 y E3
+ok     SH2.TXT: 36 líneas, 1136 bytes, iguales a lo esperado
+ok     ECO.TXT: 1 líneas, 73 bytes, iguales a lo esperado
+ok     imagen: E:\NOPIPE.TXT no existe
+ok     imagen: E:\H10R1\LLENO\NUEVO.TXT no existe
+ok     imagen: el clúster de E:\H10R1\LLENO es igual al de antes del arranque

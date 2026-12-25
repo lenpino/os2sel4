@@ -1,0 +1,36 @@
+[C:\H10R1]E:
+[E:\]H10AUNO uno dos
+S0 H10A.uno dll=0x010A0D11
+S0 H10A.uno modulo_rc=0
+S0 H10A.uno modulo="E:\x5CH10AUNO.EXE"
+[E:\]H10ADOS segundo programa
+S0 H10A.dos modulo_rc=0
+S0 H10A.dos modulo="E:\x5CH10ADOS.EXE"
+S0 H10A.dos args="segundo programa"
+[E:\]C:
+[C:\H10R1]CD
+C:\H10R1
+[C:\H10R1]H10KID cd s2.cd \H10R1\F 5
+S0 H10KID.s2.cd kid_cd_rc=0
+S0 H10KID.s2.cd kid_disk_rc=0
+S0 H10KID.s2.cd disk_rc=0
+S0 H10KID.s2.cd disk=5
+S0 H10KID.s2.cd dir_c="H10R1\x5CF"
+S0 H10KID.s2.cd dir_c_rc=0
+S0 H10KID.s2.cd dir_e=""
+S0 H10KID.s2.cd dir_e_rc=0
+[C:\H10R1]CD
+C:\H10R1
+[C:\H10R1]CD E:
+E:\
+[C:\H10R1]ECHO lleno> E:\H10R1\LLENO\NUEVO.TXT
+H10SH: cannot open E:\H10R1\LLENO\NUEVO.TXT: error 82
+[C:\H10R1]ECHO x | H10KID r s2.interno > E:\NOPIPE.TXT
+H10SH: an internal command cannot be used in a pipe
+[C:\H10R1]TYPE E:\NOPIPE.TXT
+H10SH: TYPE E:\NOPIPE.TXT: error 110
+[C:\H10R1]SET H10VAR=0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef
+[C:\H10R1]H10KID env sh.eco H10VAR | PIPES H eco > E:\ECO.TXT
+E:71[C:\H10R1]TYPE E:\ECO.TXT
+O:S0 H10KID.sh.eco kid_env="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"
+[C:\H10R1]EXIT
