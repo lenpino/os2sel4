@@ -10,7 +10,7 @@ review the findings and the options.
 | [survey.md](survey.md) | Part 1: the real system |
 | [tensions.md](tensions.md) | Part 2: eleven points of tension, with options |
 | [arquitectura.md](../../../arquitectura.md) | Part 3: the architecture document, in English, and its diagrams |
-| [ppc-analysis-plan.md](ppc-analysis-plan.md) | Part 4: plan for the analysis of OS/2 PPC |
+| [ppc-analysis-plan.md](ppc-analysis-plan.md) | Part 4: plan for the analysis of OS/2 PPC, by stages; the mapping will arrive in a section of the local documentation MCP |
 
 ## Summary
 
@@ -131,5 +131,6 @@ Three diagrams are no longer shown by the document and were not changed:
 2. Is the product the console image with a screen, a keyboard and a disk (T5)?
 3. When could there be a machine for configuration C (T6)?
 4. Which threat must the system contain: errors, or attacks (T4)?
-5. Which rule applies to the reverse engineering of OS/2 PPC, given D-04 and D-162?
+5. Which rule applies to the reverse engineering of OS/2 PPC, given D-04 and D-162,
+   and to reading its results in the documentation MCP?
    See [ppc-analysis-plan.md, section 8](ppc-analysis-plan.md#8-points-for-the-promoter).
