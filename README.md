@@ -48,18 +48,26 @@ turns its API calls into seL4 IPC to native servers.
 
 Licence: GNU General Public License, version 2 (`LICENSE`; D-33).
 
-## Status (20 December 2026)
+## Status (26 December 2026)
 
-Spec H9 (persistent storage) is closed: a FAT16 volume on an ATA disk,
-mounted as `E:`, that ArcaOS validates with `CHKDSK`. Spec H10 (the command
-interpreter) is in progress: its research round and stages H10a and H10b
-are closed. Programs and DLLs now load through the file services from any
-volume, `E:` included, and each process has its own current drive and
-directories, inherited by its children, with paths relative to them,
-subdirectories and the enumeration of directories. Next: reading the
-console with `DosRead` (H10c), Ctrl+C as an OS/2 signal (H10d) and the
-interpreter itself (H10e). seL4 is at 17.0.0 (D-342), and VMware Fusion
-stays the reference platform (D-336).
+Spec H10 (the command interpreter) is closed. os2sel4 now has an interactive
+OS/2 console: `H10SH.EXE`, a small command interpreter that uses only public
+OS/2 APIs, starts with the system and runs programs from the `E:` disk. It
+supports `CD`, `DIR`, `TYPE`, `ECHO`, `SET`, `VER` and `EXIT`, redirection, a
+pipe between two programs, a search along `PATH`, and Ctrl+C. The same binary
+runs unmodified in ArcaOS, and a scripted session gives the same transcript in
+both, except for three recorded differences. seL4 is at 17.0.0 (D-342), and
+VMware Fusion is the reference platform (D-336).
+
+Known limits:
+
+- After `EXIT`, nothing starts another interpreter: the console stays without a
+  prompt until the machine restarts. It is a limitation of this stage.
+- The interpreter is not `CMD.EXE`. It has no batch files, and it does not create
+  or delete directories, nor copy or delete files.
+- ArcaOS checked with `CHKDSK` the FAT16 volumes written in H9 and H10b, without
+  errors. It has not checked one written by the interpreter; the checker of the
+  project has (D-350).
 
 What runs today:
 
@@ -73,6 +81,7 @@ What runs today:
 | Processes and exceptions | H7, H7b | Processes, handles, pipes, volumes and the delivery of exceptions. |
 | Storage | H9 | The ATA PIO backend (`lib/bloques`, `servers/files`) and the FAT16 PFS (`lib/files/fat16.c`). The volume is mounted as `E:`, read/write in the test images. |
 | Programs and directories | H10a, H10b | The loader reads every module through `files`; current drive and directories per process, relative paths, subdirectories and `DosFindFirst`/`DosFindNext`. |
+| Command interpreter | H10c, H10d, H10e | Line input with `DosRead`, Ctrl+C as an OS/2 signal, and `H10SH.EXE` (`guest/h10sh/`) in the image `h10` (`test/h10/imagen/`). |
 
 ArcaOS 5.0.8, in a VirtualBox VM, is the reference for the behaviour of
 OS/2. Every comparison with it is recorded in `docs/investigacion/`.
@@ -146,7 +155,7 @@ are identical byte for byte. These were `kernel.elf`, `kernel.elf32` and
 | `roottask/`, `monitor/` | The root task and the VT-x monitor |
 | `servers/` | The native servers |
 | `lib/` | Plain C libraries shared by the servers, the monitor and the host tests |
-| `guest/` | The OS/2 side: `DOSCALLS.DLL`, `NLS.DLL` and test programs (Open Watcom) |
+| `guest/` | The OS/2 side: `DOSCALLS.DLL`, `NLS.DLL`, the command interpreter and test programs (Open Watcom) |
 | `idl/`, `api/` | The service definitions and the OS/2 API map that `stubgen` reads |
 | `tools/` | `stubgen`, `lxdump` and `implib` |
 | `test/` | Host tests and one directory per test image, each with its own README |
