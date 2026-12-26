@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B i8 [carga|reposo] | A|B h8|h8v|h8t|h9|h9a|h9bn|h9cn|h10bn|h10cn|h10dn | B h8i|h9b|h9c|h10a|h10am|h10amd|h10b|h10bi|h10c|h10mx|h10dc|h10de|h10ds|h10t
+# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B i8 [carga|reposo] | A|B h8|h8v|h8t|h9|h9a|h9bn|h9cn|h10bn|h10cn|h10dn | B h8i|h9b|h9c|h10a|h10am|h10amd|h10b|h10bi|h10c|h10mx|h10dc|h10de|h10ds|h10t|h10
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -185,6 +185,10 @@
 #               H10SH.EXE from the disk (test/h10t/); generated code in
 #               out/gen-h10t/; images in out/B-h10t/. It needs a disk image
 #               (scripts/test-h10t.sh)
+#   h10         image of Spec H10, H10e (B only): the console of H10, with
+#               H10SH.EXE from the startup list, VGA and PS/2, and the disk as
+#               E: (test/h10/imagen/); generated code in out/gen-h10/; images
+#               in out/B-h10/. It needs a disk image (scripts/test-h10.sh)
 #   h10mx       contrast image of the maintenance after H10c, item 3 (B
 #               only): the servers of h10b with the injected read failure of
 #               h10a, and the guest H10MX.EXE (test/h10mx/); generated code
@@ -294,6 +298,8 @@ case "$IMAGE" in
         [ "$CONFIG" = B ] || die "la imagen h10de solo existe en B (el monitor necesita VT-x)" ;;
     h10ds) SUFFIX="-h10ds"; GEN="$ROOT/out/gen-h10ds"
         [ "$CONFIG" = B ] || die "la imagen h10ds solo existe en B (el monitor necesita VT-x)" ;;
+    h10) SUFFIX="-h10"; GEN="$ROOT/out/gen-h10"
+        [ "$CONFIG" = B ] || die "la imagen h10 solo existe en B (el monitor necesita VT-x)" ;;
     h10t) SUFFIX="-h10t"; GEN="$ROOT/out/gen-h10t"
         [ "$CONFIG" = B ] || die "la imagen h10t solo existe en B (el monitor necesita VT-x)" ;;
     h10mx) SUFFIX="-h10mx"; GEN="$ROOT/out/gen-h10mx"
@@ -326,7 +332,7 @@ case "$IMAGE" in
         [ "$CONFIG" = B ] || die "la imagen h7b solo existe en B (el monitor necesita VT-x)" ;;
     n4) SUFFIX="-n4"; GEN="$ROOT/out/gen-n4"
         [ "$CONFIG" = B ] || die "la imagen n4 solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8, h8v, h8t, h8i, h9, h9a, h9b, h9bn, h9c, h9cn, h10a, h10am, h10amd, h10b, h10bi, h10bn, h10c, h10cn, h10mx, h10dc, h10dn, h10de, h10ds, h10t, i8 u omítala)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8, h8v, h8t, h8i, h9, h9a, h9b, h9bn, h9c, h9cn, h10a, h10am, h10amd, h10b, h10bi, h10bn, h10c, h10cn, h10mx, h10dc, h10dn, h10de, h10ds, h10t, h10, i8 u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -383,6 +389,11 @@ elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMA
     # The S10, SM, S13, S12, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h9a, h9b, h9bn, h9c, h9cn, h10a, h10am, h10amd, h10b, h10bi, h10bn, h10c, h10cn, h10mx, h10dc, h10dn, h10de, h10ds and h10t images use the production IDL with test/<image>/servers.toml.
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/$IMAGE/servers.toml" --out "$GEN"
+elif [ "$IMAGE" = h10 ]; then
+    # The image h10 uses the production IDL with test/h10/imagen/servers.toml
+    # (Spec H10, H10e): test/h10/ holds the probes of H10 R1.
+    python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
+        --servers "$ROOT/test/h10/imagen/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s11n ]; then
     # The native S11 image adds the test service sinkctl (Spec S11, R4).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --idl "$ROOT/test/s11/idl" --api "$ROOT/api" \
