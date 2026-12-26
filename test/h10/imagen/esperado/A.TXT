@@ -1,0 +1,3 @@
+S0 H10A.dos modulo_rc=0
+S0 H10A.dos modulo="E:\x5CH10ADOS.EXE"
+S0 H10A.dos args="segundo programa"

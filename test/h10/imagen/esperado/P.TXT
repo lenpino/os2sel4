@@ -1,0 +1,1 @@
+O:S0 H10KID.h10.eco kid_env="D:\x5C;E:\x5C"

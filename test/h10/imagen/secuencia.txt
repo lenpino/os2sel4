@@ -1,0 +1,14 @@
+# The automatic session of the image h10 (Spec H10, H10e, section 5, and its
+# precisions of round e2), read by scripts/h10.py. One command per line:
+# <children>	<keys>
+# <children> is the number of programs that H10SH.EXE starts for the line
+# (0: an internal command, which leaves no line on COM2), or «exit». <keys>
+# is typed on the US keyboard, then Enter; <bs> is Backspace. An internal
+# command is always followed by an external one, whose lines of COM2 prove
+# that both were read; two internal commands are never chained.
+0	VER > E:\V.TXT
+1	H10KID dir h10.bx<bs>s > E:\B.TXT
+0	TYPE E:\HOLA.TXT > E:\T.TXT
+1	H10ADOS segundo programa > E:\A.TXT
+2	H10KID env h10.eco PATH | PIPES H eco > E:\P.TXT
+exit	EXIT
