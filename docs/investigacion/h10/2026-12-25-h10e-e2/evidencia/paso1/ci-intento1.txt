@@ -1,0 +1,39 @@
+== ci: test-host (salida en out/ci/test-host.log)
+--- últimas líneas de out/ci/test-host.log
+
++ []
+- ['test-h10.sh:84: until netstat -an -p tcp 2>/dev/null | grep -qE '
+-  '"[.:]$port[[:space:]].*LISTEN"; do',
+-  'test-h10.sh:94: "$VMRUN" -T fusion list | grep -qF "$1" || return 0']
+
+----------------------------------------------------------------------
+Ran 488 tests in 46.370s
+
+FAILED (failures=1)
+
+mutante «retiro: fetch_add antes de invalidar el mapa»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (388 estados)
+
+mutante «lector: reutiliza la traducción del tramo anterior (C)»: lector del slot 1 accede a un frame FREE (gen 1 -> 2) (1467 estados)
+
+mutante «dueño: S[0] = 0 antes de detener el lector (B2)»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (393187 estados)
+
+mutante «G empieza en 0»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (3416 estados)
+
+mutante «recuperación: acepta S[k] = t - 1»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (1279 estados)
+
+mutante «lector: publica S[k] después de validar»: lector del slot 0 accede a un frame FREE (gen 1 -> 2) (1282 estados)
+
+mutante «recuperación: revisa solo las ranuras de los lectores vivos»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (42158 estados)
+
+mutante «lector: S[k] = 0 antes de acceder»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (1281 estados)
+
+modelo D-213: 529999 estados, sin violaciones
+h9a_plantilla: /tmp/tmp8ye4v4fh/a.img sha256=003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b
+h9a_plantilla: /tmp/tmp8ye4v4fh/b.img sha256=003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b
+ci: test-host falla 94
+ci: build-A omitido 0
+ci: build-B omitido 0
+ci: analisis omitido 0
+ci: arquitectura omitido 0
+ci: FALLA
+rc=1

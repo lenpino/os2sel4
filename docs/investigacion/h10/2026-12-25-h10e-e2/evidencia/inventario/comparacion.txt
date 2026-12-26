@@ -1,0 +1,32 @@
+ok     wdump y lxdump dan las mismas 28 importaciones
+| Import | Name | Kind in api/ |
+| --- | --- | --- |
+| DOSCALLS.220 | `DosSetDefaultDisk` | remote |
+| DOSCALLS.221 | `DosSetFHState` | remote |
+| DOSCALLS.224 | `DosQueryHType` | remote |
+| DOSCALLS.228 | `DosSearchPath` | local |
+| DOSCALLS.234 | `DosExit` | remote |
+| DOSCALLS.235 | `DosKillProcess` | remote |
+| DOSCALLS.239 | `DosCreatePipe` | remote |
+| DOSCALLS.255 | `DosSetCurrentDir` | local |
+| DOSCALLS.256 | `DosSetFilePtr` | remote |
+| DOSCALLS.257 | `DosClose` | remote |
+| DOSCALLS.260 | `DosDupHandle` | remote |
+| DOSCALLS.263 | `DosFindClose` | remote |
+| DOSCALLS.264 | `DosFindFirst` | local |
+| DOSCALLS.265 | `DosFindNext` | local |
+| DOSCALLS.273 | `DosOpen` | remote |
+| DOSCALLS.274 | `DosQueryCurrentDir` | local |
+| DOSCALLS.275 | `DosQueryCurrentDisk` | remote |
+| DOSCALLS.280 | `DosWaitChild` | remote |
+| DOSCALLS.281 | `DosRead` | remote |
+| DOSCALLS.282 | `DosWrite` | remote |
+| DOSCALLS.283 | `DosExecPgm` | remote |
+| DOSCALLS.299 | `DosAllocMem` | remote |
+| DOSCALLS.304 | `DosFreeMem` | remote |
+| DOSCALLS.348 | `DosQuerySysInfo` | remote |
+| DOSCALLS.354 | `DosSetExceptionHandler` | local |
+| DOSCALLS.355 | `DosUnsetExceptionHandler` | local |
+| DOSCALLS.378 | `DosSetSignalExceptionFocus` | local |
+| DOSCALLS.418 | `DosAcknowledgeSignalException` | remote |
+rc=0

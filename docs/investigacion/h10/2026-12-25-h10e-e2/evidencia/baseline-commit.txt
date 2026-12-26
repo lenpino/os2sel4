@@ -1,0 +1,14 @@
+Baseline of round e2 of H10e (out/borrador-h10-2026-12-15/H10e-e2-claude-code.txt, step 0).
+
+This is a copy of out/ci of the green closing run of round e1: scripts/ci.sh --run on
+code ab803c8 plus the change of scripts/ci.sh committed as 3a08827 (25 December 2026,
+18:06:46 to 19:08:33; output in ci-salida.txt). How it was checked, on 25 December 2026
+before the first change of e2:
+- out/ci/resumen.txt is byte for byte equal to
+  docs/investigacion/h10/2026-12-25-h10e-e1/evidencia/cierre/ci-resumen.txt;
+- the 184 SHA-256 of docs/investigacion/h10/2026-12-25-h10e-e1/evidencia/cierre-sha256.txt
+  verify with shasum -c against the files of out/ today;
+- no file of out/ci is newer than out/ci/resumen.txt;
+- git diff --stat 3a08827 8ad500b outside docs/ is empty: since that run only docs/
+  changed (2300692, 8ad500b).
+Free disk: 40 GB. No VM of VirtualBox or VMware Fusion was running.

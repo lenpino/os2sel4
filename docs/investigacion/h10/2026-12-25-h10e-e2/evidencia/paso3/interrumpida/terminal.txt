@@ -1,0 +1,18 @@
+2026-12-25T21:48:46.704| ServiceImpl_Opener: PID 45143
+test-h10: esperando el inicio de H10SH.EXE (Ctrl+C aquí interrumpe)
+test-h10: H10SH.EXE arrancó. Siga la lista de test/h10/imagen/README.md en la ventana de la VM.
+          Después del paso 14 (EXIT), mire la pantalla, vuelva aquí y pulse Intro.
+^C
+test-h10: interrumpida con Ctrl+C; apago solo la VM de esta demostración
+== h10 en B, demostración manual
+estado: interrumpida
+carpeta: out/corridas/h10/2026-12-25T214843-B-prueba-interrumpida
+imagen: out/corridas/h10/2026-12-25T214704-B
+ok     COM2: os2: exec H10SH.EXE pid=1
+FALLA  COM2: sin «os2: fin pid=1» de H10SH.EXE
+== comprobador del anfitrión sobre el disco
+comprobador: /Users/lenpino/os2sel4/out/corridas/h10/2026-12-25T214843-B-prueba-interrumpida/disco.img inicio=63 hallazgos=0 archivos=10 directorios=0 usados=31 libres=64079
+comprobador: rc=0
+test-h10: demostración guardada en out/corridas/h10/2026-12-25T214843-B-prueba-interrumpida (interrumpida)
+
+estado de salida del script: 130

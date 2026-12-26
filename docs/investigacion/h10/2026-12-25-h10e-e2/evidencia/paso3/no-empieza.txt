@@ -1,0 +1,8 @@
+# sin terminal
+error: la demostración manual necesita una terminal; no empiezo
+rc=1
+# SHA-256 distinto (H10_CORRIDA con un sha256.txt alterado), en una pty
+out/B-h10/os2sel4.iso: FAILED
+shasum: WARNING: 1 computed checksum did NOT match
+error: la imagen de out/B-h10 no tiene los SHA-256 de /private/tmp/claude-501/s/087607420391/scratchpad/cierre-falso; no empiezo
+rc=0

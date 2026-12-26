@@ -1,0 +1,78 @@
+# grep -rniI 'h10sh' over the production sources and the generated code of h10
+servers: 0
+monitor: 0
+lib: 0
+roottask: 0
+guest/doscalls: 0
+guest/nls: 0
+idl: 0
+api: 0
+tools/stubgen: 0
+out/gen-h10: 1
+
+# occurrences in out/gen-h10 (the startup list):
+out/gen-h10/roottask/gen_boot_table.c:209:    "H10SH.EXE",
+
+# occurrences in servers/, monitor/, lib/, roottask/:
+# diff -r out/gen-h10t out/gen-h10
+diff -r out/gen-h10t/include/gen_cspace.h out/gen-h10/include/gen_cspace.h
+89c89,91
+< #define GEN_SLOT_IOPORT_CONSOLE_3F8 GEN_SLOT_IOPORT_RANGE(0)
+---
+> #define GEN_SLOT_IOPORT_CONSOLE_3D4 GEN_SLOT_IOPORT_RANGE(0)
+> #define GEN_SLOT_IOPORT_CONSOLE_60 GEN_SLOT_IOPORT_RANGE(1)
+> #define GEN_SLOT_IOPORT_CONSOLE_64 GEN_SLOT_IOPORT_RANGE(2)
+97c99
+< #define GEN_IRQ_PIN_CONSOLE 4
+---
+> #define GEN_IRQ_PIN_CONSOLE 1
+104c106,107
+< /* (ningún servidor declara device_memory) */
+---
+> #define GEN_DEVMEM_PADDR_CONSOLE 0xb8000ull
+> #define GEN_DEVMEM_BYTES_CONSOLE 0x8000ull
+diff -r out/gen-h10t/roottask/gen_boot_table.c out/gen-h10/roottask/gen_boot_table.c
+114,115c114,115
+<         .n_ioports = 1,
+<         .ioports = { { 0x3F8, 0x3FF } },
+---
+>         .n_ioports = 3,
+>         .ioports = { { 0x3D4, 0x3D5 }, { 0x60, 0x60 }, { 0x64, 0x64 } },
+118,121c118,121
+<         .irq_pin = 4,
+<         .has_devmem = 0,
+<         .devmem_first = 0x0ull,
+<         .devmem_last = 0x0ull,
+---
+>         .irq_pin = 1,
+>         .has_devmem = 1,
+>         .devmem_first = 0xB8000ull,
+>         .devmem_last = 0xBFFFFull,
+209c209
+<     "H10T.EXE",
+---
+>     "H10SH.EXE",
+213a214
+>     "PATH=D:\\;E:\\",
+226c227
+<     "disk",   /* C: */
+---
+>     "ram",   /* C: */
+diff -r out/gen-h10t/roottask/gen_boot_table.h out/gen-h10/roottask/gen_boot_table.h
+61c61
+< #define GEN_STARTUP_ENV_N 0u
+---
+> #define GEN_STARTUP_ENV_N 1u
+
+# SHA-256 of the servers in the CPIO of h10 and of h10t
+time: differ (feca60d36154891c… / d6a41894f4fda294…)
+memory: differ (e3ca1a3adf21fede… / 3fac2b4a92558ec7…)
+objects: differ (2c4eb55be8a8a254… / 456f7be5cb405039…)
+proc: differ (2eaeb91f0eb7bddd… / bf66a0ccb298d598…)
+console: differ (d0d38f5d03c4ac69… / 63a5e247a8e5d051…)
+files: differ (113419fd0960c4c5… / cef1a30bf1ac1a0b…)
+pipes: differ (887bff1d49f36a2d… / 103d758329cdda46…)
+monitor: differ (e80aad1db8d2ce9f… / 8f7206382b9da706…)
+os2: differ (e894186a70983f23… / 29cc9bcb242b3612…)
+DOSCALLS.DLL: equal (a30e3ec7b7e9010d… / a30e3ec7b7e9010d…)
+NLS.DLL: equal (5bc3f995d440577e… / 5bc3f995d440577e…)

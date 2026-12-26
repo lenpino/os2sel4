@@ -1,0 +1,11 @@
+2026-12-25T22:30:10.790| ServiceImpl_Opener: PID 48170
+h10ds teclas: ok (/Users/lenpino/os2sel4/out/corridas/h10ds/2026-12-25T223009-B/teclas.txt)
+tcp4       0      0  127.0.0.1.5972         *.*                    LISTEN     
+== h10ds en B
+ok     ninguna línea «estado no declarado» en COM2
+ok     ninguna línea «sin respuesta válida» en COM2
+ok     ninguna línea «banco de lecturas lleno» en COM2
+ok     ninguna línea «banco de esperas de teclado lleno» en COM2
+h10ds comprobar: 111 de 111 ok, 0 fallas (/Users/lenpino/os2sel4/out/corridas/h10ds/2026-12-25T223009-B/comprobacion.txt)
+h10ds: corrida guardada en out/corridas/h10ds/2026-12-25T223009-B (rc=0)
+rc=0

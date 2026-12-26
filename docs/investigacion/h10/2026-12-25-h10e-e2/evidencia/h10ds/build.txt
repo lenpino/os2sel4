@@ -1,0 +1,60 @@
+stubgen: código en out/gen/, DLL de prueba en out/test-dll/DOSCALLS.DLL
+d148: 7 DLL sin objetos compartidos ni inicialización o terminación globales
+guest: DOSCALLS.DLL, NLS.DLL, VIOCALLS.DLL, KBDCALLS.DLL, TEXT32.DLL, sus bibliotecas e invitados de prueba en out/guest/
+s0: LX en out/s0/
+loading initial cache file /os2sel4/configs/B.cmake
+-- Configuring done (0.4s)
+-- Generating done (0.3s)
+-- Build files have been written to: /os2sel4/out/build-B-h10ds
+ninja: Entering directory `/os2sel4/out/build-B-h10ds'
+[1/31] Building C object lib/CMakeFiles/kal42_consola.dir/consola/line.c.obj
+[2/31] Building C object servers/time/CMakeFiles/time.dir/late.c.obj
+[3/31] Building C object lib/CMakeFiles/kal42_files.dir/files/bootfs.c.obj
+[4/31] Building C object lib/CMakeFiles/kal42_consola.dir/consola/consola.c.obj
+[5/31] Building C object lib/CMakeFiles/kal42_files.dir/files/ram.c.obj
+[6/31] Building C object lib/CMakeFiles/kal42_consola.dir/consola/reads.c.obj
+[7/31] Building C object lib/CMakeFiles/kal42_files.dir/files/files.c.obj
+[8/31] Building C object servers/console/CMakeFiles/console.dir/arch/x86_64/i8042.c.obj
+[9/31] Building C object servers/console/CMakeFiles/console.dir/serie.c.obj
+[10/31] Building C object servers/files/CMakeFiles/files.dir/servidor.c.obj
+[11/31] Linking C static library lib/libkal42_consola.a
+[12/31] Linking C static library lib/libkal42_files.a
+[13/31] Building C object servers/time/CMakeFiles/time.dir/time.c.obj
+[14/31] Building C object servers/console/CMakeFiles/console.dir/console.c.obj
+[15/31] Linking C executable servers/files/files
+[16/31] Linking C executable servers/time/time
+[17/31] Linking C executable servers/console/console
+[18/31] Generating cpio/H10KID.EXE
+[19/31] Generating cpio/H10DS.EXE
+[20/31] Generating cpio/H10SIG2.EXE
+[21/31] Generating cpio/console
+[22/31] Generating cpio/time
+[23/31] Generating cpio/DOSCALLS.DLL
+[24/31] Generating cpio/H10SH.EXE
+[25/31] Generating cpio/NLS.DLL
+[26/31] Generating cpio/files
+[27/31] Generating cpio/H10SIG3.EXE
+[28/31] Generate CPIO archive archive.o
+[29/31] Generating archive_4k.o
+[30/31] Linking C executable roottask/roottask
+[31/31] Generating ../images/roottask-image-x86_64-pc99
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+xorriso : NOTE : Environment variable SOURCE_DATE_EPOCH encountered with value 1798248588
+Drive current: -outdev 'stdio:/os2sel4/out/B-h10ds/os2sel4.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data, 35.3g free
+Added to ISO image: directory '/'='/tmp/grub.6vbT6z'
+Added to ISO image: directory '/'='/os2sel4/out/build-B-h10ds/iso'
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 4652 sectors
+Written to medium : 4652 sectors at LBA 0
+Writing to 'stdio:/os2sel4/out/B-h10ds/os2sel4.iso' completed successfully.
+
+Imágenes de B (h10ds) en out/B-h10ds/:
+total 16828
+-rwxr-xr-x 1 root root 3293784 Dec 26 01:30 kernel.elf
+-rwxr-xr-x 1 root root 3283536 Dec 26 01:30 kernel.elf32
+-rw-r--r-- 1 root root 9527296 Dec 26 01:30 os2sel4.iso
+-rwxr-xr-x 1 root root 1118352 Dec 26 01:30 roottask.elf

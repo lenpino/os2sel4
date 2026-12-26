@@ -1,0 +1,62 @@
+# lxdump (S6a): H10SH.EXE
+modulo H10SH.EXE
+tipo EXE
+flags 00000200
+eip 1:00001E60
+esp 2:00015010
+objeto 1 base=00010000 tamano=00002D0B flags=00002005 paginas=1+3
+objeto 2 base=00020000 tamano=00015010 flags=00002003 paginas=4+1
+importa 1 DOSCALLS
+pagina 1:1 fnv=C80A57EC
+pagina 1:2 fnv=514A2151
+pagina 1:3 fnv=697F03D8
+pagina 2:1 fnv=761C04ED
+pagina 2:2 fnv=76EFDDC5
+pagina 2:3 fnv=76EFDDC5
+pagina 2:4 fnv=76EFDDC5
+pagina 2:5 fnv=76EFDDC5
+pagina 2:6 fnv=76EFDDC5
+pagina 2:7 fnv=76EFDDC5
+pagina 2:8 fnv=76EFDDC5
+pagina 2:9 fnv=76EFDDC5
+pagina 2:10 fnv=76EFDDC5
+pagina 2:11 fnv=76EFDDC5
+pagina 2:12 fnv=76EFDDC5
+pagina 2:13 fnv=76EFDDC5
+pagina 2:14 fnv=76EFDDC5
+pagina 2:15 fnv=76EFDDC5
+pagina 2:16 fnv=76EFDDC5
+pagina 2:17 fnv=76EFDDC5
+pagina 2:18 fnv=76EFDDC5
+pagina 2:19 fnv=76EFDDC5
+pagina 2:20 fnv=76EFDDC5
+pagina 2:21 fnv=76EFDDC5
+pagina 2:22 fnv=76EFDDC5
+import DOSCALLS.220
+import DOSCALLS.221
+import DOSCALLS.224
+import DOSCALLS.228
+import DOSCALLS.234
+import DOSCALLS.235
+import DOSCALLS.239
+import DOSCALLS.255
+import DOSCALLS.256
+import DOSCALLS.257
+import DOSCALLS.260
+import DOSCALLS.263
+import DOSCALLS.264
+import DOSCALLS.265
+import DOSCALLS.273
+import DOSCALLS.274
+import DOSCALLS.275
+import DOSCALLS.280
+import DOSCALLS.281
+import DOSCALLS.282
+import DOSCALLS.283
+import DOSCALLS.299
+import DOSCALLS.304
+import DOSCALLS.348
+import DOSCALLS.354
+import DOSCALLS.355
+import DOSCALLS.378
+import DOSCALLS.418

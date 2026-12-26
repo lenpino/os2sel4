@@ -1,0 +1,6 @@
+== h10ds en B
+ok     ninguna línea «estado no declarado» en COM2
+ok     ninguna línea «sin respuesta válida» en COM2
+ok     ninguna línea «banco de lecturas lleno» en COM2
+ok     ninguna línea «banco de esperas de teclado lleno» en COM2
+h10ds comprobar: 111 de 111 ok, 0 fallas (/Users/lenpino/os2sel4/out/corridas/h10ds/2026-12-25T223009-B/comprobacion.txt)

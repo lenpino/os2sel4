@@ -1,0 +1,13 @@
+    0.0 s  ok inicio de H10SH.EXE, pid 1
+    1.4 s  teclas «VER > E:\V.TXT»
+    4.2 s  teclas «H10KID dir h10.bx<bs>s > E:\B.TXT»
+    4.7 s  ok hijos pid 2 codigo=7
+    4.8 s  captura pantalla-primer-externo.png: rc=0
+    7.4 s  teclas «TYPE E:\HOLA.TXT > E:\T.TXT»
+   10.7 s  teclas «H10ADOS segundo programa > E:\A.TXT»
+   11.2 s  ok hijos pid 3 codigo=0
+   15.7 s  teclas «H10KID env h10.eco PATH | PIPES H eco > E:\P.TXT»
+   16.2 s  ok hijos pid 4 codigo=7, pid 5 codigo=0
+   16.7 s  teclas «EXIT»
+   16.7 s  ok fin de H10SH.EXE: motivo=exit codigo=0
+   16.8 s  captura pantalla-tras-exit.png: rc=0

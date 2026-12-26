@@ -1,0 +1,497 @@
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xb1c000 end=0xc2d090 size=0x111090 name=''
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9f800 type 1
+	Physical Memory Region from 9f800 size 800 type 2
+	Physical Memory Region from dc000 size 24000 type 2
+	Physical Memory Region from 100000 size 3fde0000 type 1
+Adding physical memory region 0x100000-0x3fee0000
+	Physical Memory Region from 3fee0000 size 1f000 type 3
+	Physical Memory Region from 3feff000 size 1000 type 4
+	Physical Memory Region from 3ff00000 size 100000 type 1
+Adding physical memory region 0x3ff00000-0x40000000
+	Physical Memory Region from f0000000 size 8000000 type 2
+	Physical Memory Region from fec00000 size 10000 type 2
+	Physical Memory Region from fee00000 size 1000 type 2
+	Physical Memory Region from fffe0000 size 20000 type 2
+Got VBE info in multiboot. Current video mode is 3
+ACPI: RSDP paddr=0xf6a00
+ACPI: RSDP vaddr=0xf6a00
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+Warning: Your kernel was not compiled for the current microarchitecture.
+CPU reports not vulnerable to Rogue Data Cache Load (aka Meltdown https://meltdownattack.com) yet SKIM window is enabled. Performance is needlessly being impacted, consider disabling.
+Kernel loaded to: start=0x100000 end=0xa1c000 size=0x91c000 entry=0x10041e
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+ACPI: FADT paddr=0x3fefef67
+ACPI: FADT vaddr=0x3fefef67
+ACPI: FADT flags=0x21
+ACPI: MADT paddr=0x3feeec88
+ACPI: MADT vaddr=0x3feeec88
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=1 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x5
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0x103000 v_entry=0x40edd8 v_start=0x400000 v_end=0x503000 p_start=0xc2e000 p_end=0xd31000
+Moving loaded userland images to final location: from=0xc2e000 to=0xa1c000 size=0x103000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+vt-x: Load IA32_PERF_GLOBAL_CONTROL not supported. Hardware debugging may not work
+Available phys memory regions: 2
+  [100000..3fee0000)
+  [3ff00000..40000000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000b1f000)
+Booting all finished, dropped to user space
+S1 OK B seL4=17.0.0 untypeds=95
+VTX unrestricted=1
+S3 pool 15 caps 534546432 bytes (objetivo 534561750)
+time: tsc hz=3311928051 bootinfo_mhz=3311 invariante=1
+time: irq pin=2 observada
+S3 servidor time listo
+memoria: presupuestos pool=130504 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=22527 resto=79298,158596
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 servidor console listo
+S3 servidor files listo
+S3 servidor pipes listo
+S3 servidor os2 listo
+os2: exec H10DS.EXE pid=1 hmod=1
+os2: execpgm H10SIG2.EXE pid=2 padre=1 modo=0
+time: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=2 motivo=0 codigo=0
+os2: fin pid=2 motivo=exit codigo=0
+os2: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89934,111,1 tablas=1/1/2,2/2/4,6/6/12,11/4/15,22/11/33 objetos=3,1 consola=3 tareas=480030720,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=3 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=4 padre=3 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+time: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+proc: fin pid=4 motivo=0 codigo=7
+os2: fin pid=4 motivo=exit codigo=7
+os2: prueba diferidas=3 respondidas=2 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+os2: senal entregar pid=3 tipo=1
+time: prueba diferidas=41 respondidas=41 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=3 motivo=0 codigo=0
+os2: fin pid=3 motivo=exit codigo=0
+os2: prueba diferidas=3 respondidas=3 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=5 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=6 padre=5 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+time: prueba diferidas=41 respondidas=41 descartadas=0 pendientes=0 marcas=1
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+proc: fin pid=6 motivo=0 codigo=7
+os2: fin pid=6 motivo=exit codigo=7
+os2: prueba diferidas=5 respondidas=4 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+os2: senal entregar pid=5 tipo=1
+time: prueba diferidas=82 respondidas=82 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=5 motivo=0 codigo=0
+os2: fin pid=5 motivo=exit codigo=0
+os2: prueba diferidas=5 respondidas=5 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=7 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=8 padre=7 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+time: prueba diferidas=83 respondidas=83 descartadas=0 pendientes=0 marcas=1
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+proc: fin pid=8 motivo=0 codigo=7
+os2: fin pid=8 motivo=exit codigo=7
+os2: prueba diferidas=7 respondidas=6 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+os2: senal entregar pid=7 tipo=1
+time: prueba diferidas=124 respondidas=124 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=7 motivo=0 codigo=0
+os2: fin pid=7 motivo=exit codigo=0
+os2: prueba diferidas=7 respondidas=7 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=9 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=10 padre=9 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=10 tipo=1
+time: prueba diferidas=124 respondidas=124 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=10 motivo=0 codigo=7
+os2: fin pid=10 motivo=exit codigo=7
+os2: prueba diferidas=9 respondidas=8 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=165 respondidas=165 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=9 motivo=0 codigo=0
+os2: fin pid=9 motivo=exit codigo=0
+os2: prueba diferidas=9 respondidas=9 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=11 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=12 padre=11 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+time: prueba diferidas=165 respondidas=165 descartadas=0 pendientes=0 marcas=1
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+proc: fin pid=12 motivo=0 codigo=7
+os2: fin pid=12 motivo=exit codigo=7
+os2: prueba diferidas=11 respondidas=10 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+os2: senal entregar pid=11 tipo=1
+time: prueba diferidas=206 respondidas=206 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=11 motivo=0 codigo=0
+os2: fin pid=11 motivo=exit codigo=0
+os2: prueba diferidas=11 respondidas=11 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=13 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=14 padre=13 modo=0
+time: prueba diferidas=206 respondidas=206 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=14 motivo=0 codigo=7
+os2: fin pid=14 motivo=exit codigo=7
+os2: prueba diferidas=13 respondidas=12 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=13 tipo=1
+time: prueba diferidas=247 respondidas=247 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=13 motivo=0 codigo=0
+os2: fin pid=13 motivo=exit codigo=0
+os2: prueba diferidas=13 respondidas=13 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=15 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=16 padre=15 modo=0
+time: prueba diferidas=247 respondidas=247 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=16 motivo=0 codigo=7
+os2: fin pid=16 motivo=exit codigo=7
+os2: prueba diferidas=15 respondidas=14 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+os2: senal tecla cuenta=1 sesion=0 efectos=4
+os2: senal entregar pid=15 tipo=3
+time: prueba diferidas=288 respondidas=288 descartadas=0 pendientes=0 marcas=1
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=1
+proc: fin pid=15 motivo=0 codigo=0
+os2: fin pid=15 motivo=exit codigo=0
+os2: prueba diferidas=15 respondidas=15 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: senal entregar pid=1 tipo=3
+os2: execpgm H10SIG2.EXE pid=17 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=18 padre=17 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=18 tipo=1
+time: prueba diferidas=288 respondidas=288 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=18 motivo=1 codigo=1
+os2: fin pid=18 motivo=xcpt causa=1 numero=0xc0010003 eip=0x1ffe0221 modulo=DOSCALLS offset=0x221
+os2: prueba diferidas=17 respondidas=16 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=329 respondidas=329 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=17 motivo=0 codigo=0
+os2: fin pid=17 motivo=exit codigo=0
+os2: prueba diferidas=17 respondidas=17 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=19 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=20 padre=19 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=20 tipo=1
+time: prueba diferidas=329 respondidas=329 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=20 motivo=1 codigo=1
+os2: fin pid=20 motivo=xcpt causa=1 numero=0xc0010003 eip=0x1ffe0151 modulo=DOSCALLS offset=0x151
+os2: prueba diferidas=19 respondidas=18 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=370 respondidas=370 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=19 motivo=0 codigo=0
+os2: fin pid=19 motivo=exit codigo=0
+os2: prueba diferidas=19 respondidas=19 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=21 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=22 padre=21 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=22 tipo=1
+time: prueba diferidas=370 respondidas=370 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=22 motivo=1 codigo=1
+os2: fin pid=22 motivo=xcpt causa=1 numero=0xc0010003 eip=0x1ffe0151 modulo=DOSCALLS offset=0x151
+os2: prueba diferidas=21 respondidas=20 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=411 respondidas=411 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=0 respondidas=0 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=21 motivo=0 codigo=0
+os2: fin pid=21 motivo=exit codigo=0
+os2: prueba diferidas=21 respondidas=21 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=23 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=24 padre=23 modo=2
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=24 tipo=1
+time: prueba diferidas=414 respondidas=413 descartadas=0 pendientes=1 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=24 motivo=0 codigo=7
+os2: fin pid=24 motivo=exit codigo=7
+os2: prueba diferidas=22 respondidas=21 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=7,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=455 respondidas=455 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=23 motivo=0 codigo=0
+os2: fin pid=23 motivo=exit codigo=0
+os2: prueba diferidas=22 respondidas=22 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG2.EXE pid=25 padre=1 modo=0
+os2: execpgm H10SIG2.EXE pid=26 padre=25 modo=2
+os2: senal tecla cuenta=1 sesion=0 efectos=3
+os2: senal entregar pid=25 tipo=1
+time: prueba diferidas=455 respondidas=455 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=26 motivo=0 codigo=7
+os2: fin pid=26 motivo=exit codigo=7
+os2: prueba diferidas=25 respondidas=24 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89796,225,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=496 respondidas=496 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=25 motivo=0 codigo=0
+os2: fin pid=25 motivo=exit codigo=0
+os2: prueba diferidas=25 respondidas=25 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG3.EXE pid=27 padre=1 modo=0
+os2: execpgm H10SIG3.EXE pid=28 padre=27 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=28 tipo=1
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=28 tipo=1
+time: prueba diferidas=496 respondidas=496 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=28 motivo=0 codigo=7
+os2: fin pid=28 motivo=exit codigo=7
+os2: prueba diferidas=27 respondidas=26 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89797,224,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=537 respondidas=537 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=27 motivo=0 codigo=0
+os2: fin pid=27 motivo=exit codigo=0
+os2: prueba diferidas=27 respondidas=27 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG3.EXE pid=29 padre=1 modo=0
+os2: execpgm H10SIG3.EXE pid=30 padre=29 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=30 tipo=1
+os2: senal tecla cuenta=1 sesion=0 efectos=0
+os2: senal entregar pid=30 tipo=1
+time: prueba diferidas=537 respondidas=537 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=30 motivo=0 codigo=7
+os2: fin pid=30 motivo=exit codigo=7
+os2: prueba diferidas=29 respondidas=28 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89797,224,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=578 respondidas=578 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=29 motivo=0 codigo=0
+os2: fin pid=29 motivo=exit codigo=0
+os2: prueba diferidas=29 respondidas=29 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG3.EXE pid=31 padre=1 modo=0
+os2: execpgm H10SIG3.EXE pid=32 padre=31 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=32 tipo=1
+os2: senal tecla cuenta=1 sesion=0 efectos=0
+os2: senal entregar pid=32 tipo=1
+time: prueba diferidas=578 respondidas=578 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=32 motivo=0 codigo=7
+os2: fin pid=32 motivo=exit codigo=7
+os2: prueba diferidas=31 respondidas=30 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89797,224,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=619 respondidas=619 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=31 motivo=0 codigo=0
+os2: fin pid=31 motivo=exit codigo=0
+os2: prueba diferidas=31 respondidas=31 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG3.EXE pid=33 padre=1 modo=0
+os2: execpgm H10SIG3.EXE pid=34 padre=33 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=33 tipo=1
+time: prueba diferidas=782 respondidas=781 descartadas=0 pendientes=1 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=34 motivo=0 codigo=7
+os2: fin pid=34 motivo=exit codigo=7
+os2: prueba diferidas=33 respondidas=32 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89780,241,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=823 respondidas=823 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=33 motivo=0 codigo=0
+os2: fin pid=33 motivo=exit codigo=0
+os2: prueba diferidas=33 respondidas=33 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG3.EXE pid=35 padre=1 modo=0
+os2: execpgm H10SIG3.EXE pid=36 padre=35 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=35 tipo=1
+time: prueba diferidas=985 respondidas=984 descartadas=0 pendientes=1 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=36 motivo=0 codigo=7
+os2: fin pid=36 motivo=exit codigo=7
+os2: prueba diferidas=35 respondidas=34 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89780,241,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=1026 respondidas=1026 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=35 motivo=0 codigo=0
+os2: fin pid=35 motivo=exit codigo=0
+os2: prueba diferidas=35 respondidas=35 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG3.EXE pid=37 padre=1 modo=0
+os2: execpgm H10SIG3.EXE pid=38 padre=37 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+time: prueba diferidas=1026 respondidas=1026 descartadas=0 pendientes=0 marcas=1
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=1
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=1
+proc: fin pid=38 motivo=0 codigo=7
+os2: fin pid=38 motivo=exit codigo=7
+os2: prueba diferidas=37 respondidas=36 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89797,224,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+os2: senal entregar pid=37 tipo=1
+time: prueba diferidas=1067 respondidas=1067 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=2 respondidas=2 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=37 motivo=0 codigo=0
+os2: fin pid=37 motivo=exit codigo=0
+os2: prueba diferidas=37 respondidas=37 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG3.EXE pid=39 padre=1 modo=0
+os2: execpgm H10SIG3.EXE pid=40 padre=39 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+time: prueba diferidas=1116 respondidas=1116 descartadas=0 pendientes=0 marcas=1
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=1
+console: prueba diferidas=3 respondidas=3 descartadas=0 pendientes=0 marcas=1
+proc: fin pid=40 motivo=0 codigo=7
+os2: fin pid=40 motivo=exit codigo=7
+os2: prueba diferidas=39 respondidas=38 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89797,224,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+os2: senal entregar pid=39 tipo=1
+time: prueba diferidas=1157 respondidas=1157 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=3 respondidas=3 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=39 motivo=0 codigo=0
+os2: fin pid=39 motivo=exit codigo=0
+os2: prueba diferidas=39 respondidas=39 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG3.EXE pid=41 padre=1 modo=0
+os2: execpgm H10SIG3.EXE pid=42 padre=41 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=42 tipo=1
+time: prueba diferidas=1159 respondidas=1159 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=4 respondidas=4 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=42 motivo=0 codigo=7
+os2: fin pid=42 motivo=exit codigo=7
+os2: prueba diferidas=41 respondidas=40 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89797,224,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=1200 respondidas=1200 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=4 respondidas=4 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=41 motivo=0 codigo=0
+os2: fin pid=41 motivo=exit codigo=0
+os2: prueba diferidas=41 respondidas=41 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SIG3.EXE pid=43 padre=1 modo=0
+os2: execpgm H10SIG3.EXE pid=44 padre=43 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=43 tipo=1
+time: prueba diferidas=1301 respondidas=1300 descartadas=0 pendientes=1 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=5 respondidas=5 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=44 motivo=0 codigo=7
+os2: fin pid=44 motivo=exit codigo=7
+os2: prueba diferidas=43 respondidas=42 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89780,241,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=1342 respondidas=1342 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=5 respondidas=5 descartadas=0 pendientes=0 marcas=0
+proc: fin pid=43 motivo=0 codigo=0
+os2: fin pid=43 motivo=exit codigo=0
+os2: prueba diferidas=43 respondidas=43 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+os2: execpgm H10SH.EXE pid=45 padre=1 modo=0
+os2: senal tecla cuenta=1 sesion=0 efectos=2
+os2: senal entregar pid=45 tipo=1
+os2: execpgm H10KID.EXE pid=46 padre=45 modo=2
+os2: senal tecla cuenta=1 sesion=0 efectos=3
+os2: senal entregar pid=45 tipo=1
+time: prueba diferidas=1342 respondidas=1342 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=9 respondidas=8 descartadas=1 pendientes=0 marcas=0
+proc: fin pid=46 motivo=2 codigo=0
+os2: fin pid=46 motivo=kill
+os2: prueba diferidas=45 respondidas=44 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89770,251,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+os2: execpgm H10KID.EXE pid=47 padre=45 modo=2
+os2: senal tecla cuenta=1 sesion=0 efectos=3
+os2: senal entregar pid=45 tipo=1
+time: prueba diferidas=1342 respondidas=1342 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=10 respondidas=9 descartadas=1 pendientes=0 marcas=0
+proc: fin pid=47 motivo=2 codigo=0
+os2: fin pid=47 motivo=kill
+os2: prueba diferidas=46 respondidas=45 descartadas=0 pendientes=1 marcas=0
+os2: estadisticas vmctl=89770,251,2 tablas=2/1/3,4/2/6,12/6/18,15/4/19,33/11/44 objetos=6,2 consola=6 tareas=475836416,2 piso=0x1ffe0000
+time: prueba diferidas=1342 respondidas=1342 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=12 respondidas=11 descartadas=1 pendientes=0 marcas=0
+proc: fin pid=45 motivo=0 codigo=0
+os2: fin pid=45 motivo=exit codigo=0
+os2: prueba diferidas=46 respondidas=46 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=89910,111,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=3,1 consola=3 tareas=475836416,1 piso=0x1ffe0000
+time: prueba diferidas=1342 respondidas=1342 descartadas=0 pendientes=0 marcas=0
+pipes: prueba diferidas=1 respondidas=1 descartadas=0 pendientes=0 marcas=0
+console: prueba diferidas=12 respondidas=11 descartadas=1 pendientes=0 marcas=0
+proc: fin pid=1 motivo=0 codigo=0
+os2: fin pid=1 motivo=exit codigo=0
+os2: prueba diferidas=46 respondidas=46 descartadas=0 pendientes=0 marcas=0
+os2: estadisticas vmctl=90021,0,0 tablas=0/3/3,0/6/6,0/18/18,7/12/19,11/33/44 objetos=0,0 consola=0 tareas=475836416,0 piso=0x1ffe0000
+os2: arranque terminado

@@ -1,0 +1,24 @@
+[C:\H10R1]TYPE E:\SAL.TXT
+line one
+line two
+[C:\H10R1]DIR E:\SAL.TXT
+1980-01-01 00:00          20 SAL.TXT
+1 file(s) 20 bytes, 0 dir(s)
+[C:\H10R1]TYPE E:\KID.TXT
+S0 H10KID.sh.salida kid_module_rc=0
+S0 H10KID.sh.salida kid_module="C:\x5CH10R1\x5CH10KID.EXE"
+S0 H10KID.sh.salida disk_rc=0
+S0 H10KID.sh.salida disk=3
+S0 H10KID.sh.salida dir_c="H10R1"
+S0 H10KID.sh.salida dir_c_rc=0
+S0 H10KID.sh.salida dir_e=""
+S0 H10KID.sh.salida dir_e_rc=0
+[C:\H10R1]DIR E:\KID.TXT
+1980-01-01 00:00         285 KID.TXT
+1 file(s) 285 bytes, 0 dir(s)
+[C:\H10R1]TYPE E:\ECO.TXT
+O:S0 H10KID.sh.eco kid_env="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"
+[C:\H10R1]DIR E:\ECO.TXT
+1980-01-01 00:00          73 ECO.TXT
+1 file(s) 73 bytes, 0 dir(s)
+[C:\H10R1]EXIT

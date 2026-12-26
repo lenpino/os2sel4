@@ -1,0 +1,313 @@
+stubgen: código en out/gen/, DLL de prueba en out/test-dll/DOSCALLS.DLL
+d148: 7 DLL sin objetos compartidos ni inicialización o terminación globales
+guest: DOSCALLS.DLL, NLS.DLL, VIOCALLS.DLL, KBDCALLS.DLL, TEXT32.DLL, sus bibliotecas e invitados de prueba en out/guest/
+s0: LX en out/s0/
+loading initial cache file /os2sel4/configs/B.cmake
+-- Found seL4: /os2sel4/kernel/seL4
+-- The C compiler identification is GNU 14.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- The ASM compiler identification is GNU
+-- Found assembler: /usr/bin/gcc
+-- Found sel4runtime: /os2sel4/kernel/sel4runtime
+-- CPIO test cpio_reproducible_flag PASSED
+-- Configuring done (1.1s)
+-- Generating done (0.4s)
+-- Build files have been written to: /os2sel4/out/build-B-h10
+ninja: Entering directory `/os2sel4/out/build-B-h10'
+[1/272] Generate dummy headers for prune compilation
+[2/272] Creating C input file for preprocessor
+[3/272] Creating C input file for preprocessor
+[4/272] Building C object libsel4/CMakeFiles/libsel4_shared_types_gen_pbf_temp_lib.dir/libsel4_shared_types_gen_pbf_temp.c.obj
+[5/272] Building C object libsel4/CMakeFiles/libsel4_sel4_arch_types_gen_pbf_temp_lib.dir/libsel4_sel4_arch_types_gen_pbf_temp.c.obj
+[6/272] Building ASM object sel4runtime/CMakeFiles/sel4runtime_crt_obj.dir/crt/sel4_arch/x86_64/crtn.S.obj
+[7/272] Building ASM object sel4runtime/CMakeFiles/sel4runtime_crt_obj.dir/crt/sel4_arch/x86_64/crt0.S.obj
+[8/272] Building ASM object sel4runtime/CMakeFiles/sel4runtime_crt_obj.dir/crt/sel4_arch/x86_64/crti.S.obj
+[9/272] Building ASM object sel4runtime/CMakeFiles/sel4runtime_crt_obj.dir/crt/sel4_arch/x86_64/sel4_crt0.S.obj
+[10/272] Generating include/sel4/shared_types.pbf
+[11/272] Generating sel4_arch_include/x86_64/sel4/sel4_arch/types.pbf
+[12/272] Building C object lib/CMakeFiles/os2name.dir/os2name/os2name.c.obj
+[13/272] Building C object lib/CMakeFiles/os2name.dir/os2name/os2path.c.obj
+[14/272] Generating generated/invocations_all.json
+[15/272] Building C object lib/CMakeFiles/os2sel4_os2mem.dir/os2mem/flags.c.obj
+[16/272] Generating ../lib/crt0.o, ../lib/crti.o, ../lib/crtn.o
+[17/272] Building C object lib/CMakeFiles/os2sel4_os2mem.dir/os2mem/arena.c.obj
+[18/272] Building C object lib/CMakeFiles/os2name.dir/os2name/os2find.c.obj
+[19/272] Generate invocation header gen_headers/api/invocation.h
+[20/272] Generate invocation header gen_headers/arch/api/invocation.h
+[21/272] Generate invocation header gen_headers/arch/api/sel4_invocation.h
+[22/272] Generate syscall invocations
+[23/272] Generating from /os2sel4/out/build-B-h10/libsel4/include/sel4/shared_types.pbf
+[24/272] Creating C input file for preprocessor
+[25/272] Generating from /os2sel4/out/build-B-h10/libsel4/sel4_arch_include/x86_64/sel4/sel4_arch/types.pbf
+[26/272] Building C object lib/CMakeFiles/os2sel4_os2mem.dir/os2mem/os2mem.c.obj
+[27/272] Building C object kernel/CMakeFiles/kernel_bf_gen_target_1_pbf_temp_lib.dir/kernel_bf_gen_target_1_pbf_temp.c.obj
+[28/272] Building C object lib/CMakeFiles/kal42_marks.dir/marks/marks.c.obj
+[29/272] Concatenating C files
+[30/272] Generate invocation header arch_include/x86/sel4/arch/invocation.h
+[31/272] Building C object lib/CMakeFiles/kal42_objclient.dir/objclient/objclient.c.obj
+[32/272] Generating generated/plat_mode/machine/hardware.bf.pbf
+[33/272] Generate syscall.h
+[34/272] Building C object lib/CMakeFiles/kal42_epoch.dir/epoch/epoch.c.obj
+[35/272] Generate invocation header include/sel4/invocation.h
+[36/272] Generate invocation header sel4_arch_include/x86_64/sel4/sel4_arch/invocation.h
+[37/272] Building C object lib/CMakeFiles/os2sel4_lx.dir/lx/lx.c.obj
+[38/272] Generate sel4_client.h
+[39/272] Linking C static library lib/libos2name.a
+[40/272] Creating C input file for preprocessor
+[41/272] Building C object lib/CMakeFiles/textses.dir/textses/textses.c.obj
+[42/272] Linking C static library lib/libos2sel4_os2mem.a
+[43/272] Building ASM object sel4runtime/CMakeFiles/sel4runtime.dir/crt/sel4_arch/x86_64/crti.S.obj
+[44/272] Building ASM object sel4runtime/CMakeFiles/sel4runtime.dir/crt/sel4_arch/x86_64/crtn.S.obj
+[45/272] Building C object lib/CMakeFiles/os2sel4_os2exec.dir/__/out/gen-h10/loader/gen_constants.c.obj
+[46/272] Building ASM object sel4runtime/CMakeFiles/sel4runtime.dir/crt/sel4_arch/x86_64/crt0.S.obj
+[47/272] Building ASM object sel4runtime/CMakeFiles/sel4runtime.dir/crt/sel4_arch/x86_64/sel4_crt0.S.obj
+[48/272] Linking C static library lib/libkal42_objclient.a
+[49/272] Building C object lib/CMakeFiles/kal42_clock.dir/clock/clock.c.obj
+[50/272] Linking C static library lib/libos2sel4_lx.a
+[51/272] Building C object lib/CMakeFiles/os2sel4_os2exec.dir/os2exec/busqueda.c.obj
+[52/272] Building C object lib/CMakeFiles/os2sel4_os2exec.dir/os2exec/ldt.c.obj
+[53/272] Building C object lib/CMakeFiles/kal42_objref.dir/objref/objref.c.obj
+[54/272] Building C object sel4runtime/CMakeFiles/sel4runtime.dir/src/init.c.obj
+[55/272] Building C object sel4runtime/CMakeFiles/sel4runtime.dir/src/memset.c.obj
+[56/272] Building C object sel4runtime/CMakeFiles/sel4runtime.dir/src/memcpy.c.obj
+[57/272] Building ASM object lib/CMakeFiles/kal42_boot.dir/boot/arch/x86_64/thread_entry.S.obj
+[58/272] Building C object sel4runtime/CMakeFiles/sel4runtime.dir/src/vsyscall.c.obj
+[59/272] Building C object lib/CMakeFiles/os2sel4_os2exec.dir/os2exec/proceso.c.obj
+[60/272] Building C object lib/CMakeFiles/os2sel4_os2exec.dir/os2exec/registro.c.obj
+[61/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_console_client.c.obj
+[62/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_interrupt_client.c.obj
+[63/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_files_client.c.obj
+[64/272] Building C object libsel4/CMakeFiles/sel4.dir/src/sel4_bootinfo.c.obj
+[65/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_io_client.c.obj
+[66/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_objects_client.c.obj
+[67/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_objref_client.c.obj
+[68/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_os2mem_client.c.obj
+[69/272] Linking C static library libsel4/libsel4.a
+[70/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_os2proc_client.c.obj
+[71/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_os2sem_client.c.obj
+[72/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_os2sys_client.c.obj
+[73/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_proclife_client.c.obj
+[74/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_proc_client.c.obj
+[75/272] Building C object sel4runtime/CMakeFiles/sel4runtime.dir/src/start_root.c.obj
+[76/272] Building C object sel4runtime/CMakeFiles/sel4runtime.dir/src/start.c.obj
+[77/272] Building C object sel4runtime/CMakeFiles/sel4runtime.dir/src/crt1.c.obj
+[78/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_route.c.obj
+[79/272] Building C object kernel/CMakeFiles/kernel_all_pp_prune_wrapper_temp_lib.dir/kernel_all_pp_prune_wrapper_temp.c.obj
+[80/272] Building C object sel4runtime/CMakeFiles/sel4runtime.dir/src/env.c.obj
+[81/272] Building C object lib/CMakeFiles/kal42_transport.dir/transport-sel4/transport.c.obj
+[82/272] Building C object lib/CMakeFiles/kal42_call.dir/transport-sel4/call.c.obj
+[83/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_task_client.c.obj
+[84/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_time_client.c.obj
+[85/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_vm_client.c.obj
+[86/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_text_client.c.obj
+[87/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_vmctl_client.c.obj
+[88/272] Building C object lib/CMakeFiles/os2sel4_clients.dir/__/out/gen-h10/client/gen_xfer_client.c.obj
+[89/272] Building C object lib/CMakeFiles/kal42_boot.dir/boot/boot.c.obj
+[90/272] Generating kernel_all_pp_prune.c
+[91/272] Building C object lib/CMakeFiles/kal42_uart.dir/uart/uart_rx.c.obj
+[92/272] Building C object lib/CMakeFiles/kal42_clock.dir/clock/arch/x86_64/counter.c.obj
+[93/272] Linking C static library lib/libkal42_transport.a
+[94/272] Building C object lib/CMakeFiles/os2sel4_os2tick.dir/os2tick/os2tick.c.obj
+[95/272] Building C object lib/CMakeFiles/os2bloque.dir/os2bloque/os2bloque.c.obj
+[96/272] Linking C static library lib/libkal42_marks.a
+[97/272] Building C object lib/CMakeFiles/os2signal.dir/os2signal/os2signal.c.obj
+[98/272] Building C object lib/CMakeFiles/os2hijos.dir/os2hijos/os2hijos.c.obj
+[99/272] Linking C static library sel4runtime/libsel4runtime.a
+[100/272] Building C object lib/CMakeFiles/kal42_consola.dir/consola/celdas.c.obj
+[101/272] Linking C static library lib/libtextses.a
+[102/272] Building C object lib/CMakeFiles/kal42_consola.dir/consola/consola.c.obj
+[103/272] Building C object lib/CMakeFiles/kal42_consola.dir/consola/line.c.obj
+[104/272] Building C object lib/CMakeFiles/kal42_consola.dir/consola/arch/x86_64/set1.c.obj
+[105/272] Building C object lib/CMakeFiles/os2term.dir/os2term/os2term.c.obj
+[106/272] Generating from generated/plat_mode/machine/hardware.bf.pbf
+[107/272] Building C object lib/CMakeFiles/kal42_consola.dir/consola/reads.c.obj
+[108/272] Building C object lib/CMakeFiles/os2sem.dir/os2sem/os2sem.c.obj
+[109/272] Linking C static library lib/libkal42_boot.a
+[110/272] Linking C static library lib/libkal42_epoch.a
+[111/272] Creating C input file for preprocessor
+[112/272] Building C object lib/CMakeFiles/os2sel4_guestmem.dir/guestmem/guestmem.c.obj
+[113/272] Linking C static library lib/libkal42_objref.a
+[114/272] Building C object kernel/CMakeFiles/kernel_bf_gen_target_11_pbf_temp_lib.dir/kernel_bf_gen_target_11_pbf_temp.c.obj
+[115/272] Linking C static library lib/libos2sel4_os2exec.a
+[116/272] Building C object lib/CMakeFiles/kal42_files.dir/__/roottask/cpio.c.obj
+[117/272] Building C object lib/CMakeFiles/kal42_files.dir/files/ram.c.obj
+[118/272] Linking C static library lib/libkal42_call.a
+[119/272] Building C object lib/CMakeFiles/kal42_files.dir/files/bootfs.c.obj
+[120/272] Generating generated/arch/object/structures.bf.pbf
+[121/272] Building C object lib/CMakeFiles/kal42_sel4arch.dir/sel4arch/arch/x86_64/sel4arch.c.obj
+[122/272] Building C object lib/CMakeFiles/kal42_uart.dir/uart/arch/x86_64/uart.c.obj
+[123/272] Building C object lib/CMakeFiles/kal42_srvloop.dir/srvloop/srvloop.c.obj
+[124/272] Building C object lib/CMakeFiles/kal42_files.dir/files/files.c.obj
+[125/272] Building C object lib/CMakeFiles/kal42_srvloop.dir/srvloop/defer.c.obj
+[126/272] Building C object lib/CMakeFiles/kal42_pipes.dir/pipes/pipes.c.obj
+[127/272] Linking C static library lib/libos2bloque.a
+[128/272] Linking C static library lib/libos2sel4_os2tick.a
+[129/272] Linking C static library lib/libkal42_clock.a
+[130/272] Building C object lib/CMakeFiles/os2sel4_os2exec_sel4.dir/os2exec/servicios.c.obj
+[131/272] Linking C static library lib/libos2hijos.a
+[132/272] Linking C static library lib/libkal42_sel4arch.a
+[133/272] Linking C static library lib/libkal42_uart.a
+[134/272] Linking C static library lib/libos2signal.a
+[135/272] Linking C static library lib/libkal42_consola.a
+[136/272] Linking C static library lib/libkal42_srvloop.a
+[137/272] Linking C static library lib/libos2term.a
+[138/272] Linking C static library lib/libos2sel4_guestmem.a
+[139/272] Linking C static library lib/libos2sem.a
+[140/272] Linking C static library lib/libkal42_pipes.a
+[141/272] Building C object servers/time/CMakeFiles/time.dir/alarmas.c.obj
+[142/272] Linking C static library lib/libos2sel4_clients.a
+[143/272] Generating from generated/arch/object/structures.bf.pbf
+[144/272] Linking C static library lib/libkal42_files.a
+[145/272] Building C object servers/time/CMakeFiles/time.dir/late.c.obj
+[146/272] Building C object servers/time/CMakeFiles/time.dir/plazos.c.obj
+[147/272] Creating C input file for preprocessor
+[148/272] Building C object kernel/CMakeFiles/kernel_bf_gen_target_111_pbf_temp_lib.dir/kernel_bf_gen_target_111_pbf_temp.c.obj
+[149/272] Building C object servers/time/CMakeFiles/time.dir/__/__/out/gen-h10/servers/time/gen_time_demux.c.obj
+[150/272] Building C object servers/time/CMakeFiles/time.dir/__/__/out/gen-h10/servers/time/gen_proclife_demux.c.obj
+[151/272] Building C object servers/time/CMakeFiles/time.dir/__/__/out/gen-h10/servers/time/gen_interrupt_demux.c.obj
+[152/272] Generating generated/sel4/shared_types.bf.pbf
+[153/272] Linking C static library lib/libos2sel4_os2exec_sel4.a
+[154/272] Building C object lib/CMakeFiles/kal42_rt.dir/boot/rt.c.obj
+[155/272] Building C object servers/memory/CMakeFiles/memory.dir/reservas.c.obj
+[156/272] Building C object servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h10/servers/memory/gen_vm_demux.c.obj
+[157/272] Building C object servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h10/servers/memory/gen_proclife_demux.c.obj
+[158/272] Building C object servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h10/servers/memory/gen_vmctl_demux.c.obj
+[159/272] Generating from generated/sel4/shared_types.bf.pbf
+[160/272] Building C object servers/objects/CMakeFiles/objects.dir/tabla.c.obj
+[161/272] Building C object servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h10/servers/objects/gen_objects_demux.c.obj
+[162/272] Building C object servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h10/servers/objects/gen_proclife_demux.c.obj
+[163/272] Building C object servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h10/servers/proc/gen_proc_demux.c.obj
+[164/272] Building C object servers/proc/CMakeFiles/proc.dir/procesos.c.obj
+[165/272] Building C object servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h10/servers/proc/gen_proc_table.c.obj
+[166/272] Building C object servers/console/CMakeFiles/console.dir/__/__/out/gen-h10/servers/console/gen_console_demux.c.obj
+[167/272] Building C object servers/console/CMakeFiles/console.dir/__/__/out/gen-h10/servers/console/gen_io_demux.c.obj
+[168/272] Building C object servers/time/CMakeFiles/time.dir/arch/x86_64/pit.c.obj
+[169/272] Building C object servers/console/CMakeFiles/console.dir/__/__/out/gen-h10/servers/console/gen_objref_demux.c.obj
+[170/272] Building C object servers/time/CMakeFiles/time.dir/time.c.obj
+[171/272] Building C object servers/console/CMakeFiles/console.dir/__/__/out/gen-h10/servers/console/gen_xfer_demux.c.obj
+[172/272] Building C object servers/console/CMakeFiles/console.dir/__/__/out/gen-h10/servers/console/gen_proclife_demux.c.obj
+[173/272] Building C object servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj
+[174/272] Building C object servers/memory/CMakeFiles/memory.dir/objetos.c.obj
+[175/272] Building C object servers/memory/CMakeFiles/memory.dir/arch/x86_64/soporte.c.obj
+[176/272] Building C object servers/memory/CMakeFiles/memory.dir/arch/x86_64/arch.c.obj
+[177/272] Building C object servers/memory/CMakeFiles/memory.dir/memory.c.obj
+[178/272] Building C object servers/console/CMakeFiles/console.dir/__/__/out/gen-h10/servers/console/gen_interrupt_demux.c.obj
+[179/272] Building C object servers/console/CMakeFiles/console.dir/__/__/out/gen-h10/servers/console/gen_text_demux.c.obj
+[180/272] Building C object servers/objects/CMakeFiles/objects.dir/objects.c.obj
+[181/272] Building C object servers/files/CMakeFiles/files.dir/__/__/out/gen-h10/servers/files/gen_io_demux.c.obj
+[182/272] Building C object servers/files/CMakeFiles/files.dir/__/__/out/gen-h10/servers/files/gen_objref_demux.c.obj
+[183/272] Building C object servers/memory/CMakeFiles/memory.dir/mapeo.c.obj
+[184/272] Building C object servers/files/CMakeFiles/files.dir/__/__/out/gen-h10/servers/files/gen_xfer_demux.c.obj
+[185/272] Building C object servers/proc/CMakeFiles/proc.dir/proc.c.obj
+[186/272] Building C object servers/files/CMakeFiles/files.dir/arch/x86_64/ata_pio.c.obj
+[187/272] Building C object servers/files/CMakeFiles/files.dir/__/__/out/gen-h10/servers/files/gen_proclife_demux.c.obj
+[188/272] Building C object servers/files/CMakeFiles/files.dir/__/__/out/gen-h10/servers/files/gen_files_demux.c.obj
+[189/272] Building C object servers/files/CMakeFiles/files.dir/__/__/lib/bloques/bloques.c.obj
+[190/272] Building C object servers/files/CMakeFiles/files.dir/__/__/lib/bloques/particion.c.obj
+[191/272] Building C object servers/pipes/CMakeFiles/pipes.dir/__/__/out/gen-h10/servers/pipes/gen_xfer_demux.c.obj
+[192/272] Building C object servers/pipes/CMakeFiles/pipes.dir/__/__/out/gen-h10/servers/pipes/gen_proclife_demux.c.obj
+[193/272] Building C object servers/pipes/CMakeFiles/pipes.dir/__/__/out/gen-h10/servers/pipes/gen_io_demux.c.obj
+[194/272] Building C object servers/pipes/CMakeFiles/pipes.dir/__/__/out/gen-h10/servers/pipes/gen_objref_demux.c.obj
+[195/272] Building C object servers/pipes/CMakeFiles/pipes.dir/__/__/out/gen-h10/servers/pipes/gen_interrupt_demux.c.obj
+[196/272] Building C object servers/files/CMakeFiles/files.dir/disco.c.obj
+[197/272] Building C object servers/console/CMakeFiles/console.dir/serie.c.obj
+[198/272] Building C object servers/files/CMakeFiles/files.dir/__/__/lib/files/fat16.c.obj
+[199/272] Building C object servers/os2/CMakeFiles/os2.dir/arch/x86_64/excepcion.c.obj
+[200/272] Building C object servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h10/roottask/gen_boot_table.c.obj
+[201/272] Building C object servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h10/servers/os2/gen_os2sys_demux.c.obj
+[202/272] Building C object servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h10/servers/os2/gen_os2mem_demux.c.obj
+[203/272] Building C object servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h10/servers/os2/gen_os2sem_demux.c.obj
+[204/272] Building C object servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h10/servers/os2/gen_os2proc_demux.c.obj
+[205/272] Building C object servers/console/CMakeFiles/console.dir/console.c.obj
+[206/272] Building C object monitor/CMakeFiles/monitor.dir/gdt.c.obj
+[207/272] Building C object monitor/CMakeFiles/monitor.dir/vmcs.c.obj
+[208/272] Building C object monitor/CMakeFiles/monitor.dir/salidas.c.obj
+[209/272] Building C object servers/console/CMakeFiles/console.dir/arch/x86_64/vga.c.obj
+[210/272] Building C object monitor/CMakeFiles/monitor.dir/paginacion.c.obj
+[211/272] Building C object monitor/CMakeFiles/monitor.dir/ldt.c.obj
+[212/272] Building C object servers/console/CMakeFiles/console.dir/arch/x86_64/i8042.c.obj
+[213/272] Building C object monitor/CMakeFiles/monitor.dir/contexto.c.obj
+[214/272] Building C object monitor/CMakeFiles/monitor.dir/cs16.c.obj
+[215/272] Creating C input file for preprocessor
+[216/272] Building C object monitor/CMakeFiles/monitor.dir/marco.c.obj
+[217/272] Creating C input file for preprocessor
+[218/272] Building C object kernel/CMakeFiles/linker_ld_wrapper_temp_lib.dir/linker_ld_wrapper_temp.c.obj
+[219/272] Building C object servers/files/CMakeFiles/files.dir/arch/x86_64/ata_puertos.c.obj
+[220/272] Generating linker.lds_pp
+[221/272] Building C object servers/files/CMakeFiles/files.dir/servidor.c.obj
+[222/272] Building C object servers/pipes/CMakeFiles/pipes.dir/pipes.c.obj
+[223/272] Linking C executable servers/time/time
+[224/272] Linking C executable servers/objects/objects
+[225/272] Linking C executable servers/proc/proc
+[226/272] Linking C executable servers/memory/memory
+[227/272] Linking C executable servers/console/console
+[228/272] Linking C executable servers/pipes/pipes
+[229/272] Linking C executable servers/files/files
+[230/272] Building C object monitor/CMakeFiles/monitor.dir/__/out/gen-h10/monitor/gen_dispatch.c.obj
+[231/272] Building C object kernel/CMakeFiles/kernel_i_wrapper_temp_lib.dir/kernel_all_copy.c.obj
+[232/272] Generating kernel_all.i
+[233/272] Generating circular_includes_valid
+[234/272] Building ASM object kernel/CMakeFiles/kernel.elf.dir/src/arch/x86/64/machine_asm.S.obj
+[235/272] Building ASM object kernel/CMakeFiles/kernel.elf.dir/src/arch/x86/idle.S.obj
+[236/272] Building C object monitor/CMakeFiles/monitor.dir/monitor.c.obj
+[237/272] Building ASM object kernel/CMakeFiles/kernel.elf.dir/src/arch/x86/64/head.S.obj
+[238/272] Building ASM object kernel/CMakeFiles/kernel.elf.dir/src/arch/x86/multiboot.S.obj
+[239/272] Building ASM object kernel/CMakeFiles/kernel.elf.dir/src/arch/x86/64/traps.S.obj
+[240/272] Linking C executable monitor/monitor
+[241/272] Building C object servers/os2/CMakeFiles/os2.dir/os2.c.obj
+[242/272] Linking C executable servers/os2/os2
+[243/272] Generating cpio/console
+[244/272] Generating cpio/memory
+[245/272] Generating cpio/files
+[246/272] Generating cpio/monitor
+[247/272] Generating cpio/NLS.DLL
+[248/272] Generating cpio/H10SH.EXE
+[249/272] Generating cpio/os2
+[250/272] Generating cpio/proc
+[251/272] Generating cpio/DOSCALLS.DLL
+[252/272] Generating cpio/time
+[253/272] Generating cpio/pipes
+[254/272] Generating cpio/objects
+[255/272] Generate CPIO archive archive.o
+[256/272] Generating archive_4k.o
+[257/272] Building C object roottask/CMakeFiles/roottask.dir/cpio.c.obj
+[258/272] Building C object roottask/CMakeFiles/roottask.dir/__/out/gen-h10/roottask/gen_boot_table.c.obj
+[259/272] Building C object roottask/CMakeFiles/roottask.dir/elf.c.obj
+[260/272] Building C object roottask/CMakeFiles/roottask.dir/__/out/gen-h10/servers/root/gen_task_demux.c.obj
+[261/272] Building C object roottask/CMakeFiles/roottask.dir/arch/x86_64/soporte.c.obj
+[262/272] Building C object roottask/CMakeFiles/roottask.dir/alloc.c.obj
+[263/272] Building C object roottask/CMakeFiles/roottask.dir/arch/x86_64/vtx_probe.c.obj
+[264/272] Building C object roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj
+[265/272] Building C object roottask/CMakeFiles/roottask.dir/servicio.c.obj
+[266/272] Building C object roottask/CMakeFiles/roottask.dir/main.c.obj
+[267/272] Building C object roottask/CMakeFiles/roottask.dir/tareas.c.obj
+[268/272] Linking C executable roottask/roottask
+[269/272] Building C object kernel/CMakeFiles/kernel.elf.dir/kernel_all.c.obj
+[270/272] Linking C executable kernel/kernel.elf
+/usr/bin/ld: warning: kernel/kernel.elf has a LOAD segment with RWX permissions
+[271/272] Generating ../images/roottask-image-x86_64-pc99
+[272/272] objcopy kernel into bootable elf
+xorriso 1.5.6 : RockRidge filesystem manipulator, libburnia project.
+
+xorriso : NOTE : Environment variable SOURCE_DATE_EPOCH encountered with value 1798242731
+Drive current: -outdev 'stdio:/os2sel4/out/B-h10/os2sel4.iso'
+Media current: stdio file, overwriteable
+Media status : is blank
+Media summary: 0 sessions, 0 data blocks, 0 data, 40.2g free
+Added to ISO image: directory '/'='/tmp/grub.8TYKSZ'
+Added to ISO image: directory '/'='/os2sel4/out/build-B-h10/iso'
+xorriso : NOTE : Copying to System Area: 512 bytes from file '/usr/lib/grub/i386-pc/boot_hybrid.img'
+ISO image produced: 4648 sectors
+Written to medium : 4648 sectors at LBA 0
+Writing to 'stdio:/os2sel4/out/B-h10/os2sel4.iso' completed successfully.
+
+Imágenes de B (h10) en out/B-h10/:
+total 16812
+-rwxr-xr-x 1 root root 3293768 Dec 26 00:01 kernel.elf
+-rwxr-xr-x 1 root root 3283520 Dec 26 00:01 kernel.elf32
+-rw-r--r-- 1 root root 9519104 Dec 26 00:01 os2sel4.iso
+-rwxr-xr-x 1 root root 1110624 Dec 26 00:01 roottask.elf

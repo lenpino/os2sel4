@@ -1,0 +1,9 @@
+== h10 en B, demostración manual
+estado: interrumpida
+carpeta: out/corridas/h10/2026-12-25T214843-B-prueba-interrumpida
+imagen: out/corridas/h10/2026-12-25T214704-B
+ok     COM2: os2: exec H10SH.EXE pid=1
+FALLA  COM2: sin «os2: fin pid=1» de H10SH.EXE
+== comprobador del anfitrión sobre el disco
+comprobador: /Users/lenpino/os2sel4/out/corridas/h10/2026-12-25T214843-B-prueba-interrumpida/disco.img inicio=63 hallazgos=0 archivos=10 directorios=0 usados=31 libres=64079
+comprobador: rc=0

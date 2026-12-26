@@ -1,0 +1,4 @@
+commit 8fa8caf5ac047db0a774b7db9354b6ce1cd7729a
+cambios sin commit:
+?? docs/assets/tusk4-logo-mono.png
+?? docs/investigacion/h10/2026-12-25-h10e-e2/

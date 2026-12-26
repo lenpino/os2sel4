@@ -1,0 +1,6 @@
+S0 H10KID.h10.bs disk_rc=0
+S0 H10KID.h10.bs disk=3
+S0 H10KID.h10.bs dir_c=""
+S0 H10KID.h10.bs dir_c_rc=0
+S0 H10KID.h10.bs dir_e=""
+S0 H10KID.h10.bs dir_e_rc=0

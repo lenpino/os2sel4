@@ -1,0 +1,989 @@
+S7 consola
+S0 H10DS.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10DS.sig2.auto set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+S0 H10SIG2.auto ack_1_rc=0
+S0 H10SIG2.auto ack_3_rc=0
+S0 H10SIG2.auto ack_4_rc=0
+S0 H10SIG2.auto ack_0_rc=209
+S0 H10SIG2.auto ack_5_rc=209
+S0 H10SIG2.auto unset0_rc=300
+S0 H10SIG2.auto unset0_times=0xEEEEEEEE
+S0 H10SIG2.auto set1_rc=0
+S0 H10SIG2.auto set1_times=0x00000001
+S0 H10SIG2.auto set2_rc=0
+S0 H10SIG2.auto set2_times=0x00000002
+S0 H10SIG2.auto unset1_rc=0
+S0 H10SIG2.auto unset1_times=0x00000001
+S0 H10SIG2.auto unset2_rc=0
+S0 H10SIG2.auto unset2_times=0x00000000
+S0 H10SIG2.auto unset3_rc=300
+S0 H10SIG2.auto unset3_times=0xEEEEEEEE
+S0 H10SIG2.auto flag2_rc=1
+S0 H10SIG2.auto flag2_times=0xEEEEEEEE
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.auto exec_rc=0
+S0 H10DS.sig2.auto code_terminate=0x00000000
+S0 H10DS.sig2.auto code_result=0x00000000
+S0 H10DS.sig2.auto signals=0
+S0 H10DS.sig2.auto signal_type=0
+S0 H10DS.sig2.auto unset_rc=0
+S0 H10DS.sig2.m0 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case m0
+S0 H10SIG2.m0 parent_cfg="foco"
+S0 H10SIG2.m0 kid="hijo m0 bucle nada"
+S0 H10SIG2.m0 parent_handler_rc=0
+S0 H10SIG2.m0 parent_focus_rc=0
+S0 H10SIG2.m0 parent_focus_times=0x00000001
+S0 H10SIG2.m0 t_exec=558
+S0 H10SIG2K.m0 kid_wait="bucle"
+S0 H10SIG2K.m0 kid_cfg="nada"
+S0 H10SIG2K.m0 kid_t_wait=558
+KID m0: WAITING. Press Ctrl+C once now. Window of 20 s.
+S0 H10SIG2K.m0 kid_t_end=20584
+S0 H10SIG2K.m0 kid_ms=20026
+KID m0: window over. Do not press anything.
+S0 H10SIG2K.m0 kid_signals=0
+S0 H10SIG2K.m0 kid_end=7
+PARENT: signal received, number 1
+S0 H10SIG2.m0 exec_rc=0
+S0 H10SIG2.m0 code_terminate=0x00000000
+S0 H10SIG2.m0 code_result=0x00000007
+S0 H10SIG2.m0 t_return=20584
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.m0 t_grace_end=25668
+S0 H10SIG2.m0 parent_signals=1
+S0 H10SIG2.m0 parent_sig1_num=1
+S0 H10SIG2.m0 parent_sig1_t=20584
+S0 H10SIG2.m0 parent_sig1_depth=1
+S0 H10SIG2.m0 parent_sig1_ack=0x00000000
+H10SIG2: end of case m0
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.m0 exec_rc=0
+S0 H10DS.sig2.m0 code_terminate=0x00000000
+S0 H10DS.sig2.m0 code_result=0x00000000
+S0 H10DS.sig2.m0 signals=0
+S0 H10DS.sig2.m0 signal_type=0
+S0 H10DS.sig2.m0 unset_rc=0
+S0 H10DS.sig2.m1 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case m1
+S0 H10SIG2.m1 parent_cfg="foco"
+S0 H10SIG2.m1 kid="hijo m1 bucle manejador"
+S0 H10SIG2.m1 parent_handler_rc=0
+S0 H10SIG2.m1 parent_focus_rc=0
+S0 H10SIG2.m1 parent_focus_times=0x00000001
+S0 H10SIG2.m1 t_exec=25699
+S0 H10SIG2K.m1 kid_wait="bucle"
+S0 H10SIG2K.m1 kid_cfg="manejador"
+S0 H10SIG2K.m1 kid_handler_rc=0
+S0 H10SIG2K.m1 kid_t_wait=25699
+KID m1: WAITING. Press Ctrl+C once now. Window of 20 s.
+S0 H10SIG2K.m1 kid_t_end=45725
+S0 H10SIG2K.m1 kid_ms=20026
+KID m1: window over. Do not press anything.
+S0 H10SIG2K.m1 kid_signals=0
+S0 H10SIG2K.m1 kid_end=7
+PARENT: signal received, number 1
+S0 H10SIG2.m1 exec_rc=0
+S0 H10SIG2.m1 code_terminate=0x00000000
+S0 H10SIG2.m1 code_result=0x00000007
+S0 H10SIG2.m1 t_return=45725
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.m1 t_grace_end=50809
+S0 H10SIG2.m1 parent_signals=1
+S0 H10SIG2.m1 parent_sig1_num=1
+S0 H10SIG2.m1 parent_sig1_t=45725
+S0 H10SIG2.m1 parent_sig1_depth=1
+S0 H10SIG2.m1 parent_sig1_ack=0x00000000
+H10SIG2: end of case m1
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.m1 exec_rc=0
+S0 H10DS.sig2.m1 code_terminate=0x00000000
+S0 H10DS.sig2.m1 code_result=0x00000000
+S0 H10DS.sig2.m1 signals=0
+S0 H10DS.sig2.m1 signal_type=0
+S0 H10DS.sig2.m1 unset_rc=0
+S0 H10DS.sig2.m2 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case m2
+S0 H10SIG2.m2 parent_cfg="foco"
+S0 H10SIG2.m2 kid="hijo m2 dormir manejador"
+S0 H10SIG2.m2 parent_handler_rc=0
+S0 H10SIG2.m2 parent_focus_rc=0
+S0 H10SIG2.m2 parent_focus_times=0x00000001
+S0 H10SIG2.m2 t_exec=50840
+S0 H10SIG2K.m2 kid_wait="dormir"
+S0 H10SIG2K.m2 kid_cfg="manejador"
+S0 H10SIG2K.m2 kid_handler_rc=0
+S0 H10SIG2K.m2 kid_t_wait=50840
+KID m2: WAITING. Press Ctrl+C once now. Window of 20 s.
+S0 H10SIG2K.m2 kid_sleep_rc=0
+S0 H10SIG2K.m2 kid_t_end=70866
+S0 H10SIG2K.m2 kid_ms=20026
+KID m2: window over. Do not press anything.
+S0 H10SIG2K.m2 kid_signals=0
+S0 H10SIG2K.m2 kid_end=7
+PARENT: signal received, number 1
+S0 H10SIG2.m2 exec_rc=0
+S0 H10SIG2.m2 code_terminate=0x00000000
+S0 H10SIG2.m2 code_result=0x00000007
+S0 H10SIG2.m2 t_return=70866
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.m2 t_grace_end=75981
+S0 H10SIG2.m2 parent_signals=1
+S0 H10SIG2.m2 parent_sig1_num=1
+S0 H10SIG2.m2 parent_sig1_t=70866
+S0 H10SIG2.m2 parent_sig1_depth=1
+S0 H10SIG2.m2 parent_sig1_ack=0x00000000
+H10SIG2: end of case m2
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.m2 exec_rc=0
+S0 H10DS.sig2.m2 code_terminate=0x00000000
+S0 H10DS.sig2.m2 code_result=0x00000000
+S0 H10DS.sig2.m2 signals=0
+S0 H10DS.sig2.m2 signal_type=0
+S0 H10DS.sig2.m2 unset_rc=0
+S0 H10DS.sig2.f1 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case f1
+S0 H10SIG2.f1 parent_cfg="foco"
+S0 H10SIG2.f1 kid="hijo f1 bucle foco2"
+S0 H10SIG2.f1 parent_handler_rc=0
+S0 H10SIG2.f1 parent_focus_rc=0
+S0 H10SIG2.f1 parent_focus_times=0x00000001
+S0 H10SIG2.f1 t_exec=76012
+S0 H10SIG2K.f1 kid_wait="bucle"
+S0 H10SIG2K.f1 kid_cfg="foco2"
+S0 H10SIG2K.f1 kid_handler_rc=0
+S0 H10SIG2K.f1 kid_focus1_rc=0
+S0 H10SIG2K.f1 kid_focus1_times=0x00000001
+S0 H10SIG2K.f1 kid_focus2_rc=0
+S0 H10SIG2K.f1 kid_focus2_times=0x00000002
+S0 H10SIG2K.f1 kid_unfocus1_rc=0
+S0 H10SIG2K.f1 kid_unfocus1_times=0x00000001
+S0 H10SIG2K.f1 kid_t_wait=76012
+KID f1: WAITING. Press Ctrl+C once now. Window of 20 s.
+KID: signal received, number 1
+S0 H10SIG2K.f1 kid_t_end=76198
+S0 H10SIG2K.f1 kid_ms=186
+KID f1: window over. Do not press anything.
+S0 H10SIG2K.f1 kid_signals=1
+S0 H10SIG2K.f1 kid_sig1_num=1
+S0 H10SIG2K.f1 kid_sig1_t=76198
+S0 H10SIG2K.f1 kid_sig1_depth=1
+S0 H10SIG2K.f1 kid_sig1_ack=0x00000000
+S0 H10SIG2K.f1 kid_end=7
+S0 H10SIG2.f1 exec_rc=0
+S0 H10SIG2.f1 code_terminate=0x00000000
+S0 H10SIG2.f1 code_result=0x00000007
+S0 H10SIG2.f1 t_return=76229
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.f1 t_grace_end=81313
+S0 H10SIG2.f1 parent_signals=0
+H10SIG2: end of case f1
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.f1 exec_rc=0
+S0 H10DS.sig2.f1 code_terminate=0x00000000
+S0 H10DS.sig2.f1 code_result=0x00000000
+S0 H10DS.sig2.f1 signals=0
+S0 H10DS.sig2.f1 signal_type=0
+S0 H10DS.sig2.f1 unset_rc=0
+S0 H10DS.sig2.f2 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case f2
+S0 H10SIG2.f2 parent_cfg="foco"
+S0 H10SIG2.f2 kid="hijo f2 bucle focou"
+S0 H10SIG2.f2 parent_handler_rc=0
+S0 H10SIG2.f2 parent_focus_rc=0
+S0 H10SIG2.f2 parent_focus_times=0x00000001
+S0 H10SIG2.f2 t_exec=81344
+S0 H10SIG2K.f2 kid_wait="bucle"
+S0 H10SIG2K.f2 kid_cfg="focou"
+S0 H10SIG2K.f2 kid_handler_rc=0
+S0 H10SIG2K.f2 kid_focus1_rc=0
+S0 H10SIG2K.f2 kid_focus1_times=0x00000001
+S0 H10SIG2K.f2 kid_unfocus1_rc=0
+S0 H10SIG2K.f2 kid_unfocus1_times=0x00000000
+S0 H10SIG2K.f2 kid_t_wait=81344
+KID f2: WAITING. Press Ctrl+C once now. Window of 20 s.
+S0 H10SIG2K.f2 kid_t_end=101370
+S0 H10SIG2K.f2 kid_ms=20026
+KID f2: window over. Do not press anything.
+S0 H10SIG2K.f2 kid_signals=0
+S0 H10SIG2K.f2 kid_end=7
+PARENT: signal received, number 1
+S0 H10SIG2.f2 exec_rc=0
+S0 H10SIG2.f2 code_terminate=0x00000000
+S0 H10SIG2.f2 code_result=0x00000007
+S0 H10SIG2.f2 t_return=101370
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.f2 t_grace_end=106454
+S0 H10SIG2.f2 parent_signals=1
+S0 H10SIG2.f2 parent_sig1_num=1
+S0 H10SIG2.f2 parent_sig1_t=101370
+S0 H10SIG2.f2 parent_sig1_depth=1
+S0 H10SIG2.f2 parent_sig1_ack=0x00000000
+H10SIG2: end of case f2
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.f2 exec_rc=0
+S0 H10DS.sig2.f2 code_terminate=0x00000000
+S0 H10DS.sig2.f2 code_result=0x00000000
+S0 H10DS.sig2.f2 signals=0
+S0 H10DS.sig2.f2 signal_type=0
+S0 H10DS.sig2.f2 unset_rc=0
+S0 H10DS.sig2.f3 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case f3
+S0 H10SIG2.f3 parent_cfg="foco"
+S0 H10SIG2.f3 kid="hijo f3 ya foco"
+S0 H10SIG2.f3 parent_handler_rc=0
+S0 H10SIG2.f3 parent_focus_rc=0
+S0 H10SIG2.f3 parent_focus_times=0x00000001
+S0 H10SIG2.f3 t_exec=106485
+S0 H10SIG2K.f3 kid_wait="ya"
+S0 H10SIG2K.f3 kid_cfg="foco"
+S0 H10SIG2K.f3 kid_handler_rc=0
+S0 H10SIG2K.f3 kid_focus1_rc=0
+S0 H10SIG2K.f3 kid_focus1_times=0x00000001
+S0 H10SIG2K.f3 kid_t_wait=106485
+S0 H10SIG2K.f3 kid_t_end=106485
+S0 H10SIG2K.f3 kid_ms=0
+S0 H10SIG2K.f3 kid_signals=0
+S0 H10SIG2K.f3 kid_end=7
+S0 H10SIG2.f3 exec_rc=0
+S0 H10SIG2.f3 code_terminate=0x00000000
+S0 H10SIG2.f3 code_result=0x00000007
+S0 H10SIG2.f3 t_return=106516
+PARENT: the child has ended. Press Ctrl+C once now. Window of 15 s.
+S0 H10SIG2.f3 t_ask=106516
+PARENT: signal received, number 1
+S0 H10SIG2.f3 t_ask_end=108779
+PARENT: window over. Do not press anything.
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.f3 t_grace_end=113863
+S0 H10SIG2.f3 parent_signals=1
+S0 H10SIG2.f3 parent_sig1_num=1
+S0 H10SIG2.f3 parent_sig1_t=106764
+S0 H10SIG2.f3 parent_sig1_depth=1
+S0 H10SIG2.f3 parent_sig1_ack=0x00000000
+H10SIG2: end of case f3
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.f3 exec_rc=0
+S0 H10DS.sig2.f3 code_terminate=0x00000000
+S0 H10DS.sig2.f3 code_result=0x00000000
+S0 H10DS.sig2.f3 signals=0
+S0 H10DS.sig2.f3 signal_type=0
+S0 H10DS.sig2.f3 unset_rc=0
+S0 H10DS.sig2.f4 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case f4
+S0 H10SIG2.f4 parent_cfg="manejador"
+S0 H10SIG2.f4 kid="hijo f4 ya foco"
+S0 H10SIG2.f4 parent_handler_rc=0
+S0 H10SIG2.f4 t_exec=113894
+S0 H10SIG2K.f4 kid_wait="ya"
+S0 H10SIG2K.f4 kid_cfg="foco"
+S0 H10SIG2K.f4 kid_handler_rc=0
+S0 H10SIG2K.f4 kid_focus1_rc=0
+S0 H10SIG2K.f4 kid_focus1_times=0x00000001
+S0 H10SIG2K.f4 kid_t_wait=113894
+S0 H10SIG2K.f4 kid_t_end=113894
+S0 H10SIG2K.f4 kid_ms=0
+S0 H10SIG2K.f4 kid_signals=0
+S0 H10SIG2K.f4 kid_end=7
+S0 H10SIG2.f4 exec_rc=0
+S0 H10SIG2.f4 code_terminate=0x00000000
+S0 H10SIG2.f4 code_result=0x00000007
+S0 H10SIG2.f4 t_return=113925
+PARENT: the child has ended. Press Ctrl+C once now. Window of 15 s.
+S0 H10SIG2.f4 t_ask=113925
+PARENT: signal received, number 3
+S0 H10SIG2.f4 t_ask_end=116188
+PARENT: window over. Do not press anything.
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.f4 t_grace_end=121272
+S0 H10SIG2.f4 parent_signals=1
+S0 H10SIG2.f4 parent_sig1_num=3
+S0 H10SIG2.f4 parent_sig1_t=114173
+S0 H10SIG2.f4 parent_sig1_depth=1
+S0 H10SIG2.f4 parent_sig1_ack=0x00000000
+H10SIG2: end of case f4
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.f4 exec_rc=0
+S0 H10DS.sig2.f4 code_terminate=0x00000000
+S0 H10DS.sig2.f4 code_result=0x00000000
+S0 H10DS.sig2.f4 signals=1
+S0 H10DS.sig2.f4 signal_type=3
+S0 H10DS.sig2.f4 unset_rc=0
+S0 H10DS.sig2.n1 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case n1
+S0 H10SIG2.n1 parent_cfg="foco"
+S0 H10SIG2.n1 kid="hijo n1 bucle focosin"
+S0 H10SIG2.n1 parent_handler_rc=0
+S0 H10SIG2.n1 parent_focus_rc=0
+S0 H10SIG2.n1 parent_focus_times=0x00000001
+S0 H10SIG2.n1 t_exec=121303
+S0 H10SIG2K.n1 kid_wait="bucle"
+S0 H10SIG2K.n1 kid_cfg="focosin"
+S0 H10SIG2K.n1 kid_focus1_rc=0
+S0 H10SIG2K.n1 kid_focus1_times=0x00000001
+S0 H10SIG2K.n1 kid_t_wait=121303
+KID n1: WAITING. Press Ctrl+C once now. Window of 20 s.
+S0 H10SIG2.n1 exec_rc=0
+S0 H10SIG2.n1 code_terminate=0x00000003
+S0 H10SIG2.n1 code_result=0x00000000
+S0 H10SIG2.n1 t_return=121551
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.n1 t_grace_end=126635
+S0 H10SIG2.n1 parent_signals=0
+H10SIG2: end of case n1
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.n1 exec_rc=0
+S0 H10DS.sig2.n1 code_terminate=0x00000000
+S0 H10DS.sig2.n1 code_result=0x00000000
+S0 H10DS.sig2.n1 signals=0
+S0 H10DS.sig2.n1 signal_type=0
+S0 H10DS.sig2.n1 unset_rc=0
+S0 H10DS.sig2.n2 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case n2
+S0 H10SIG2.n2 parent_cfg="foco"
+S0 H10SIG2.n2 kid="hijo n2 leer focosin"
+S0 H10SIG2.n2 parent_handler_rc=0
+S0 H10SIG2.n2 parent_focus_rc=0
+S0 H10SIG2.n2 parent_focus_times=0x00000001
+S0 H10SIG2.n2 t_exec=126666
+S0 H10SIG2K.n2 kid_wait="leer"
+S0 H10SIG2K.n2 kid_cfg="focosin"
+S0 H10SIG2K.n2 kid_focus1_rc=0
+S0 H10SIG2K.n2 kid_focus1_times=0x00000001
+S0 H10SIG2K.n2 kid_t_wait=126666
+KID n2: WAITING. Press Ctrl+C once now. Window of 20 s.
+S0 H10SIG2.n2 exec_rc=0
+S0 H10SIG2.n2 code_terminate=0x00000003
+S0 H10SIG2.n2 code_result=0x00000000
+S0 H10SIG2.n2 t_return=126914
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.n2 t_grace_end=131998
+S0 H10SIG2.n2 parent_signals=0
+H10SIG2: end of case n2
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.n2 exec_rc=0
+S0 H10DS.sig2.n2 code_terminate=0x00000000
+S0 H10DS.sig2.n2 code_result=0x00000000
+S0 H10DS.sig2.n2 signals=0
+S0 H10DS.sig2.n2 signal_type=0
+S0 H10DS.sig2.n2 unset_rc=0
+S0 H10DS.sig2.n3 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case n3
+S0 H10SIG2.n3 parent_cfg="foco"
+S0 H10SIG2.n3 kid="hijo n3 leer busca"
+S0 H10SIG2.n3 parent_handler_rc=0
+S0 H10SIG2.n3 parent_focus_rc=0
+S0 H10SIG2.n3 parent_focus_times=0x00000001
+S0 H10SIG2.n3 t_exec=132029
+S0 H10SIG2K.n3 kid_wait="leer"
+S0 H10SIG2K.n3 kid_cfg="busca"
+S0 H10SIG2K.n3 kid_handler_rc=0
+S0 H10SIG2K.n3 kid_focus1_rc=0
+S0 H10SIG2K.n3 kid_focus1_times=0x00000001
+S0 H10SIG2K.n3 kid_t_wait=132029
+KID n3: WAITING. Press Ctrl+C once now. Window of 20 s.
+KID: signal received, number 1
+S0 H10SIG2K.n3 kid_signals=1
+S0 H10SIG2K.n3 kid_sig1_num=1
+S0 H10SIG2K.n3 kid_sig1_t=132277
+S0 H10SIG2K.n3 kid_sig1_depth=1
+S0 H10SIG2K.n3 kid_sig1_ack=0xEEEEEEEE
+S0 H10SIG2K.n3 kid_search_t=132277
+S0 H10SIG2.n3 exec_rc=0
+S0 H10SIG2.n3 code_terminate=0x00000003
+S0 H10SIG2.n3 code_result=0x00000000
+S0 H10SIG2.n3 t_return=132308
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.n3 t_grace_end=137392
+S0 H10SIG2.n3 parent_signals=0
+H10SIG2: end of case n3
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.n3 exec_rc=0
+S0 H10DS.sig2.n3 code_terminate=0x00000000
+S0 H10DS.sig2.n3 code_result=0x00000000
+S0 H10DS.sig2.n3 signals=0
+S0 H10DS.sig2.n3 signal_type=0
+S0 H10DS.sig2.n3 unset_rc=0
+S0 H10DS.sig2.b1 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case b1
+S0 H10SIG2.b1 parent_cfg="foco"
+S0 H10SIG2.b1 kid="hijo b1 leer foco"
+S0 H10SIG2.b1 parent_handler_rc=0
+S0 H10SIG2.b1 parent_focus_rc=0
+S0 H10SIG2.b1 parent_focus_times=0x00000001
+S0 H10SIG2.b1 pipe_rc=0
+S0 H10SIG2.b1 t_exec=137423
+S0 H10SIG2.b1 exec_rc=0
+S0 H10SIG2K.b1 kid_wait="leer"
+S0 H10SIG2K.b1 kid_cfg="foco"
+S0 H10SIG2K.b1 kid_handler_rc=0
+S0 H10SIG2K.b1 kid_focus1_rc=0
+S0 H10SIG2K.b1 kid_focus1_times=0x00000001
+S0 H10SIG2K.b1 kid_t_wait=137423
+KID b1: WAITING. Press Ctrl+C once now. Window of 20 s.
+KID: signal received, number 1
+S0 H10SIG2K.b1 kid_read_rc=95
+S0 H10SIG2K.b1 kid_read_pcb=0x00000000
+S0 H10SIG2K.b1 kid_t_end=137671
+S0 H10SIG2K.b1 kid_ms=248
+KID b1: window over. Do not press anything.
+S0 H10SIG2K.b1 kid_signals=1
+S0 H10SIG2K.b1 kid_sig1_num=1
+S0 H10SIG2K.b1 kid_sig1_t=137671
+S0 H10SIG2K.b1 kid_sig1_depth=1
+S0 H10SIG2K.b1 kid_sig1_ack=0x00000000
+S0 H10SIG2K.b1 kid_end=7
+S0 H10SIG2.b1 poll_done=1
+S0 H10SIG2.b1 t_poll_end=137795
+S0 H10SIG2.b1 wait_rc=0
+S0 H10SIG2.b1 code_terminate=0x00000000
+S0 H10SIG2.b1 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.b1 t_grace_end=142879
+S0 H10SIG2.b1 parent_signals=0
+H10SIG2: end of case b1
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.b1 exec_rc=0
+S0 H10DS.sig2.b1 code_terminate=0x00000000
+S0 H10DS.sig2.b1 code_result=0x00000000
+S0 H10DS.sig2.b1 signals=0
+S0 H10DS.sig2.b1 signal_type=0
+S0 H10DS.sig2.b1 unset_rc=0
+S0 H10DS.sig2.b2 set_rc=0
+S0 H10SIG2.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG2.prep module_rc=0
+S0 H10SIG2.prep module="D:\x5CH10SIG2.EXE"
+H10SIG2: case b2
+S0 H10SIG2.b2 parent_cfg="foco"
+S0 H10SIG2.b2 kid="hijo b2 bucle nada"
+S0 H10SIG2.b2 parent_handler_rc=0
+S0 H10SIG2.b2 parent_focus_rc=0
+S0 H10SIG2.b2 parent_focus_times=0x00000001
+S0 H10SIG2.b2 t_exec=142910
+S0 H10SIG2.b2 exec_rc=0
+S0 H10SIG2K.b2 kid_wait="bucle"
+S0 H10SIG2K.b2 kid_cfg="nada"
+S0 H10SIG2K.b2 kid_t_wait=142910
+KID b2: WAITING. Press Ctrl+C once now. Window of 20 s.
+PARENT: signal received, number 1
+S0 H10SIG2.b2 wait1_rc=95
+S0 H10SIG2.b2 wait1_ms=217
+S0 H10SIG2.b2 wait1_t=143127
+S0 H10SIG2K.b2 kid_t_end=162936
+S0 H10SIG2K.b2 kid_ms=20026
+KID b2: window over. Do not press anything.
+S0 H10SIG2K.b2 kid_signals=0
+S0 H10SIG2K.b2 kid_end=7
+S0 H10SIG2.b2 wait2_rc=0
+S0 H10SIG2.b2 wait2_t=162936
+S0 H10SIG2.b2 code_terminate=0x00000000
+S0 H10SIG2.b2 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG2.b2 t_grace_end=168020
+S0 H10SIG2.b2 parent_signals=1
+S0 H10SIG2.b2 parent_sig1_num=1
+S0 H10SIG2.b2 parent_sig1_t=143127
+S0 H10SIG2.b2 parent_sig1_depth=1
+S0 H10SIG2.b2 parent_sig1_ack=0x00000000
+H10SIG2: end of case b2
+S0 H10SIG2.fin ok=1
+S0 H10DS.sig2.b2 exec_rc=0
+S0 H10DS.sig2.b2 code_terminate=0x00000000
+S0 H10DS.sig2.b2 code_result=0x00000000
+S0 H10DS.sig2.b2 signals=0
+S0 H10DS.sig2.b2 signal_type=0
+S0 H10DS.sig2.b2 unset_rc=0
+S0 H10DS.sig3.a3 set_rc=0
+S0 H10SIG3.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG3.prep module_rc=0
+S0 H10SIG3.prep module="D:\x5CH10SIG3.EXE"
+H10SIG3: case a3
+S0 H10SIG3.a3 kid="hijo a3 todo ack1"
+S0 H10SIG3.a3 flow=1
+S0 H10SIG3.a3 parent_handler_rc=0
+S0 H10SIG3.a3 parent_focus_rc=0
+S0 H10SIG3.a3 parent_focus_times=0x00000001
+S0 H10SIG3.a3 t_exec=168051
+S0 H10SIG3K.a3 kid_wait="todo"
+S0 H10SIG3K.a3 kid_cfg="ack1"
+S0 H10SIG3K.a3 kid_handler_rc=0
+S0 H10SIG3K.a3 kid_focus1_rc=0
+S0 H10SIG3K.a3 kid_focus1_times=0x00000001
+S0 H10SIG3K.a3 kid_t_wait=168051
+KID a3: WAITING. Press Ctrl+C once now. Window of 25 s.
+KID: signal received, number 1
+KID: inside the handler for 8 s. Press Ctrl+C once more NOW, only once.
+KID: signal received, number 1
+KID: leaving the handler. Do not press anything more.
+S0 H10SIG3K.a3 kid_t_end=193068
+KID a3: window over. Do not press anything.
+S0 H10SIG3K.a3 kid_signals=2
+S0 H10SIG3K.a3 kid_sig1_num=1
+S0 H10SIG3K.a3 kid_sig1_t=168268
+S0 H10SIG3K.a3 kid_sig1_depth=1
+S0 H10SIG3K.a3 kid_sig1_ack=0x00000000
+S0 H10SIG3K.a3 kid_sig2_num=1
+S0 H10SIG3K.a3 kid_sig2_t=168516
+S0 H10SIG3K.a3 kid_sig2_depth=2
+S0 H10SIG3K.a3 kid_sig2_ack=0x00000000
+S0 H10SIG3K.a3 kid_first_t_ack=168268
+S0 H10SIG3K.a3 kid_first_t_prompt=168268
+S0 H10SIG3K.a3 kid_first_t_leave=176297
+S0 H10SIG3K.a3 kid_end=7
+S0 H10SIG3.a3 t_return=193068
+S0 H10SIG3.a3 exec_rc=0
+S0 H10SIG3.a3 code_terminate=0x00000000
+S0 H10SIG3.a3 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG3.a3 t_grace_end=198183
+S0 H10SIG3.a3 parent_signals=0
+H10SIG3: end of case a3
+S0 H10SIG3.fin ok=1
+S0 H10DS.sig3.a3 exec_rc=0
+S0 H10DS.sig3.a3 code_terminate=0x00000000
+S0 H10DS.sig3.a3 code_result=0x00000000
+S0 H10DS.sig3.a3 signals=0
+S0 H10DS.sig3.a3 signal_type=0
+S0 H10DS.sig3.a3 unset_rc=0
+S0 H10DS.sig3.a4 set_rc=0
+S0 H10SIG3.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG3.prep module_rc=0
+S0 H10SIG3.prep module="D:\x5CH10SIG3.EXE"
+H10SIG3: case a4
+S0 H10SIG3.a4 kid="hijo a4 todo noack"
+S0 H10SIG3.a4 flow=1
+S0 H10SIG3.a4 parent_handler_rc=0
+S0 H10SIG3.a4 parent_focus_rc=0
+S0 H10SIG3.a4 parent_focus_times=0x00000001
+S0 H10SIG3.a4 t_exec=198214
+S0 H10SIG3K.a4 kid_wait="todo"
+S0 H10SIG3K.a4 kid_cfg="noack"
+S0 H10SIG3K.a4 kid_handler_rc=0
+S0 H10SIG3K.a4 kid_focus1_rc=0
+S0 H10SIG3K.a4 kid_focus1_times=0x00000001
+S0 H10SIG3K.a4 kid_t_wait=198214
+KID a4: WAITING. Press Ctrl+C once now. Window of 25 s.
+KID: signal received, number 1
+KID: inside the handler for 8 s. Press Ctrl+C once more NOW, only once.
+KID: leaving the handler. Do not press anything more.
+KID: signal received, number 1
+S0 H10SIG3K.a4 kid_t_end=223231
+KID a4: window over. Do not press anything.
+S0 H10SIG3K.a4 kid_signals=2
+S0 H10SIG3K.a4 kid_sig1_num=1
+S0 H10SIG3K.a4 kid_sig1_t=198431
+S0 H10SIG3K.a4 kid_sig1_depth=1
+S0 H10SIG3K.a4 kid_sig1_ack=0xEEEEEEEE
+S0 H10SIG3K.a4 kid_sig2_num=1
+S0 H10SIG3K.a4 kid_sig2_t=206460
+S0 H10SIG3K.a4 kid_sig2_depth=1
+S0 H10SIG3K.a4 kid_sig2_ack=0xEEEEEEEE
+S0 H10SIG3K.a4 kid_first_t_ack=0
+S0 H10SIG3K.a4 kid_first_t_prompt=198431
+S0 H10SIG3K.a4 kid_first_t_leave=206460
+S0 H10SIG3K.a4 kid_end=7
+S0 H10SIG3.a4 t_return=223231
+S0 H10SIG3.a4 exec_rc=0
+S0 H10SIG3.a4 code_terminate=0x00000000
+S0 H10SIG3.a4 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG3.a4 t_grace_end=228346
+S0 H10SIG3.a4 parent_signals=0
+H10SIG3: end of case a4
+S0 H10SIG3.fin ok=1
+S0 H10DS.sig3.a4 exec_rc=0
+S0 H10DS.sig3.a4 code_terminate=0x00000000
+S0 H10DS.sig3.a4 code_result=0x00000000
+S0 H10DS.sig3.a4 signals=0
+S0 H10DS.sig3.a4 signal_type=0
+S0 H10DS.sig3.a4 unset_rc=0
+S0 H10DS.sig3.a5 set_rc=0
+S0 H10SIG3.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG3.prep module_rc=0
+S0 H10SIG3.prep module="D:\x5CH10SIG3.EXE"
+H10SIG3: case a5
+S0 H10SIG3.a5 kid="hijo a5 todo ackt"
+S0 H10SIG3.a5 flow=1
+S0 H10SIG3.a5 parent_handler_rc=0
+S0 H10SIG3.a5 parent_focus_rc=0
+S0 H10SIG3.a5 parent_focus_times=0x00000001
+S0 H10SIG3.a5 t_exec=228377
+S0 H10SIG3K.a5 kid_wait="todo"
+S0 H10SIG3K.a5 kid_cfg="ackt"
+S0 H10SIG3K.a5 kid_handler_rc=0
+S0 H10SIG3K.a5 kid_focus1_rc=0
+S0 H10SIG3K.a5 kid_focus1_times=0x00000001
+S0 H10SIG3K.a5 kid_t_wait=228377
+KID a5: WAITING. Press Ctrl+C once now. Window of 25 s.
+KID: signal received, number 1
+KID: inside the handler for 9 s. Press Ctrl+C once more NOW, only once.
+KID: signal received, number 1
+KID: leaving the handler. Do not press anything more.
+S0 H10SIG3K.a5 kid_t_end=253394
+KID a5: window over. Do not press anything.
+S0 H10SIG3K.a5 kid_signals=2
+S0 H10SIG3K.a5 kid_sig1_num=1
+S0 H10SIG3K.a5 kid_sig1_t=228594
+S0 H10SIG3K.a5 kid_sig1_depth=1
+S0 H10SIG3K.a5 kid_sig1_ack=0x00000000
+S0 H10SIG3K.a5 kid_sig2_num=1
+S0 H10SIG3K.a5 kid_sig2_t=233616
+S0 H10SIG3K.a5 kid_sig2_depth=2
+S0 H10SIG3K.a5 kid_sig2_ack=0x00000000
+S0 H10SIG3K.a5 kid_first_t_ack=233616
+S0 H10SIG3K.a5 kid_first_t_prompt=228594
+S0 H10SIG3K.a5 kid_first_t_leave=237646
+S0 H10SIG3K.a5 kid_end=7
+S0 H10SIG3.a5 t_return=253394
+S0 H10SIG3.a5 exec_rc=0
+S0 H10SIG3.a5 code_terminate=0x00000000
+S0 H10SIG3.a5 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG3.a5 t_grace_end=258509
+S0 H10SIG3.a5 parent_signals=0
+H10SIG3: end of case a5
+S0 H10SIG3.fin ok=1
+S0 H10DS.sig3.a5 exec_rc=0
+S0 H10DS.sig3.a5 code_terminate=0x00000000
+S0 H10DS.sig3.a5 code_result=0x00000000
+S0 H10DS.sig3.a5 signals=0
+S0 H10DS.sig3.a5 signal_type=0
+S0 H10DS.sig3.a5 unset_rc=0
+S0 H10DS.sig3.m4 set_rc=0
+S0 H10SIG3.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG3.prep module_rc=0
+S0 H10SIG3.prep module="D:\x5CH10SIG3.EXE"
+H10SIG3: case m4
+S0 H10SIG3.m4 kid="hijo m4 bucle manejador"
+S0 H10SIG3.m4 flow=2
+S0 H10SIG3.m4 parent_handler_rc=0
+S0 H10SIG3.m4 parent_focus_rc=0
+S0 H10SIG3.m4 parent_focus_times=0x00000001
+S0 H10SIG3.m4 thread_rc=0
+S0 H10SIG3K.m4 kid_wait="bucle"
+S0 H10SIG3K.m4 kid_cfg="manejador"
+S0 H10SIG3K.m4 kid_handler_rc=0
+S0 H10SIG3K.m4 kid_t_wait=258540
+KID m4: WAITING. Press Ctrl+C once now. Window of 20 s.
+PARENT: signal received, number 1
+S0 H10SIG3K.m4 kid_t_end=278566
+KID m4: window over. Do not press anything.
+S0 H10SIG3K.m4 kid_signals=0
+S0 H10SIG3K.m4 kid_end=7
+S0 H10SIG3.m4 wait_thread_rc=309
+S0 H10SIG3.m4 t_exec=258540
+S0 H10SIG3.m4 t_return=278566
+S0 H10SIG3.m4 sleeps=163
+S0 H10SIG3.m4 sleeps_interrupted=1
+S0 H10SIG3.m4 exec_rc=0
+S0 H10SIG3.m4 code_terminate=0x00000000
+S0 H10SIG3.m4 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG3.m4 t_grace_end=283774
+S0 H10SIG3.m4 parent_signals=1
+S0 H10SIG3.m4 parent_sig1_num=1
+S0 H10SIG3.m4 parent_sig1_t=258726
+S0 H10SIG3.m4 parent_sig1_depth=1
+S0 H10SIG3.m4 parent_sig1_ack=0x00000000
+H10SIG3: end of case m4
+S0 H10SIG3.fin ok=1
+S0 H10DS.sig3.m4 exec_rc=0
+S0 H10DS.sig3.m4 code_terminate=0x00000000
+S0 H10DS.sig3.m4 code_result=0x00000000
+S0 H10DS.sig3.m4 signals=0
+S0 H10DS.sig3.m4 signal_type=0
+S0 H10DS.sig3.m4 unset_rc=0
+S0 H10DS.sig3.f5 set_rc=0
+S0 H10SIG3.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG3.prep module_rc=0
+S0 H10SIG3.prep module="D:\x5CH10SIG3.EXE"
+H10SIG3: case f5
+S0 H10SIG3.f5 kid="hijo f5 bucle focou"
+S0 H10SIG3.f5 flow=2
+S0 H10SIG3.f5 parent_handler_rc=0
+S0 H10SIG3.f5 parent_focus_rc=0
+S0 H10SIG3.f5 parent_focus_times=0x00000001
+S0 H10SIG3.f5 thread_rc=0
+S0 H10SIG3K.f5 kid_wait="bucle"
+S0 H10SIG3K.f5 kid_cfg="focou"
+S0 H10SIG3K.f5 kid_handler_rc=0
+S0 H10SIG3K.f5 kid_focus1_rc=0
+S0 H10SIG3K.f5 kid_focus1_times=0x00000001
+S0 H10SIG3K.f5 kid_unfocus1_rc=0
+S0 H10SIG3K.f5 kid_unfocus1_times=0x00000000
+S0 H10SIG3K.f5 kid_t_wait=283805
+KID f5: WAITING. Press Ctrl+C once now. Window of 20 s.
+PARENT: signal received, number 1
+S0 H10SIG3K.f5 kid_t_end=303831
+KID f5: window over. Do not press anything.
+S0 H10SIG3K.f5 kid_signals=0
+S0 H10SIG3K.f5 kid_end=7
+S0 H10SIG3.f5 wait_thread_rc=309
+S0 H10SIG3.f5 t_exec=283805
+S0 H10SIG3.f5 t_return=303831
+S0 H10SIG3.f5 sleeps=162
+S0 H10SIG3.f5 sleeps_interrupted=1
+S0 H10SIG3.f5 exec_rc=0
+S0 H10SIG3.f5 code_terminate=0x00000000
+S0 H10SIG3.f5 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG3.f5 t_grace_end=308946
+S0 H10SIG3.f5 parent_signals=1
+S0 H10SIG3.f5 parent_sig1_num=1
+S0 H10SIG3.f5 parent_sig1_t=284022
+S0 H10SIG3.f5 parent_sig1_depth=1
+S0 H10SIG3.f5 parent_sig1_ack=0x00000000
+H10SIG3: end of case f5
+S0 H10SIG3.fin ok=1
+S0 H10DS.sig3.f5 exec_rc=0
+S0 H10DS.sig3.f5 code_terminate=0x00000000
+S0 H10DS.sig3.f5 code_result=0x00000000
+S0 H10DS.sig3.f5 signals=0
+S0 H10DS.sig3.f5 signal_type=0
+S0 H10DS.sig3.f5 unset_rc=0
+S0 H10DS.sig3.f6 set_rc=0
+S0 H10SIG3.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG3.prep module_rc=0
+S0 H10SIG3.prep module="D:\x5CH10SIG3.EXE"
+H10SIG3: case f6
+S0 H10SIG3.f6 kid="hijo f6 bucle focou"
+S0 H10SIG3.f6 flow=1
+S0 H10SIG3.f6 parent_handler_rc=0
+S0 H10SIG3.f6 parent_focus_rc=0
+S0 H10SIG3.f6 parent_focus_times=0x00000001
+S0 H10SIG3.f6 t_exec=308977
+S0 H10SIG3K.f6 kid_wait="bucle"
+S0 H10SIG3K.f6 kid_cfg="focou"
+S0 H10SIG3K.f6 kid_handler_rc=0
+S0 H10SIG3K.f6 kid_focus1_rc=0
+S0 H10SIG3K.f6 kid_focus1_times=0x00000001
+S0 H10SIG3K.f6 kid_unfocus1_rc=0
+S0 H10SIG3K.f6 kid_unfocus1_times=0x00000000
+S0 H10SIG3K.f6 kid_t_wait=308977
+KID f6: WAITING. Press Ctrl+C once now. Window of 20 s.
+S0 H10SIG3K.f6 kid_t_end=329003
+KID f6: window over. Do not press anything.
+S0 H10SIG3K.f6 kid_signals=0
+S0 H10SIG3K.f6 kid_end=7
+PARENT: signal received, number 1
+S0 H10SIG3.f6 t_return=329003
+S0 H10SIG3.f6 exec_rc=0
+S0 H10SIG3.f6 code_terminate=0x00000000
+S0 H10SIG3.f6 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG3.f6 t_grace_end=334087
+S0 H10SIG3.f6 parent_signals=1
+S0 H10SIG3.f6 parent_sig1_num=1
+S0 H10SIG3.f6 parent_sig1_t=329003
+S0 H10SIG3.f6 parent_sig1_depth=1
+S0 H10SIG3.f6 parent_sig1_ack=0x00000000
+H10SIG3: end of case f6
+S0 H10SIG3.fin ok=1
+S0 H10DS.sig3.f6 exec_rc=0
+S0 H10DS.sig3.f6 code_terminate=0x00000000
+S0 H10DS.sig3.f6 code_result=0x00000000
+S0 H10DS.sig3.f6 signals=0
+S0 H10DS.sig3.f6 signal_type=0
+S0 H10DS.sig3.f6 unset_rc=0
+S0 H10DS.sig3.r1 set_rc=0
+S0 H10SIG3.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG3.prep module_rc=0
+S0 H10SIG3.prep module="D:\x5CH10SIG3.EXE"
+H10SIG3: case r1
+S0 H10SIG3.r1 kid="hijo r1 leerp manejador"
+S0 H10SIG3.r1 flow=1
+S0 H10SIG3.r1 parent_handler_rc=0
+S0 H10SIG3.r1 parent_focus_rc=0
+S0 H10SIG3.r1 parent_focus_times=0x00000001
+S0 H10SIG3.r1 t_exec=334118
+S0 H10SIG3K.r1 kid_wait="leerp"
+S0 H10SIG3K.r1 kid_cfg="manejador"
+S0 H10SIG3K.r1 kid_handler_rc=0
+S0 H10SIG3K.r1 kid_t_wait=334118
+KID r1: WAITING. Press Ctrl+C once now. Window of 20 s.
+S0 H10SIG3K.r1 kid_timer_rc=0
+KID r1: now type z and Enter.
+z
+S0 H10SIG3K.r1 kid_read_rc=0
+S0 H10SIG3K.r1 kid_read_pcb=0x00000003
+S0 H10SIG3K.r1 kid_read="7A 0D 0A"
+S0 H10SIG3K.r1 kid_t_timer=340194
+S0 H10SIG3K.r1 kid_t_end=340473
+KID r1: window over. Do not press anything.
+S0 H10SIG3K.r1 kid_signals=0
+S0 H10SIG3K.r1 kid_end=7
+PARENT: signal received, number 1
+S0 H10SIG3.r1 t_return=340473
+S0 H10SIG3.r1 exec_rc=0
+S0 H10SIG3.r1 code_terminate=0x00000000
+S0 H10SIG3.r1 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG3.r1 t_grace_end=345588
+S0 H10SIG3.r1 parent_signals=1
+S0 H10SIG3.r1 parent_sig1_num=1
+S0 H10SIG3.r1 parent_sig1_t=340473
+S0 H10SIG3.r1 parent_sig1_depth=1
+S0 H10SIG3.r1 parent_sig1_ack=0x00000000
+H10SIG3: end of case r1
+S0 H10SIG3.fin ok=1
+S0 H10DS.sig3.r1 exec_rc=0
+S0 H10DS.sig3.r1 code_terminate=0x00000000
+S0 H10DS.sig3.r1 code_result=0x00000000
+S0 H10DS.sig3.r1 signals=0
+S0 H10DS.sig3.r1 signal_type=0
+S0 H10DS.sig3.r1 unset_rc=0
+S0 H10DS.sig3.r2 set_rc=0
+S0 H10SIG3.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG3.prep module_rc=0
+S0 H10SIG3.prep module="D:\x5CH10SIG3.EXE"
+H10SIG3: case r2
+S0 H10SIG3.r2 kid="hijo r2 leerp foco"
+S0 H10SIG3.r2 flow=1
+S0 H10SIG3.r2 parent_handler_rc=0
+S0 H10SIG3.r2 parent_focus_rc=0
+S0 H10SIG3.r2 parent_focus_times=0x00000001
+S0 H10SIG3.r2 t_exec=345619
+S0 H10SIG3K.r2 kid_wait="leerp"
+S0 H10SIG3K.r2 kid_cfg="foco"
+S0 H10SIG3K.r2 kid_handler_rc=0
+S0 H10SIG3K.r2 kid_focus1_rc=0
+S0 H10SIG3K.r2 kid_focus1_times=0x00000001
+S0 H10SIG3K.r2 kid_t_wait=345619
+KID r2: WAITING. Press Ctrl+C once now. Window of 20 s.
+S0 H10SIG3K.r2 kid_timer_rc=0
+KID: signal received, number 1
+S0 H10SIG3K.r2 kid_read_rc=95
+S0 H10SIG3K.r2 kid_read_pcb=0x00000000
+S0 H10SIG3K.r2 kid_t_timer=0
+S0 H10SIG3K.r2 kid_t_end=345867
+KID r2: window over. Do not press anything.
+S0 H10SIG3K.r2 kid_signals=1
+S0 H10SIG3K.r2 kid_sig1_num=1
+S0 H10SIG3K.r2 kid_sig1_t=345836
+S0 H10SIG3K.r2 kid_sig1_depth=1
+S0 H10SIG3K.r2 kid_sig1_ack=0x00000000
+S0 H10SIG3K.r2 kid_end=7
+S0 H10SIG3.r2 t_return=345867
+S0 H10SIG3.r2 exec_rc=0
+S0 H10SIG3.r2 code_terminate=0x00000000
+S0 H10SIG3.r2 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG3.r2 t_grace_end=350951
+S0 H10SIG3.r2 parent_signals=0
+H10SIG3: end of case r2
+S0 H10SIG3.fin ok=1
+S0 H10DS.sig3.r2 exec_rc=0
+S0 H10DS.sig3.r2 code_terminate=0x00000000
+S0 H10DS.sig3.r2 code_result=0x00000000
+S0 H10DS.sig3.r2 signals=0
+S0 H10DS.sig3.r2 signal_type=0
+S0 H10DS.sig3.r2 unset_rc=0
+S0 H10DS.sig3.r3 set_rc=0
+S0 H10SIG3.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 H10SIG3.prep module_rc=0
+S0 H10SIG3.prep module="D:\x5CH10SIG3.EXE"
+H10SIG3: case r3
+S0 H10SIG3.r3 kid="hijo r3 leerp manejador"
+S0 H10SIG3.r3 flow=2
+S0 H10SIG3.r3 parent_handler_rc=0
+S0 H10SIG3.r3 parent_focus_rc=0
+S0 H10SIG3.r3 parent_focus_times=0x00000001
+S0 H10SIG3.r3 thread_rc=0
+S0 H10SIG3K.r3 kid_wait="leerp"
+S0 H10SIG3K.r3 kid_cfg="manejador"
+S0 H10SIG3K.r3 kid_handler_rc=0
+S0 H10SIG3K.r3 kid_t_wait=350982
+KID r3: WAITING. Press Ctrl+C once now. Window of 20 s.
+S0 H10SIG3K.r3 kid_timer_rc=0
+PARENT: signal received, number 1
+KID r3: now type z and Enter.
+z
+S0 H10SIG3K.r3 kid_read_rc=0
+S0 H10SIG3K.r3 kid_read_pcb=0x00000003
+S0 H10SIG3K.r3 kid_read="7A 0D 0A"
+S0 H10SIG3K.r3 kid_t_timer=357058
+S0 H10SIG3K.r3 kid_t_end=357306
+KID r3: window over. Do not press anything.
+S0 H10SIG3K.r3 kid_signals=0
+S0 H10SIG3K.r3 kid_end=7
+S0 H10SIG3.r3 wait_thread_rc=309
+S0 H10SIG3.r3 t_exec=350982
+S0 H10SIG3.r3 t_return=357306
+S0 H10SIG3.r3 sleeps=52
+S0 H10SIG3.r3 sleeps_interrupted=1
+S0 H10SIG3.r3 exec_rc=0
+S0 H10SIG3.r3 code_terminate=0x00000000
+S0 H10SIG3.r3 code_result=0x00000007
+PARENT: the child has returned. Do not press anything for 5 s.
+S0 H10SIG3.r3 t_grace_end=362483
+S0 H10SIG3.r3 parent_signals=1
+S0 H10SIG3.r3 parent_sig1_num=1
+S0 H10SIG3.r3 parent_sig1_t=351199
+S0 H10SIG3.r3 parent_sig1_depth=1
+S0 H10SIG3.r3 parent_sig1_ack=0x00000000
+H10SIG3: end of case r3
+S0 H10SIG3.fin ok=1
+S0 H10DS.sig3.r3 exec_rc=0
+S0 H10DS.sig3.r3 code_terminate=0x00000000
+S0 H10DS.sig3.r3 code_result=0x00000000
+S0 H10DS.sig3.r3 signals=0
+S0 H10DS.sig3.r3 signal_type=0
+S0 H10DS.sig3.r3 unset_rc=0
+S0 H10DS.sh disk_rc=0
+S0 H10DS.sh dir_rc=0
+S0 H10DS.sh set_rc=0
+[D:\]
+[D:\]ver
+H10SH 0.1 (os2sel4 H10 R1), OS/2 version 20.45
+[D:\]H10KID sig sh.leer leer nada
+ESPERANDO: pulse Ctrl+C una vez
+H10SH: program ended, codeTerminate=3 codeResult=0
+[D:\]H10KID sig sh.bucle bucle nada
+ESPERANDO: pulse Ctrl+C una vez
+H10SH: program ended, codeTerminate=3 codeResult=0
+[D:\]ver
+H10SH 0.1 (os2sel4 H10 R1), OS/2 version 20.45
+[D:\]exit
+S0 H10DS.sh exec_rc=0
+S0 H10DS.sh code_terminate=0x00000000
+S0 H10DS.sh code_result=0x00000000
+S0 H10DS.sh signals=0
+S0 H10DS.sh signal_type=0
+S0 H10DS.sh unset_rc=0
+S0 H10DS.fin ok=1
