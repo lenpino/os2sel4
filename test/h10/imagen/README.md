@@ -52,8 +52,15 @@ root, each binary checked against its SHA-256:
 | `HOLA.TXT` | this directory | 31 |
 
 The template already holds `H9A.TXT`, `VARIOS.TXT`, `NOMBRE-L.TXT` and
-`EA DATA. SF`. `DIR` lists `EA DATA. SF` too, because `DosFindFirst` of os2sel4
-does not leave out hidden and system files (H10b, `h10b-contraste.txt`).
+`EA DATA. SF`. `DIR` does not list `EA DATA. SF`, which is hidden and system
+(attribute 0x27). `DosFindFirst` of os2sel4 returns hidden and system files only
+when they are asked for (`OS2FIND_ASKED` in `lib/os2name/os2find.c`), and
+`H10SH.EXE` asks only for `FILE_DIRECTORY`. ArcaOS did the same in R1: with that
+attribute, `H10FIND.c.dirs` returned neither `B1.DAT` (hidden) nor `S1.SYS`
+(system), and `H10FIND.c.raiz` returned `EA DATA. SF` because it asked for 0x37
+(`docs/investigacion/h10/2026-12-17-r1/arcaos/salida/FIND.TXT`). Corrected on
+26 December 2026, after the demonstration by hand: this README said before that
+`DIR` lists `EA DATA. SF`, with 10 files and 50960 bytes.
 
 `H10AUNO.EXE` finds its DLL only with `E:\` as the current directory, because
 `LIBPATH` starts with `.`.
@@ -137,36 +144,44 @@ the Mac, these characters come from these keys of the US layout:
 | `<` | Shift and the key right of `M` (`,`) |
 | `>` | Shift and the key left of `/` (`.`) |
 | `_` | Shift and the key right of `0` (`-`) |
+| `=` | The key left of Backspace, right of `-` |
 
-**The list.** Type each line and then Enter. Do not press Ctrl+C during `TYPE`
-or `DIR`: that is S1 of I-15, and it is not tested.
+**The list.** Type each command on its own line and press Enter after each
+one. Where a step has more than one command, they go one after the other, each
+with its Enter, never on the same line: on one line, `SET` takes the rest of
+the line as the value. Type upper case where the list has it: `H eco` of
+`PIPES` and the name `H10VAR`. In step 12, `bucle` is typed twice. Do not press
+Ctrl+C during `TYPE` or `DIR`: that is S1 of I-15, and it is not tested.
+
+The column «Observed» stays empty: what was observed is in the report of round
+e2 (`docs/investigacion/h10/2026-12-25-h10e-e2/README.md`, section 14).
 
 | Step | What to do | What must be seen | Observed |
 | --- | --- | --- | --- |
 | 1 | Nothing | The prompt `[C:\]` | |
 | 2 | `VER` | `H10SH 0.1 (os2sel4 H10 R1), OS/2 version 20.45`, then `[C:\]` | |
 | 3 | Type `ECHO holx`, press Backspace once, type `a`, press Enter | `hola`, then `[C:\]` | |
-| 4 | `E:`, then `DIR` | The prompt `[E:\]`, then the ten lines below and `10 file(s) 50960 bytes, 0 dir(s)` | |
+| 4 | `E:` and Enter; then `DIR` and Enter | The prompt `[E:\]`, then the nine lines below and `9 file(s) 46864 bytes, 0 dir(s)` | |
 | 5 | `TYPE HOLA.TXT` | `Hello from E:` and `H10e, round e2` | |
 | 6 | `H10ADOS uno dos` | `S0 H10A.dos modulo_rc=0`, `S0 H10A.dos modulo="E:\x5CH10ADOS.EXE"`, `S0 H10A.dos args="uno dos"` | |
-| 7 | `SET H10VAR=hola`, then `H10KID env demo.env H10VAR` | `S0 H10KID.demo.env kid_env="hola"` | |
-| 8 | `ECHO prueba> DEMO.TXT`, then `TYPE DEMO.TXT` | `prueba` | |
+| 7 | `SET H10VAR=hola` and Enter; then `H10KID env demo.env H10VAR` and Enter | `S0 H10KID.demo.env kid_env="hola"` | |
+| 8 | `ECHO prueba> DEMO.TXT` and Enter; then `TYPE DEMO.TXT` and Enter | `prueba` | |
 | 9 | `H10KID env demo.eco H10VAR \| PIPES H eco` | `O:S0 H10KID.demo.eco kid_env="hola"`, and on the next line `E:35` followed by the prompt `[E:\]` | |
 | 10 | `NOEXISTE` | `H10SH: cannot find NOEXISTE: error 2`, then `[E:\]` | |
 | 11 | Ctrl+C at the prompt | Another prompt `[E:\]` on the next line, without a message | |
-| 12 | `H10KID sig demo.bucle bucle nada`; when `ESPERANDO: pulse Ctrl+C una vez` appears, Ctrl+C once, within 20 s | `H10SH: program ended, codeTerminate=3 codeResult=0`, then `[E:\]` | |
+| 12 | `H10KID sig demo.bucle bucle nada` (`bucle` twice); when `ESPERANDO: pulse Ctrl+C una vez` appears, Ctrl+C once, within 20 s | `H10SH: program ended, codeTerminate=3 codeResult=0`, then `[E:\]` | |
 | 13 | `VER` | `H10SH 0.1 (os2sel4 H10 R1), OS/2 version 20.45`: the interpreter goes on | |
 | 14 | `EXIT` | No prompt; the screen stays so (section 9) | |
 
-The ten lines of `DIR` in step 4, in this order (the date and time of the files
+The nine lines of `DIR` in step 4, in this order (the date and time of the files
 of the template come from their entries, those of the files added by
-`scripts/h10.py` are those of D-325):
+`scripts/h10.py` are those of D-325). The demonstration of 26 December 2026
+showed them so:
 
 ```
 2026-12-09 23:21          40 H9A.TXT
 2026-12-09 23:21       22400 VARIOS.TXT
 2026-12-09 23:21          42 NOMBRE-L.TXT
-2026-12-10 18:50        4096 EA DATA. SF
 1980-01-01 00:00        6333 H10KID.EXE
 1980-01-01 00:00        3217 H10AUNO.EXE
 1980-01-01 00:00         419 H10ADLL.DLL

@@ -1,0 +1,9 @@
+988:2026-12-26T02:46:18.190Z -INFO vmware-vmx 68436 [fusion@4413 threadName="mks"] MKSSocketListener: Started VNC server, listening at 127.0.0.1:5974
+1633:2026-12-26T02:46:21.628Z -INFO vmware-vmx 68436 [fusion@4413 threadName="mks"] MKSControlMgr: New VNC connection 0
+1642:2026-12-26T02:46:21.744Z -INFO vmware-vmx 68436 [fusion@4413 threadName="mks"] MKSControlMgr: Remove VNC connection 0
+1647:2026-12-26T02:49:18.570Z -INFO vmware-vmx 68436 [fusion@4413 threadName="vmx"] Vix: [guestCommands.c:1959]: Error VIX_E_TOOLS_NOT_RUNNING in VMAutomationTranslateGuestRpcError(): VMware Tools no se está ejecutando en el invitado
+1703:2026-12-26T03:07:34.097Z -INFO vmware-vmx 68436 [fusion@4413 threadName="vmx"] Vix: [vmxCommands.c:838]: VMAutomation_SuspendImpl: SoftSuspend failed.
+1704:2026-12-26T03:07:34.097Z -INFO vmware-vmx 68436 [fusion@4413 threadName="vmx"] SUSPEND: Start suspend (flags=0)
+1709:2026-12-26T03:07:34.131Z -INFO vmware-vmx 68436 [fusion@4413 threadName="vcpu-0"] Checkpointed in VMware Fusion, 26.0.1, build-25689522, Mac OS Host
+1953:2026-12-26T03:07:36.593Z -INFO vmware-vmx 68436 [fusion@4413 threadName="mks"] MKSSocketListener: Stopping VNC server at 127.0.0.1:5974
+1986:2026-12-26T03:07:36.763Z -INFO vmware-vmx 68436 [fusion@4413 threadName="vmx"] VMX exit (0).

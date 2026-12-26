@@ -2,8 +2,14 @@
 
 Spec H10, H10e (sections 3, 5, 7, 8, 9 and 10, and «Precisions of round e2»);
 D-350. Round e2, authorized by the promoter on 25 December 2026 (`8ad500b`).
-H10 is **not** closed: the demonstration by hand is still to be done by the
-promoter.
+H10 is **not** closed: the architect reviews the addition of 26 December 2026
+(section 14) and then records the closing.
+
+**Changes of 26 December 2026.** After the demonstration by hand, authorized by
+the promoter on that day, this report gained section 14. The summary, the table
+of criteria of section 10, item 7 of section 11 and section 12 were updated, and
+`test/h10/imagen/README.md` was corrected (section 14.4). Nothing else changed;
+the limit of section 8 of H10e stays as it was.
 
 **Summary.** The image `h10` and its automatic test pass at the first run, and
 the three endings of the demonstration by hand behave as asked. `test-h10ds`
@@ -11,6 +17,14 @@ passes 111 of 111 checks on the final code, and the inventory of `H10SH.EXE`
 shows no import that is absent or provisional. `scripts/ci.sh --run` is green at
 the first attempt; against the baseline, six files differ, all in categories
 known from the closing of e1. No condition to stop was met.
+
+**Summary of the demonstration (26 December 2026).** The promoter did the 14
+steps of the list in three runs by hand, all recorded as «completa» and with no
+finding of the host checker. Every step but step 2 has a screen capture, a COM2
+line or a file on the disk, or a confirmation of the promoter; step 2 has none
+of them (section 14.2). No attempt showed a failure of os2sel4. The list of the
+README had one error, the count of `DIR` in step 4, and two steps whose wording
+led to attempts that the list did not intend.
 
 Labels: [OBS] observed in this round, with its file; [DOC] read in a document
 of the project; [INF] inferred; [UNK] not known.
@@ -23,7 +37,8 @@ of the project; [INF] inferred; [UNK] not known.
 | `8e6e34e` | Step 2: sequence, expected files and the test of `h10`, before the first run |
 | `160f9c6` | Step 3: tests of the end of the demonstration by hand |
 | `8fa8caf` | Step 4: the automatic part of `h10` in `scripts/ci.sh` |
-| The commit of this report | Step 8: this report and its evidence |
+| `2eea225` | Step 8: this report and its evidence |
+| The commit of the addition | 26 December 2026: the demonstration by hand (section 14) and the README of the image |
 
 ## 2. Step 0: baseline and disk
 
@@ -340,18 +355,24 @@ still needed before the criterion has its evidence.
 | 4 | Drive and directory of the parent; independence | [OBS] S1 (`sh.actual`) and S2 of e1 (`a7ccc38`); `h10b` (`67f2e89`); line 2 of `h10` (`disk=3`, `dir_c=""`) | Nothing |
 | 5 | Redirected file after a reboot; host checker | [OBS] S3 of e1 and the host checker after both boots (`a7ccc38`); the host checker on every disk that `h10` wrote in e2 (sections 4 and 5). See the limit below | Nothing for the criterion as changed by D-350 (3) |
 | 6 | Pipe and end of the data | [OBS] S1 and S2 (`sh.eco`) of e1 (`a7ccc38`); line 5 of `h10`; `PIPES.EXE` in `h7`; `test/pipes` | Nothing |
-| 7 | Ctrl+C | [OBS] `test-h10ds`, 111 of 111 on the final code (section 7); R1 and the second session of ArcaOS (`docs/investigacion/h10/2026-12-24-h10d-d3/`, `eebfb7b`) | The part on the screen, in the demonstration (steps 11 and 12) |
+| 7 | Ctrl+C | [OBS] `test-h10ds`, 111 of 111 on the final code (section 7); steps 11 and 12 of the demonstration, runs 1 and 2 (section 14); R1 and the second session of ArcaOS (`docs/investigacion/h10/2026-12-24-h10d-d3/`, `eebfb7b`) | Nothing: the part on the screen was seen in the demonstration, steps 11 and 12 (section 14). Updated on 26 December 2026 |
 | 8 | Inventory; no path for the interpreter | [OBS] Section 8 (`evidencia/inventario/`) | Nothing |
 | 9 | Native client in A and B | [OBS] `test-h10bn`, `test-h10cn` and `test-h10dn` in A and B, in the closing run of e2 (section 9) | Nothing |
 | 10 | Explicit failures | [OBS] S2 of e1: the internal command in a pipe and the creation in a full subdirectory fail, and the host saw no change (`a7ccc38`) | Nothing |
 | 11 | COM1 of the existing images | [OBS] Comparison with the baseline (section 9) | Nothing new: the six differences are of the categories of the closings of I-8 and e1, for the review of the promoter |
 
-Waiting for the demonstration, as the precisions of round e2 say:
+What waited for the demonstration, as the precisions of round e2 say, and
+where it stands since 26 December 2026:
 
-- criterion 7, its part on the screen. Its contrast with ArcaOS is `h10ds`;
-- without a number: a person uses the console with the screen and the
-  keyboard (D-336, 1);
-- without a number: what the screen shows after `EXIT` (section 9 of H10e).
+- criterion 7, its part on the screen: seen in steps 11 and 12 (section 14).
+  Its contrast with ArcaOS is `h10ds`;
+- without a number, a person uses the console with the screen and the keyboard
+  (D-336, 1): met. The promoter did the 14 steps in the window of the VM in
+  VMware Fusion, with the keyboard (section 14);
+- without a number, what the screen shows after `EXIT` (section 9 of H10e):
+  met. After `EXIT` the screen keeps the line `[E:\]EXIT` and the cursor on
+  the next line, with no prompt (run 2, capture of the promoter and capture of
+  the script).
 
 **Limit of section 8 of H10e, repeated without change.** ArcaOS has not
 checked a volume written by the interpreter, nor one written after `1c1554f`.
@@ -376,13 +397,19 @@ format with `fat16.c`.
    fixed pause of `scripts/test-h8i.sh`.
 7. **Expected `DIR` of the demonstration.** The dates of the files of the
    template in step 4 of the README are those of their directory entries,
-   read from the image, not observed on a screen.
+   read from the image. **Updated on 26 December 2026:** the expectation was
+   wrong. It listed `EA DATA. SF` and gave 10 files and 50960 bytes. `DIR`
+   showed 9 files and 46864 bytes, without `EA DATA. SF`, and the dates of
+   the nine lines that it showed are those of the expectation (section 14.4).
 
 ## 12. What was not checked
 
 - [UNK] No new session of ArcaOS was made, by D-350 (3).
-- [UNK] The demonstration by hand was not done. Its list was not tried on a
-  screen, except what the automatic part and the tests of the ending show.
+- [UNK] Until 26 December 2026 this item said that the demonstration by hand
+  was not done. It was done on 25 and 26 December 2026 (section 14). Step 2
+  has no record of its own (section 14.2).
+- [UNK] Run 1 of the demonstration has no final capture of the script, and
+  what caused it is not shown (section 14.3).
 - [UNK] The case of another VM of `h10` running was not tested (section 5).
 - [UNK] The static analysis was not extended to the programs of Open Watcom,
   as the instructions say.
@@ -397,10 +424,147 @@ summary, SHA-256 and the five files read from the image); `paso3/` (the three
 tests of the ending and the refusals to start); `paso4/` (`ci.sh`); `h10ds/`
 (the build, output, checks and COM2 of `test-h10ds`); `inventario/` (the dumps
 of `lxdump` and `wdump`, the comparison with `api/`, its script and the check
-of the servers); `cierre/` (the closing run).
+of the servers); `cierre/` (the closing run); `demostracion/` (the three runs
+by hand: summary, COM2, SHA-256, commit, address of VNC, the captures of the
+script and of the promoter, and for run 1 an excerpt of `vmware.log`;
+`capturas-sha256.txt` gives the SHA-256 of each capture). The disks and the
+folders `vm` of the runs are not versioned; they stay in `out/corridas/h10/`.
 
 ## 14. The demonstration by hand
 
-This section is empty. After the promoter reports, it will hold the
-observations of the promoter, in the words of the promoter, and the evidence
-of that run, without repeating `ci.sh`.
+Added on 26 December 2026, authorized by the promoter on that day. Only
+documentation: `scripts/ci.sh` was not repeated and the image was not rebuilt.
+
+### 14.1 The runs
+
+The promoter ran `scripts/test-h10.sh B --manual` three times. [OBS] Each run
+used the image of the closing run, `out/corridas/h10/2026-12-25T233843-B`: the
+three SHA-256 of `out/B-h10/` in its `sha256.txt` are those of the closing.
+The VNC server listened only on 127.0.0.1:5974. The code was `2eea225`.
+
+| Run | Folder in `out/corridas/h10/` | State | Host checker | Disk after |
+| --- | --- | --- | --- | --- |
+| 1 | `2026-12-25T234608-B-manual` | completa | 0 findings, 11 files | Changed: `DEMO.TXT` added |
+| 2 | `2026-12-26T093614-B-manual` | completa | 0 findings, 10 files | Unchanged |
+| 3 | `2026-12-26T094352-B-manual` | completa | 0 findings, 10 files | Unchanged |
+
+[OBS] In the three runs COM2 has `os2: fin pid=1 motivo=exit codigo=0` of
+`H10SH.EXE`, and no process starts after it. The disk of run 1 holds
+`DEMO.TXT` with the 8 bytes `prueba` CR LF. The other files of its root are
+those of before the run.
+
+### 14.2 The 14 steps
+
+Three sources are kept apart. «Screen» is a capture: of the promoter (P) or of
+the script (S). «COM2 or disk» is a line of COM2 or a file read from the disk
+after the run. «Promoter» is what the promoter confirmed. A dash means that the
+source has nothing for the step.
+
+| Step | Run | What was seen | Screen | COM2 or disk | Promoter |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1, 2, 3 | The prompt `[C:\]` | S: `pantalla-inicio.png` of each run | `os2: exec H10SH.EXE pid=1` | — |
+| 2 | — | Not recorded | — | — (internal command) | — |
+| 3 | 1 | `hola` | — | — (internal command) | Confirmed, to a direct question |
+| 4 | 3 | `[E:\]`, then 9 files and `9 file(s) 46864 bytes, 0 dir(s)` | P: `corrida3-pasos-4-5-7.png`; S: `pantalla-final.png` of run 3 | — (internal commands) | — |
+| 5 | 3 | `Hello from E:` and `H10e, round e2` | P: `corrida3-pasos-4-5-7.png` | — (internal command) | — |
+| 6 | 1 | `args="uno dos"` | — | `os2: execpgm /disk/h10ados.EXE pid=2`, end with code 0 | Confirmed, to a direct question |
+| 7 | 3 | `S0 H10KID.demo.env kid_env="hola"`, after two attempts | P: `corrida3-pasos-4-5-7.png`; S: `pantalla-final.png` of run 3 | One child, `H10KID.EXE` `pid=2`, code 7 | See below |
+| 8 | 1 | `prueba` | — | `E:\DEMO.TXT`: `prueba` CR LF | Confirmed, to a direct question |
+| 9 | 1, then 2 | Run 1: the whole test of `PIPES.EXE`. Run 2: `O:S0 H10KID.demo.eco kid_env="hola"` and `E:35` | P: `corrida1-pasos-9-a-13.png`, `corrida2-pasos-9-12-13-14.png`; S: `pantalla-final.png` of run 2 | Run 1: pids 5 and 6, and `PIPES.EXE` `pid=7 padre=6`. Run 2: pids 2 and 3 | — |
+| 10 | 1 | `H10SH: cannot find noexiste: error 2`, then the prompt | P: `corrida1-pasos-9-a-13.png` | — (no process) | — |
+| 11 | 1 | A new prompt `[E:\]` on the next line, without a message | P: `corrida1-pasos-9-a-13.png` | `os2: senal tecla cuenta=1 sesion=0 efectos=2`, `os2: senal entregar pid=1 tipo=1`; no process ends | — |
+| 12 | 1, then 2 | `ESPERANDO: pulse Ctrl+C una vez`, then `H10SH: program ended, codeTerminate=3 codeResult=0` and the prompt | P: both captures; S: `pantalla-final.png` of run 2 | Run 1: `pid=8`, `os2: fin pid=8 motivo=kill`. Run 2: `pid=4`, `os2: fin pid=4 motivo=kill` | — |
+| 13 | 2 | `H10SH 0.1 (os2sel4 H10 R1), OS/2 version 20.45` | P: `corrida2-pasos-9-12-13-14.png`; S: `pantalla-final.png` of run 2 | — (internal command) | — |
+| 14 | 2 | `[E:\]EXIT`, the cursor on the next line, no prompt | P: `corrida2-pasos-9-12-13-14.png` | `os2: fin pid=1 motivo=exit codigo=0`, no process after it | — |
+
+What each step needs to be read correctly:
+
+- **Step 2.** [UNK] No capture shows the `VER` of step 2, `VER` writes nothing
+  on COM2, and the promoter gave no confirmation of it. The same command gave
+  the expected line in step 13 of runs 1 and 2 (captures of the promoter) and
+  in the automatic part (`V.TXT`, section 4).
+- **Step 3.** [OBS] There is no capture. The promoter confirmed `hola` in
+  run 1.
+- **Step 4.** [OBS] `DIR` showed 9 files and 46864 bytes. The list said 10
+  files and 50960 bytes. The error was in the list: it counted
+  `EA DATA. SF`, which `DIR` does not show (section 14.4). The capture of run 2
+  also shows the prompt `[E:\]` after `e:`.
+- **Step 6.** [OBS] There is no capture. The promoter confirmed
+  `args="uno dos"` in run 1. COM2 of run 1 has the start and the end, with
+  code 0, of `H10ADOS.EXE`.
+- **Step 7.** [OBS] In run 3, the first two attempts put both commands on one
+  line: `SET H10VAR=hola H10KID env demo.env H10VAR`, then
+  `SET H10VAR=hola H10KID env demo.env`. `SET` kept the rest of the line as
+  the value. After each attempt, `H10VAR` typed alone gave
+  `H10SH: cannot find H10VAR: error 2`, which is correct: no program has that
+  name. With the commands on two lines, the child gave `kid_env="hola"`. After
+  that, `H10VAR` typed alone once more gave the same error 2. In the words of
+  the promoter at that moment: «creo que el paso 7 no funciono». The result was
+  the correct one; the wording of the list led to the confusion.
+- **Step 8.** [OBS] There is no capture. The promoter confirmed `prueba` in
+  run 1, and the disk of run 1 holds `DEMO.TXT` with `prueba`.
+- **Step 9.** [OBS] In run 1 `PIPES.EXE` ran its whole test: the capture shows
+  its last lines (`PIPES.grande`, `PIPES.tabla_llena`, `PIPES.cap_*`), and COM2
+  shows that it started another `PIPES.EXE` as its child. COM2 also shows the
+  name typed in lower case, `/disk/pipes.EXE`. [INF] It did not receive
+  `H eco` with the upper case `H`. In run 2 the step gave `kid_env="hola"` and
+  `E:35`.
+- **Step 10.** [OBS] The name was typed in lower case, `noexiste`; the error
+  names it so.
+- **Step 11.** [OBS] Run 1. The capture shows a prompt with nothing after it,
+  then a new prompt. COM2 has the key and the delivery of the signal to the
+  interpreter, and no process starts or ends.
+- **Step 12.** [OBS] In run 1 the word `bucle` was missing:
+  `h10kid sig demo.bucle nada`. The program wrote `kid_handler=0`. [INF] By the
+  code of `H10KID`, it waited for the keyboard, with a handler. Ctrl+C ended it
+  with `codeTerminate=3`, and the interpreter went on. In run 2 the step was
+  done as in the list, with the loop and without a handler, and gave the same
+  result.
+- **Step 13.** [OBS] Run 2. Run 1 also shows `ver` and its line after step 12.
+- **Step 14.** [OBS] Run 2. Runs 1 and 3 also ended with `EXIT`: COM2 has the
+  end of `H10SH.EXE` with code 0, and the final capture of run 3 shows `exit`.
+
+[OBS] In run 1, COM2 has two more children of the interpreter between steps 6
+and 9: `h10kid.EXE` with `pid=3` and with `pid=4`, each ending with code 7.
+[UNK] No capture or confirmation says which commands they were.
+
+No attempt was left out, and none showed a failure of os2sel4.
+
+### 14.3 Run 1 has no final capture
+
+[OBS] The folder of run 1 has `pantalla-inicio.png` and no
+`pantalla-final.png`. Its `vm/vmware.log` shows (excerpt in
+`evidencia/demostracion/corrida1/vmware-extracto.txt`; the times of the log are
+UTC, three hours ahead of the local times of the files):
+
+- the VNC server started on 127.0.0.1:5974, and one VNC connection opened and
+  closed at 23:46:21 local time, the time of `pantalla-inicio.png`. No other
+  VNC connection follows;
+- at 00:07:34 local time on 26 December, a suspend through VIX automation:
+  `VMAutomation_SuspendImpl: SoftSuspend failed`, then `SUSPEND: Start suspend`
+  and `Checkpointed`; at 00:07:36, `VMX exit (0)`. The folder `vm` keeps the
+  suspended state (`.vmss` and `.vmem`).
+
+[OBS] The last write of `serial.log` is at 00:04:32 local time.
+`serial-sin-cr.log`, `sha256-disco.txt` and `resumen.txt` were written at
+09:36:01 to 09:36:03 on 26 December, eleven seconds before the folder of run 2.
+[UNK] Who asked for the suspend, and why there is no final capture, is not
+shown. The captures of the promoter cover steps 9 to 13 of run 1.
+
+### 14.4 Corrections to `test/h10/imagen/README.md`
+
+Made on 26 December 2026, documentation only:
+
+- `DIR` shows 9 files and 46864 bytes, without `EA DATA. SF`. The README said
+  that `DosFindFirst` of os2sel4 does not leave out hidden and system files.
+  [DOC] It returns them only when asked (`OS2FIND_ASKED` in
+  `lib/os2name/os2find.c`), and `H10SH.EXE` asks only for `FILE_DIRECTORY`
+  (`guest/h10sh/h10sh.c`). [OBS] In R1, in ArcaOS, `H10FIND.c.dirs`, with the
+  same attribute, returned neither `B1.DAT` (hidden) nor `S1.SYS` (system);
+  `H10FIND.c.raiz` returned `EA DATA. SF` because it asked for 0x37
+  (`docs/investigacion/h10/2026-12-17-r1/arcaos/salida/FIND.TXT`).
+- Each command of steps 4, 7 and 8 is on its own line, with Enter after each.
+- The key `=` is in the table of the US keyboard.
+- The list warns that `H eco` and the name `H10VAR` go in upper case, and that
+  `bucle` is typed twice in step 12.
+- The column «Observed» stays empty; what was observed is here.

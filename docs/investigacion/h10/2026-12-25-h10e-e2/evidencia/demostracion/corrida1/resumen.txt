@@ -1,0 +1,10 @@
+== h10 en B, demostración manual
+estado: completa
+carpeta: out/corridas/h10/2026-12-25T234608-B-manual
+imagen: out/corridas/h10/2026-12-25T233843-B
+ok     COM2: os2: exec H10SH.EXE pid=1
+ok     COM2: H10SH.EXE terminó: os2: fin pid=1 motivo=exit codigo=0
+ok     COM2: ningún proceso empezó después del fin de H10SH.EXE
+== comprobador del anfitrión sobre el disco
+comprobador: /Users/lenpino/os2sel4/out/corridas/h10/2026-12-25T234608-B-manual/disco.img inicio=63 hallazgos=0 archivos=11 directorios=0 usados=32 libres=64078
+comprobador: rc=0
