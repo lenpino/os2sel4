@@ -45,8 +45,7 @@ static void end_client(void) __attribute__((noreturn));
 static void end_client(void)
 {
     *(volatile uint32_t *)H9CN_DIR_FALLO = 0;
-    for (;;)
-        ;
+    __builtin_trap();   /* not reached: the thread is not resumed after the fault */
 }
 
 static void number(const char *field, uint64_t v)
