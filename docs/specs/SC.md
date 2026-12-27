@@ -264,12 +264,33 @@ Any other one stops the work.
    one, is at least ten times lower than in R1.
 3. No measured request has a higher median than in R1, beyond the spread between
    boots.
+   In A this applies to every measured request; in B, only to `h10am`, against
+   the value of R1 (see «Change of criterion 3»).
 4. The disk images that `h9c`, `h9cn`, `h10b` and `h10t` write are identical, byte
    for byte, to those of the baseline. If one already varies between two runs
    of the baseline, it is reported and compared by content.
 5. COM1 of every image is unchanged. The host checker passes on every image
    written.
 6. `scripts/ci.sh --run` is green, with the evidence versioned (D-293).
+
+### Change of criterion 3
+
+Decided by the promoter on 27 December 2026, after R1. The other criteria do not
+change.
+
+- **What decides.** In A, every measured request. In B, only `h10am`, compared
+  with the value measured in R1 (median of one load, 15 615 µs).
+- **`h9cm` in B is still measured, kept and reported in full.** Every worsening is
+  analysed with evidence, and is not attributed to I-8 by default. If a median
+  gets worse by more than 10 %, the evidence must show where the stop of the
+  guest fell; if it cannot, the work stops and is reported. A regression that
+  comes from the implementation is evaluated before the round is accepted.
+- **Reason.** In B the guest stops once per boot, about 13 s after the client
+  starts, and the reads before the stop take 1.9 ms on average against 4.4 to
+  4.8 ms after it (report of R1, section 5). A faster client moves its requests
+  to the other side of the stop, so a median of `h9cm` in B can change without
+  a change in the cost. The loads of `h10am` end before the stop, and A has
+  no stop. I-8 is not reopened.
 
 ## 8. Questions of the review, answered
 

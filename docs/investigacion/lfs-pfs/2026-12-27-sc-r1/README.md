@@ -125,6 +125,11 @@ of `scripts/ci.sh` had failed, with one new warning of an infinite loop in
 - The cause of the stop in B, and whether the reads before it are faster or only
   look so.
 - Any machine other than this one.
-- `make -C test/files run` with the compiler of macOS fails in
-  `test_doswrite_fat`, in generated code. Whether it already failed before this
-  round was not checked. In the container, where the project builds, it passes.
+- `make -C test/files run` with the compiler of macOS. **Checked after this
+  report** (27 December 2026): it already failed in `f208392`, before this spec,
+  in a copy of that tree. Three causes, none of this round:
+  `MAP_FIXED_NOREPLACE` does not exist in macOS (`test_doswrite_fat.c`), clang
+  warns of the unused variable `suma` of the generated `gen_dispatch.c`, and it
+  does not know `-fno-tree-loop-distribute-patterns` (target `autonomia`). It is
+  recorded and not corrected; the project builds in the container, where it
+  passes.
