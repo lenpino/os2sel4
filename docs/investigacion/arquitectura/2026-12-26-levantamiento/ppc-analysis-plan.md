@@ -2,8 +2,15 @@
 
 This is only a plan. A functional mapping of the real components of OS/2 for
 PowerPC is being made in parallel, by another project that analyses its binaries.
-It is **not available yet**. Nothing here assumes its content or its format, and
-no analysis has started.
+It was not available when this plan was written, on 26 December 2026.
+
+**State on 27 December 2026.** A first batch arrived, as a repository and not yet
+through the MCP. Its review, the answers to Q1-Q15 and the table of section 5 with
+the column «mapping» are in [ppc-contrast.md](ppc-contrast.md). Most of that
+batch was obtained by reading instructions, which goes beyond the rule that the
+promoter gave the same day (interfaces only), and is set apart there. The text below
+is the plan as it was before the delivery; the contrast corrects the column «Corpus»
+for Q5 and Q7.
 
 **How it arrives** (the promoter, 26 December 2026). The local documentation MCP
 (`os2-library`), which this project already uses as its reference, will have a
