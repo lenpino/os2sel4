@@ -1,0 +1,15 @@
+53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5  discos-h9c/h9c-B-plantilla-tras1.img
+53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5  discos-h9c/h9c-B-plantilla-tras2.img
+2e0723c79aa8fe1de9637fe8f7d9459bae40c6d24b0dc0dd708cacd76792c5fd  discos-h9c/h9c-B-w-tras1.img
+bde03b34ae6303fbb15a82168de0d4120b367a2d9f292f5b27bd8cf794cc73dd  discos-h9c/h9c-B-x-tras1.img
+53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5  discos-h9c/h9cn-A-plantilla-tras1.img
+53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5  discos-h9c/h9cn-A-plantilla-tras2.img
+53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5  discos-h9c/h9cn-B-plantilla-tras1.img
+53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5  discos-h9c/h9cn-B-plantilla-tras2.img
+17d42ba81878c5ca3fb9aea92bc549080fa37779eae7a9700d83064ce20ea176  discos-h10b/h10b-B.img
+28c27b9766b5612a7a8b6662c14d6becdf61f5430dca5dd155179fd2d1013c3a  discos-h10t/h10t-B-tras1.img
+4d321ab59c9389a3315839663d5e2ad3892a50a11abc4b93bec635b04b322937  discos-h10t/h10t-B-tras2.img
+3e91a1c45f1437c7660be93121bfd383fb19acd78dcb3ca662af872409dfdd87  discos-h10bn/h10bn-A.img
+3e91a1c45f1437c7660be93121bfd383fb19acd78dcb3ca662af872409dfdd87  discos-h10bn/h10bn-B.img
+34f9806369cdff81e8b2a9fdb73b4951b206e9573b657b84b267296637b89e8e  discos-h10/h10-B-antes.img
+cd77b540bef1d1ce7067b3fc02619e718d6cdde77ddd46218da4ef0855f2e8ec  discos-h10/h10-B-despues.img

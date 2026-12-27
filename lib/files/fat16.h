@@ -1,5 +1,5 @@
 /*
- * PFS of a FAT16 volume, without a cache (Spec H9, section «H9b», «Model»,
+ * PFS of a FAT16 volume (Spec H9, section «H9b», «Model»,
  * 2; D-318, D-321, D-330, D-332; since «H9c», R2, writing: D-333, D-334).
  * Standalone C, without
  * seL4: it reads the volume only through the block contract of lib/bloques,
@@ -16,10 +16,8 @@
  * reason per rule, unless it is FAT16 with 512-byte sectors (D-321). After
  * that, files_fat16_pfs gives the PFS of pfs.h in one of two mutually
  * exclusive modes (D-334, 12): read-only, which refuses every operation that
- * could modify the volume, or read/write. The PFS keeps no data of the volume
- * between requests: each buscar reads its directory again and each leer
- * reads its sectors of the FAT and of the data again (D-332, 6). It keeps
- * the free count and the start of the search below, and
+ * could modify the volume, or read/write. Between requests the PFS keeps
+ * the free space and a few sectors (below; D-351, which replaces D-332, 6), and
  * what buscar or crear found for each identity that the LFS uses (first
  * cluster, size, attributes and the place of the entry), so that tam needs no
  * read.
@@ -62,6 +60,15 @@
  * partial result is ever counted. The search starts at the hint and finds the
  * same cluster as one from cluster 2. files is the only writer of a mounted
  * volume: a change made behind the PFS is not seen (D-351, 4).
+ *
+ * Read cache (Spec SC, 4.3; D-351, 3 and 5): copies of the last sectors used of
+ * the FATs and of the directories, and of the last data sector that leer read.
+ * Every read and every write after the mount go through one function each. A
+ * write reaches the disk first, and only after BLQ_OK its copy takes the new
+ * bytes, so no copy holds a byte that is not on the disk. A write that fails
+ * forgets every copy; a read that fails adds none. The checks of the chains are
+ * made on every request, over the copies: damage that appears on a mounted disk
+ * is seen when the sector is read again.
  */
 
 #pragma once
@@ -105,6 +112,21 @@ enum fat16_montaje {
 enum fat16_modo {
     FAT16_MODO_LECTURA = 1,     /* read-only: every change of the volume is refused */
     FAT16_MODO_ESCRITURA = 2,   /* read/write */
+};
+
+/*
+ * Sectors of the FATs and of the directories in the read cache (Spec SC, 4.3 and
+ * question 1). Writing checks the whole chain in the two FATs, two sectors for
+ * each 512 KB of a file with clusters of 2 KB: 32 cover files of about 6 MB.
+ * The only place of the capacity.
+ */
+#define FAT16_CACHE_SECTORS 32u
+
+/* The copy of a sector that is on the disk; lba 0 (the boot sector) is none. */
+struct fat16_copy {
+    uint32_t lba;
+    uint32_t used;             /* when it was last used, by files_fat16.now */
+    uint8_t d[BLQ_SECTOR];
 };
 
 /* A sector of a FAT kept during one request; lba 0 (the boot sector) is none. */
@@ -151,6 +173,10 @@ struct files_fat16 {
     uint32_t free_known;
     uint32_t free_clusters;    /* entries of FAT1 that are 0 */
     uint32_t hint;             /* FAT1 has no free cluster below it; clusters + 2 at most */
+    /* The read cache (D-351, 3). */
+    uint32_t now;                                   /* counts the uses of the copies */
+    struct fat16_copy cache[FAT16_CACHE_SECTORS];   /* FATs and directories, least recently used out */
+    struct fat16_copy last_data;                    /* the last data sector that leer read */
     struct fat16_entrada ent[FAT16_IDS_MAX];
     /* Buffers of the request in progress; nothing in them is used by a later request. */
     uint8_t sector[BLQ_SECTOR];

@@ -225,18 +225,23 @@ enum { CREATE, FIRST, INSIDE, SEQUENCE, LARGE, FIND, READ_LARGE, READ_SMALL, LIS
  * in FAT1 (D-351, 1): the free space is counted once for each mount, in the
  * first write that takes a cluster, and the search of a free cluster starts at
  * the hint. The sequence of 120 writes goes from 7770 to 240 and the write of
- * 65536 bytes from 259 to 8: what is left is the check of the chain.
+ * 65536 bytes from 259 to 8: what is left is the check of the chain. R3 (D-351,
+ * 3): the sectors of the FATs, of the directories and the last one of data stay
+ * in memory. No small write reads anything after the first one, which reads the
+ * 251 sectors of the scan and one of each FAT. Reading in small pieces asks
+ * once for each data sector (671 to 313), and the root was already read by the
+ * creations before the listing. The writes never changed.
  */
 static const struct expected counts[REQUESTS] = {
-    [CREATE] = { "open that creates", { 0, 0, 4, 0 }, { 0, 0, 2, 0 } },
-    [FIRST] = { "write 512, takes a cluster", { 253, 2, 1, 0 }, { 1, 1, 1, 5 } },
-    [INSIDE] = { "write 512, inside the cluster", { 2, 2, 1, 0 }, { 0, 0, 1, 4 } },
-    [SEQUENCE] = { "120 writes of 512, 30 take a cluster", { 240, 240, 120, 0 }, { 30, 30, 120, 420 } },
-    [LARGE] = { "write 65536 (4 chunks)", { 8, 8, 4, 0 }, { 4, 4, 4, 256 } },
-    [FIND] = { "open that finds", { 0, 0, 1, 0 }, { 0, 0, 0, 0 } },
-    [READ_LARGE] = { "read 160041 bytes by 440", { 364, 0, 0, 671 }, { 0, 0, 0, 0 } },
-    [READ_SMALL] = { "read 3037 bytes by 440", { 7, 0, 0, 12 }, { 0, 0, 0, 0 } },
-    [LIST] = { "list the root, 207 entries", { 0, 0, 208, 0 }, { 0, 0, 0, 0 } },
+    [CREATE] = { "open that creates", { 0, 0, 1, 0 }, { 0, 0, 2, 0 } },
+    [FIRST] = { "write 512, takes a cluster", { 252, 1, 0, 0 }, { 1, 1, 1, 5 } },
+    [INSIDE] = { "write 512, inside the cluster", { 0, 0, 0, 0 }, { 0, 0, 1, 4 } },
+    [SEQUENCE] = { "120 writes of 512, 30 take a cluster", { 0, 0, 0, 0 }, { 30, 30, 120, 420 } },
+    [LARGE] = { "write 65536 (4 chunks)", { 0, 0, 0, 0 }, { 4, 4, 4, 256 } },
+    [FIND] = { "open that finds", { 0, 0, 0, 0 }, { 0, 0, 0, 0 } },
+    [READ_LARGE] = { "read 160041 bytes by 440", { 0, 0, 0, 313 }, { 0, 0, 0, 0 } },
+    [READ_SMALL] = { "read 3037 bytes by 440", { 0, 0, 0, 6 }, { 0, 0, 0, 0 } },
+    [LIST] = { "list the root, 207 entries", { 0, 0, 0, 0 }, { 0, 0, 0, 0 } },
 };
 
 static void requests(const struct expected *e)

@@ -258,6 +258,20 @@ static void montar_en(uint32_t modo)
     ram.nzonas = 0;
 }
 
+/*
+ * Empties the read cache of the PFS (Spec SC, 4.3; D-351, 4): it does not see a
+ * disk changed by the test, or a device that starts to fail, behind the
+ * mounted volume while it holds a copy. As a new mount of the volume does.
+ */
+static void forget_copies(void)
+{
+    uint32_t i;
+
+    for (i = 0; i < FAT16_CACHE_SECTORS; i++)
+        fat.cache[i].lba = fat.cache[i].used = 0;
+    fat.last_data.lba = 0;
+}
+
 static void preparar(void)
 {
     reiniciar();
@@ -787,6 +801,7 @@ static void raiz_llena(void)
     CHECK_EQ(inf.archivos, 512);
     /* A free entry (0xE5) in a full root is taken again. */
     *dir(100, 0) = 0xE5;
+    forget_copies();
     CHECK_EQ(abrir(1, "/disk/OTRO.TXT", NUEVO, W), OS_OK);
     CHECK_EQ(entrada("OTRO    TXT"), 100);
     cerrar(1);
@@ -1696,6 +1711,7 @@ static void free_space_read_failure_later(void)
     CHECK_EQ(mover(1, 100), OS_OK);
     failing_lba = FAT1;
     part.disco = &failing_disk;
+    forget_copies();   /* the first chunk read that sector (Spec SC, section 7) */
     ram.escrituras = 0;
     fat.fallas = 0;
     e = 1;

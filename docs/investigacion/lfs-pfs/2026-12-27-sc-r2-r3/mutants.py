@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Named mutants of the state that lib/files/fat16.c keeps (Spec SC, section 7,
 «Mutation»; Spec SQ). scripts/mutar.py makes only generic changes; these are
-wrong updates of the free count, the hint and the cache.
+wrong updates of the free count, the hint and the cache (R3; the ones of R2
+passed over the code of R2 with the text of its scan).
 
 Usage: python3 -I mutants.py [--jobs N]   (from the root of the repository, in the container)
 Each mutant is one substitution, which must match exactly once, in a copy of
@@ -25,16 +26,14 @@ MUTANTS = [
     ("count: growth not subtracted", "f->free_clusters -= m;", "", ""),
     ("count: growth subtracts one", "f->free_clusters -= m;", "f->free_clusters -= 1;", ""),
     ("count: release not added", "f->free_clusters += k;", "", ""),
-    ("count: scan starts at one", "uint32_t c, v = 0, n = 0, first", "uint32_t c, v = 0, n = 1, first", ""),
-    ("count: scan misses the last cluster", "for (c = 2; c <= f->clusters + 1; c++) {\n        if ((st = fat_leer(f, &f->fat_a, 0, c, &v)) != OS_OK)\n            return st;\n        if (v != FAT16_LIBRE)\n            continue;\n        if (n++",
-     "for (c = 2; c <= f->clusters; c++) {\n        if ((st = fat_leer(f, &f->fat_a, 0, c, &v)) != OS_OK)\n            return st;\n        if (v != FAT16_LIBRE)\n            continue;\n        if (n++", ""),
+    ("count: scan starts at one", "uint32_t c, off, n = 0, first", "uint32_t c, off, n = 1, first", ""),
+    ("count: scan misses the last cluster", "for (c = 2; c <= f->clusters + 1; c++) {\n        off", "for (c = 2; c <= f->clusters; c++) {\n        off", ""),
     ("known after a failed growth", "    if (m > 0)\n        f->free_known = 0;\n", "", ""),
     ("known after a failed release", "        return OS_OK;\n    f->free_known = 0;\n", "        return OS_OK;\n", ""),
     ("never known after a growth", "f->hint = prev + 1;   /* the search left no free cluster below the last one taken */\n        f->free_known = 1;", "f->hint = prev + 1;", ""),
     ("never known after a release", "f->hint = lowest;\n        f->free_known = 1;", "f->hint = lowest;", ""),
     ("release makes an unknown count known", "    if (known) {", "    if (known || 1) {", ""),
-    ("known after a failed scan", "    fat_soltar(&f->fat_a);\n    for (c = 2; c <= f->clusters + 1; c++) {\n        if ((st = fat_leer(f, &f->fat_a, 0, c, &v)) != OS_OK)\n            return st;\n        if (v",
-     "    fat_soltar(&f->fat_a);\n    f->free_known = 1;\n    for (c = 2; c <= f->clusters + 1; c++) {\n        if ((st = fat_leer(f, &f->fat_a, 0, c, &v)) != OS_OK)\n            return st;\n        if (v", ""),
+    ("known after a failed scan", "    for (c = 2; c <= f->clusters + 1; c++) {\n        off", "    f->free_known = 1;\n    for (c = 2; c <= f->clusters + 1; c++) {\n        off", ""),
     ("mount keeps the count known", "    f->free_known = 0;\n    f->free_clusters = 0;", "    f->free_clusters = 0;", ""),
     ("hint: one too high after a growth", "f->hint = prev + 1;", "f->hint = prev + 2;", ""),
     ("hint: at the first cluster taken", "f->hint = prev + 1;", "f->hint = primero_nuevo;", ""),
@@ -45,6 +44,21 @@ MUTANTS = [
     ("search from cluster 2", "c = f->hint; i < m", "c = 2; i < m", ""),
     ("no scan in a growth", "    if (m > 0 && (st = know_free(f)) != OS_OK)\n        return st;\n", "", ""),
     ("scan in every growth", "if (m > 0 && (st = know_free(f))", "if ((st = know_free(f))", ""),
+    ("cache: a write does not change the copy", "    if ((k = find_copy(f, lba)) != 0)\n        copy_sector(k->d, buf);\n    return OS_OK;", "    k = find_copy(f, lba);\n    return k == 0 ? OS_OK : OS_OK;", ""),
+    ("cache: the copy changes before the write", "    struct fat16_copy *k;\n\n    if (f->vista->escribir", "    struct fat16_copy *k = find_copy(f, lba);\n\n    if (k != 0)\n        copy_sector(k->d, buf);\n    if (f->vista->escribir", "a failed write empties the cache at once, so the early copy is never read"),
+    ("cache: a failed write keeps the copies", "        f->fallas++;\n        empty_cache(f);", "        f->fallas++;", ""),
+    ("cache: a failed write keeps the data copy", "        f->cache[i].used = 0;\n    }\n    f->last_data.lba = 0;", "        f->cache[i].used = 0;\n    }", ""),
+    ("cache: a failed write keeps the metadata", "        empty_cache(f);\n        return OS_IO_ERROR;", "        f->last_data.lba = 0;\n        return OS_IO_ERROR;", ""),
+    ("cache: a failed read adds a copy", "        f->fallas++;\n        return OS_IO_ERROR;\n    }\n    if (kind", "        f->fallas++;\n        oldest_copy(f)->lba = lba;\n        return OS_IO_ERROR;\n    }\n    if (kind", ""),
+    ("cache: a hit does not count as a use", "        k->used = ++f->now;\n        copy_sector(buf, k->d);", "        copy_sector(buf, k->d);", ""),
+    ("cache: replaces the most recent", "if (f->cache[i].used < o->used)", "if (f->cache[i].used > o->used)", ""),
+    ("cache: one sector fewer", "    for (i = 1; i < FAT16_CACHE_SECTORS; i++)", "    for (i = 1; i < FAT16_CACHE_SECTORS - 1u; i++)", ""),
+    ("cache: the last element is not looked up", "    for (i = 0; i < FAT16_CACHE_SECTORS; i++) {\n        if (f->cache[i].lba == lba)", "    for (i = 0; i < FAT16_CACHE_SECTORS - 1u; i++) {\n        if (f->cache[i].lba == lba)", ""),
+    ("cache: the scan enters", "lba_fat(f, 0, c), SECTOR_ONCE", "lba_fat(f, 0, c), SECTOR_META", ""),
+    ("cache: data enter as metadata", "SECTOR_DATA, f->sector)", "SECTOR_META, f->sector)", ""),
+    ("cache: data of a write are kept", "(st = leer_sector(f, lba, SECTOR_ONCE, f->sector))", "(st = leer_sector(f, lba, SECTOR_DATA, f->sector))", ""),
+    ("cache: data are not kept", "SECTOR_DATA, f->sector)", "SECTOR_ONCE, f->sector)", ""),
+    ("cache: the mount keeps the copies", "    f->now = 0;\n    empty_cache(f);", "    f->now = 0;", ""),
 ]
 
 

@@ -537,11 +537,27 @@ static void falla_dispositivo(void)
     CHECK_EQ(posicion(), 32768);
 }
 
+/*
+ * Empties the read cache of the PFS (Spec SC, 4.3; D-351, 4): it does not see a
+ * disk changed by the test behind the mounted volume while it holds a copy.
+ * As a new mount of the volume does.
+ */
+static void forget_copies(void)
+{
+    uint32_t i;
+
+    for (i = 0; i < FAT16_CACHE_SECTORS; i++)
+        fat.cache[i].lba = fat.cache[i].used = 0;
+    fat.last_data.lba = 0;
+}
+
 /* A corrupt chain (D-334, 13): VARIOS.TXT ends early at cluster 12. */
 static void cortar_cadena(unsigned k)
 {
-    if (k == 1)
+    if (k == 1) {
         fat_ambas(12, 0xFFFF);
+        forget_copies();
+    }
 }
 
 static void corrupta(void)

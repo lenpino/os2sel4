@@ -274,6 +274,20 @@ static enum os_status existe(const char *ruta)
 
 static uint8_t leido[65536 + 8];
 
+/*
+ * Empties the read cache of the PFS (Spec SC, 4.3; D-351, 4): it does not see a
+ * disk changed by the test, or a device that starts to fail, behind the
+ * mounted volume while it holds a copy. As a new mount of the volume does.
+ */
+static void forget_copies(void)
+{
+    uint32_t i;
+
+    for (i = 0; i < FAT16_CACHE_SECTORS; i++)
+        fat.cache[i].lba = fat.cache[i].used = 0;
+    fat.last_data.lba = 0;
+}
+
 /* Reads handle h whole in pieces of cap bytes, as H9BOS2.EXE does: *lecturas
  * counts every io.read, the last one (0 bytes or a failure) included. */
 static enum os_status leer_todo(uint32_t h, uint32_t cap, size_t *total, unsigned *lecturas)
@@ -377,6 +391,7 @@ static void casos_2_a_6(void)
     CHECK_EQ(existe("/disk/FALTA.TXT"), OS_NOT_FOUND);
     /* 4: EA DATA. SF is BUSY in open, exists and hold, in any case, and its
      * data are never read (D-330; precision of D-332 of 12 December 2026). */
+    forget_copies();
     ram.lecturas = 0;
     CHECK_EQ(abrir(1, "/disk/EA DATA. SF", ABRE, R), OS_BUSY);
     CHECK_EQ(ram.lecturas, 1);   /* the root sector, nothing else */
@@ -451,6 +466,7 @@ static void nombres(void)
     }
     /* 0x05 in byte 0 of DIR_Name stands for 0xE5 (p. 23). */
     *dir(0, 0) = 0x05;
+    forget_copies();
     CHECK_EQ(existe("/disk/\xe5" "9A.TXT"), OS_OK);
     CHECK_EQ(existe("/disk/H9A.TXT"), OS_NOT_FOUND);
 }
@@ -533,11 +549,12 @@ static void entradas(void)
         CHECK_EQ(existe("/disk/ULTIMO.TXT"), OS_OK);
         CHECK_EQ(existe("/disk/F0000016.TXT"), OS_OK);
         CHECK_EQ(existe("/disk/F0000015.TXT"), OS_OK);
+        forget_copies();
         ram.lecturas = 0;
         CHECK_EQ(existe("/disk/FALTA.TXT"), OS_NOT_FOUND);
         CHECK_EQ(ram.lecturas, 32);
     }
-    /* No cache (D-332, 6): every lookup reads the root again, every read its sectors. */
+    /* The cache (D-351, 3; it replaces «No cache», D-332, 6): a repeated request reads nothing. */
     {
         uint64_t n;
         unsigned antes;
@@ -546,13 +563,13 @@ static void entradas(void)
         ram.lecturas = 0;
         CHECK_EQ(existe("/disk/H9A.TXT"), OS_OK);
         CHECK_EQ(existe("/disk/H9A.TXT"), OS_OK);
-        CHECK_EQ(ram.lecturas, 2);
+        CHECK_EQ(ram.lecturas, 1);
         CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, R), OS_OK);
         antes = ram.lecturas;
         CHECK_EQ(files_leer(&fs, os_procid_index(P1), hd(1), leido, 10, &n), OS_OK);
         CHECK_EQ(ram.lecturas - antes, 2);   /* one data sector and one FAT sector */
         CHECK_EQ(files_leer(&fs, os_procid_index(P1), hd(1), leido, 10, &n), OS_OK);
-        CHECK_EQ(ram.lecturas - antes, 4);
+        CHECK_EQ(ram.lecturas - antes, 2);   /* the second one reads nothing */
     }
 }
 
@@ -776,7 +793,7 @@ static enum os_status leer_varios(uint64_t pos, uint32_t cap, uint64_t *n)
 
 static void cadenas(void)
 {
-    uint64_t n;
+    uint64_t n = UINT64_MAX;   /* no result: leer_varios leaves it as it was if the open fails */
     int64_t p;
 
     /* A loop (7 → 3): CORRUPT from any position, also before the loop. */
@@ -856,6 +873,7 @@ static void cadenas(void)
         CHECK_EQ(n, 4);
         files_cerrar(&fs, P1, hd(3));
         fat_poner(4086u, 2);   /* the last cluster back to the first */
+        forget_copies();
         CHECK_EQ(abrir(3, "/disk/H9A.TXT", ABRE, R), OS_OK);
         CHECK_EQ(files_leer(&fs, os_procid_index(P1), hd(3), leido, 10, &n), OS_CORRUPT);
         files_cerrar(&fs, P1, hd(3));
@@ -907,6 +925,7 @@ static void fallas_dispositivo(void)
         /* The sector of FAT1. */
         ram.falla = resultados[i];
         ram.falla_lba = FAT1;
+        forget_copies();
         CHECK_EQ(files_leer(&fs, os_procid_index(P1), hd(1), leido, 1, &n), OS_IO_ERROR);
         CHECK_EQ(fat.diag.lba, FAT1);
         ram.falla_lba = UINT64_MAX;
@@ -914,6 +933,7 @@ static void fallas_dispositivo(void)
          * gives IO_ERROR while the device fails and CORRUPT once it does not. */
         fat_poner(13, 3);
         ram.falla_lba = DATOS + 8u;
+        forget_copies();
         CHECK_EQ(leer_varios(0, 4096, &n), OS_IO_ERROR);
         ram.falla_lba = UINT64_MAX;
         CHECK_EQ(leer_varios(0, 4096, &n), OS_CORRUPT);

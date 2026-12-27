@@ -1,7 +1,8 @@
 /*
- * PFS of a FAT16 volume, without a cache (Spec H9, «H9b», R2; writing since
- * «H9c», R2; free count and start of the search kept, Spec SC, R2). See fat16.h. «p. N» is a page of misc/fatspec.pdf, cited in the rows of
- * docs/fuentes.md that fat16.h names.
+ * PFS of a FAT16 volume (Spec H9, «H9b», R2; writing since «H9c», R2; free
+ * count, start of the search and read cache, Spec SC). See fat16.h. «p. N» is
+ * a page of misc/fatspec.pdf, cited in the rows of docs/fuentes.md that
+ * fat16.h names.
  */
 
 #include "fat16.h"
@@ -83,14 +84,111 @@ static void poner32(uint8_t *p, uint32_t v)
     poner16(p + 2, v >> 16);
 }
 
-/* One sector of the volume into buf. A result other than BLQ_OK is kept for
- * COM2 and becomes OS_IO_ERROR (D-332, 3), whatever its kind. */
-static enum os_status leer_sector(struct files_fat16 *f, uint32_t lba, uint8_t *buf)
+/* --- Sectors (Spec SC, 4.3; D-351, 3) -------------------------------------------------- */
+
+/* What the caller of leer_sector reads. Every kind uses a copy that is in memory. */
+enum sector_kind {
+    SECTOR_META,   /* a FAT or a directory: its copy is kept */
+    SECTOR_DATA,   /* data for leer: the last one is kept, in its own buffer */
+    SECTOR_ONCE,   /* the scan of FAT1, or data that a write completes: not kept */
+};
+
+static void copy_sector(uint8_t *to, const uint8_t *from)
 {
-    if (f->vista->leer(f->vista->ctx, lba, 1, buf, &f->diag) == BLQ_OK)
+    uint32_t i;
+
+    for (i = 0; i < BLQ_SECTOR; i++)
+        to[i] = from[i];
+}
+
+/* The copy of the sector lba, or 0. */
+static struct fat16_copy *find_copy(struct files_fat16 *f, uint32_t lba)
+{
+    uint32_t i;
+
+    if (f->last_data.lba == lba)
+        return &f->last_data;
+    for (i = 0; i < FAT16_CACHE_SECTORS; i++) {
+        if (f->cache[i].lba == lba)
+            return &f->cache[i];
+    }
+    return 0;
+}
+
+/* The element for a new copy: an empty one, or the least recently used. If
+ * `now` wraps around, a more recent one may be chosen: only a later read. */
+static struct fat16_copy *oldest_copy(struct files_fat16 *f)
+{
+    struct fat16_copy *o = &f->cache[0];
+    uint32_t i;
+
+    for (i = 1; i < FAT16_CACHE_SECTORS; i++) {
+        if (f->cache[i].used < o->used)
+            o = &f->cache[i];
+    }
+    return o;
+}
+
+/* Forgets every copy; lba 0, the boot sector, is none. */
+static void empty_cache(struct files_fat16 *f)
+{
+    uint32_t i;
+
+    for (i = 0; i < FAT16_CACHE_SECTORS; i++) {
+        f->cache[i].lba = 0;
+        f->cache[i].used = 0;
+    }
+    f->last_data.lba = 0;
+}
+
+/*
+ * One sector of the volume into buf, from its copy in memory if there is one.
+ * The only path of every read after the mount. A result of the view other
+ * than BLQ_OK is kept for COM2 and becomes OS_IO_ERROR (D-332, 3), whatever
+ * its kind; a failed read adds no copy.
+ */
+static enum os_status leer_sector(struct files_fat16 *f, uint32_t lba, enum sector_kind kind, uint8_t *buf)
+{
+    struct fat16_copy *k = find_copy(f, lba);
+
+    if (k != 0) {
+        k->used = ++f->now;
+        copy_sector(buf, k->d);
         return OS_OK;
-    f->fallas++;
-    return OS_IO_ERROR;
+    }
+    if (f->vista->leer(f->vista->ctx, lba, 1, buf, &f->diag) != BLQ_OK) {
+        f->fallas++;
+        return OS_IO_ERROR;
+    }
+    if (kind != SECTOR_ONCE) {
+        k = kind == SECTOR_DATA ? &f->last_data : oldest_copy(f);
+        k->lba = lba;
+        k->used = ++f->now;
+        copy_sector(k->d, buf);
+    }
+    return OS_OK;
+}
+
+/*
+ * One sector of buf onto the volume, through the durable escribir of the
+ * view (D-323): BLQ_OK only once it is on the medium. The only path of every
+ * write. The copy in memory, if there is one, takes the new bytes only after
+ * BLQ_OK, so that it never holds a byte that is not on the disk. Any other
+ * result is kept for COM2 and becomes OS_IO_ERROR (D-332, 3); what the disk
+ * holds is then in doubt, and every copy is forgotten.
+ */
+static enum os_status escribir_sector(struct files_fat16 *f, uint32_t lba, const uint8_t *buf)
+{
+    struct fat16_copy *k;
+
+    if (f->vista->escribir(f->vista->ctx, lba, 1, buf, &f->diag) != BLQ_OK) {
+        f->fallas++;
+        empty_cache(f);
+        return OS_IO_ERROR;
+    }
+    if ((k = find_copy(f, lba)) != 0)
+        copy_sector(k->d, buf);
+    return OS_OK;
 }
 
 /* --- Mount (p. 9 to 15) ---------------------------------------------------------- */
@@ -113,6 +211,8 @@ enum fat16_montaje files_fat16_montar(struct files_fat16 *f, const struct blq_di
     f->free_known = 0;
     f->free_clusters = 0;
     f->hint = 0;
+    f->now = 0;
+    empty_cache(f);
     for (i = 0; i < FAT16_IDS_MAX; i++)
         f->ent[i].uses = 0;
     if (vista->leer(vista->ctx, 0, 1, f->sector, diag) != BLQ_OK)
@@ -181,17 +281,6 @@ enum fat16_montaje files_fat16_montar(struct files_fat16 *f, const struct blq_di
     f->num_fats = nfats;
     f->modo = FAT16_MODO_LECTURA;
     return FAT16_OK;
-}
-
-/* One sector of buf onto the volume, through the durable escribir of the
- * view (D-323): BLQ_OK only once it is on the medium. A result other than
- * BLQ_OK is kept for COM2 and becomes OS_IO_ERROR (D-332, 3). */
-static enum os_status escribir_sector(struct files_fat16 *f, uint32_t lba, const uint8_t *buf)
-{
-    if (f->vista->escribir(f->vista->ctx, lba, 1, buf, &f->diag) == BLQ_OK)
-        return OS_OK;
-    f->fallas++;
-    return OS_IO_ERROR;
 }
 
 /* --- Names (p. 24, 29 and 30; H9b R1; H9c R1, D-334) ------------------------------- */
@@ -484,7 +573,7 @@ static enum os_status buscar(void *ctx, uint32_t dir, const char *n, uint32_t la
     for (dir_start(&p, clus0);; ) {
         if ((st = dir_lba(f, &p, &lba)) != OS_OK)
             return st;   /* NOT_FOUND past the last sector */
-        if ((st = leer_sector(f, lba, f->sector)) != OS_OK)
+        if ((st = leer_sector(f, lba, SECTOR_META, f->sector)) != OS_OK)
             return st;
         for (k = 0; k < DIR_POR_SECTOR; k++) {
             const uint8_t *d = f->sector + k * DIR_ENTRADA;
@@ -531,7 +620,7 @@ static enum os_status entrada_fat(struct files_fat16 *f, uint32_t c, uint32_t *f
     enum os_status st;
 
     if (*fat_loaded != lba) {
-        if ((st = leer_sector(f, lba, f->sector_fat)) != OS_OK)
+        if ((st = leer_sector(f, lba, SECTOR_META, f->sector_fat)) != OS_OK)
             return st;
         *fat_loaded = lba;
     }
@@ -574,7 +663,7 @@ static enum os_status leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, u
         while (desde < hasta) {
             uint32_t s = (uint32_t)((desde - ini) / BLQ_SECTOR), en = (uint32_t)((desde - ini) % BLQ_SECTOR), m;
 
-            if ((st = leer_sector(f, f->datos_inicio + (c - 2u) * f->sec_por_cluster + s, f->sector)) != OS_OK)
+            if ((st = leer_sector(f, lba_cluster(f, c) + s, SECTOR_DATA, f->sector)) != OS_OK)
                 return st;
             m = BLQ_SECTOR - en;
             if (m > hasta - desde)
@@ -636,7 +725,7 @@ static enum os_status fat_cargar(struct files_fat16 *f, struct fat16_sector_fat 
     if ((st = fat_vaciar(f, b)) != OS_OK)
         return st;
     b->lba = 0;
-    if ((st = leer_sector(f, lba, b->d)) != OS_OK)
+    if ((st = leer_sector(f, lba, SECTOR_META, b->d)) != OS_OK)
         return st;
     b->lba = lba;
     return OS_OK;
@@ -745,20 +834,22 @@ static enum os_status siguiente_libre(struct files_fat16 *f, uint32_t c, uint32_
 /*
  * Finds the free count and the hint, if they are not known, by reading the
  * whole FAT1 once (D-351, 1). A failed read is returned, and both stay
- * unknown. It uses fat_a, which must hold nothing to be written.
+ * unknown. The sectors of the scan do not enter the cache, where they would
+ * expel the useful ones.
  */
 static enum os_status know_free(struct files_fat16 *f)
 {
-    uint32_t c, v = 0, n = 0, first = f->clusters + 2u;
+    uint32_t c, off, n = 0, first = f->clusters + 2u;
     enum os_status st;
 
     if (f->free_known)
         return OS_OK;
-    fat_soltar(&f->fat_a);
     for (c = 2; c <= f->clusters + 1; c++) {
-        if ((st = fat_leer(f, &f->fat_a, 0, c, &v)) != OS_OK)
+        off = (c * 2u) % BLQ_SECTOR;
+        if ((c == 2 || off == 0) &&
+            (st = leer_sector(f, lba_fat(f, 0, c), SECTOR_ONCE, f->sector_fat)) != OS_OK)
             return st;
-        if (v != FAT16_LIBRE)
+        if (le16(f->sector_fat + off) != FAT16_LIBRE)
             continue;
         if (n++ == 0)
             first = c;
@@ -797,7 +888,7 @@ static enum os_status ceros_en_cluster(struct files_fat16 *f, uint32_t c, uint32
     enum os_status st;
 
     if (desde % BLQ_SECTOR != 0) {
-        if ((st = leer_sector(f, lba_cluster(f, c) + s, f->sector)) != OS_OK)
+        if ((st = leer_sector(f, lba_cluster(f, c) + s, SECTOR_ONCE, f->sector)) != OS_OK)
             return st;
         for (i = desde % BLQ_SECTOR; i < BLQ_SECTOR; i++)
             f->sector[i] = 0;
@@ -824,7 +915,7 @@ static enum os_status reescribir_entrada(struct files_fat16 *f, struct fat16_ent
     uint8_t *d = f->sector + s->offset;
     enum os_status st;
 
-    if ((st = leer_sector(f, s->lba, f->sector)) != OS_OK)
+    if ((st = leer_sector(f, s->lba, SECTOR_META, f->sector)) != OS_OK)
         return st;
     poner16(d + DIR_WRTTIME, HORA_D325);
     poner16(d + DIR_WRTDATE, FECHA_D325);
@@ -848,7 +939,7 @@ static enum os_status write_end_mark(struct files_fat16 *f, uint32_t lba, uint32
 {
     enum os_status st;
 
-    if ((st = leer_sector(f, lba, f->sector)) != OS_OK)
+    if ((st = leer_sector(f, lba, SECTOR_META, f->sector)) != OS_OK)
         return st;
     f->sector[offset] = 0;
     return escribir_sector(f, lba, f->sector);
@@ -918,7 +1009,7 @@ static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t lar
             return OS_DIRECTORY_FULL;
         if (st != OS_OK)
             return st;
-        if ((st = leer_sector(f, lba, f->sector)) != OS_OK)
+        if ((st = leer_sector(f, lba, SECTOR_META, f->sector)) != OS_OK)
             return st;
         for (k = 0; k < DIR_POR_SECTOR; k++) {
             uint8_t *d = f->sector + k * DIR_ENTRADA;
@@ -933,7 +1024,7 @@ static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t lar
                     return st;
                 if (has_next && (st = write_end_mark(f, next_lba, next_offset)) != OS_OK)
                     return st;
-                if ((st = leer_sector(f, lba, f->sector)) != OS_OK)
+                if ((st = leer_sector(f, lba, SECTOR_META, f->sector)) != OS_OK)
                     return st;
             }
             for (i = 0; i < DIR_ENTRADA; i++)
@@ -1082,7 +1173,7 @@ static enum os_status escribir(void *ctx, uint32_t id, uint64_t pos, const uint8
 
         if (cuantos > fin - desde)
             cuantos = (uint32_t)(fin - desde);
-        if (cuantos < BLQ_SECTOR && (st = leer_sector(f, lba, f->sector)) != OS_OK)
+        if (cuantos < BLQ_SECTOR && (st = leer_sector(f, lba, SECTOR_ONCE, f->sector)) != OS_OK)
             return st;
         for (i = 0; i < cuantos; i++)
             f->sector[en + i] = buf[desde - pos + i];
@@ -1105,7 +1196,7 @@ static enum os_status escribir(void *ctx, uint32_t id, uint64_t pos, const uint8
 /* The word 0x14 of the entry of s (D-330: read only to refuse a replace). */
 static enum os_status palabra_ea(struct files_fat16 *f, const struct fat16_entrada *s, uint32_t *v)
 {
-    enum os_status st = leer_sector(f, s->lba, f->sector);
+    enum os_status st = leer_sector(f, s->lba, SECTOR_META, f->sector);
 
     if (st == OS_OK)
         *v = le16(f->sector + s->offset + 0x14u);
@@ -1201,11 +1292,11 @@ static enum os_status quitar(void *ctx, uint32_t id)
     if ((st = next_entry(f, &p, lba, e % DIR_POR_SECTOR, &has_next, &next_lba, &next_offset)) != OS_OK)
         return st;
     if (has_next) {
-        if ((st = leer_sector(f, next_lba, f->sector)) != OS_OK)
+        if ((st = leer_sector(f, next_lba, SECTOR_META, f->sector)) != OS_OK)
             return st;
         fin = f->sector[next_offset] == 0;
     }
-    if ((st = leer_sector(f, s->lba, f->sector)) != OS_OK)
+    if ((st = leer_sector(f, s->lba, SECTOR_META, f->sector)) != OS_OK)
         return st;
     d = f->sector + s->offset;
     if (fin) {
@@ -1273,7 +1364,7 @@ static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct fil
             return OS_OK;   /* past the last sector */
         if (st != OS_OK || (st = dir_lba(f, &p, &lba)) != OS_OK)
             return st;
-        if ((st = leer_sector(f, lba, f->sector)) != OS_OK)
+        if ((st = leer_sector(f, lba, SECTOR_META, f->sector)) != OS_OK)
             return st;
         for (k = *cursor > p.e ? *cursor - p.e : 0; k < DIR_POR_SECTOR; k++) {
             const uint8_t *d = f->sector + k * DIR_ENTRADA;

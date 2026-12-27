@@ -1,0 +1,22 @@
+  open that creates                            leídos     0    0    1    0  escritos   0   0   2    0
+  write 512, takes a cluster                   leídos   252    1    0    0  escritos   1   1   1    5
+  write 512, inside the cluster                leídos     0    0    0    0  escritos   0   0   1    4
+  120 writes of 512, 30 take a cluster         leídos     0    0    0    0  escritos  30  30 120  420
+  write 65536 (4 chunks)                       leídos     0    0    0    0  escritos   4   4   4  256
+  open that finds                              leídos     0    0    0    0  escritos   0   0   0    0
+  read 160041 bytes by 440                     leídos     0    0    0  313  escritos   0   0   0    0
+  read 3037 bytes by 440                       leídos     0    0    0    6  escritos   0   0   0    0
+  list the root, 207 entries                   leídos     0    0    0    0  escritos   0   0   0    0
+  open that creates                            leídos     0    0    1    0  escritos   0   0   2    0
+  write 512, takes a cluster                   leídos   252    1    0    0  escritos   1   1   1    5
+  write 512, inside the cluster                leídos     0    0    0    0  escritos   0   0   1    4
+  120 writes of 512, 30 take a cluster         leídos     0    0    0    0  escritos  30  30 120  420
+  write 65536 (4 chunks)                       leídos     0    0    0    0  escritos   4   4   4  256
+  open that finds                              leídos     0    0    0    0  escritos   0   0   0    0
+  read 160041 bytes by 440                     leídos     0    0    0  313  escritos   0   0   0    0
+  read 3037 bytes by 440                       leídos     0    0    0    6  escritos   0   0   0    0
+  list the root, 207 entries                   leídos     0    0    0    0  escritos   0   0   0    0
+  near: 9489 escrituras, 5602 respuestas OK, 143 de otro estado
+  fragmented: 9517 escrituras, 5602 respuestas OK, 143 de otro estado
+  almost_full: 5728 escrituras, 5101 respuestas OK, 367 de otro estado
+  failing_writes: 2354 escrituras, 4452 respuestas OK, 760 de otro estado

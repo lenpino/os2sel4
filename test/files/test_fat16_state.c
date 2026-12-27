@@ -1,7 +1,8 @@
 /*
  * What the FAT16 PFS keeps between requests (Spec SC, sections 4 and 7;
  * D-351): the free count and the hint, against a full reading of FAT1 made by
- * the test after every request. The PFS is used through pfs.h, over the H9
+ * the test after every request, and the copies of the read cache, against the
+ * sectors of the disk. The PFS is used through pfs.h, over the H9
  * template in RAM with a subdirectory; the test looks at the fields of struct
  * files_fat16. The bytes written are the subject of test_fat16_same_writes.c.
  */
@@ -24,6 +25,7 @@ int prueba_checks;
 #endif
 
 #define DISK 257040u
+#define BOOT 63u
 #define FAT1 64u
 #define FAT2 315u
 #define ROOT 566u
@@ -200,10 +202,59 @@ static uint32_t scan(uint32_t *first)
     return n;
 }
 
-/* What the PFS keeps agrees with the disk, if it says that it knows it. */
+/* 1 if the sector lba of the volume holds a FAT, the root or the directory SUB (clusters 17 and 300). */
+static int is_metadata(uint32_t lba)
+{
+    uint32_t on_disk = lba + BOOT;
+
+    return (on_disk >= FAT1 && on_disk < DATA) || (on_disk >= DATA + 60u && on_disk < DATA + 64u) ||
+           (on_disk >= DATA + 1192u && on_disk < DATA + 1196u);
+}
+
+/* Every copy is that of the disk, once and in its place: metadata in cache, data in last_data. */
+static void copies_agree_at(int line)
+{
+    uint32_t i, j;
+
+    for (i = 0; i <= FAT16_CACHE_SECTORS; i++) {
+        const struct fat16_copy *k = i < FAT16_CACHE_SECTORS ? &fat.cache[i] : &fat.last_data;
+        int ok = k->lba == 0 || (memcmp(k->d, disk + (size_t)(k->lba + BOOT) * BLQ_SECTOR, BLQ_SECTOR) == 0 &&
+                                 is_metadata(k->lba) == (i < FAT16_CACHE_SECTORS));
+
+        for (j = 0; k->lba != 0 && j < i; j++)
+            ok = ok && fat.cache[j].lba != k->lba;
+        if (!ok)
+            printf("línea %d: la copia %u del sector %u no es la del disco\n", line, i, k->lba);
+        CHECK(ok);
+    }
+}
+
+static int has_copy(uint32_t lba_on_disk)
+{
+    uint32_t i;
+
+    for (i = 0; i < FAT16_CACHE_SECTORS; i++) {
+        if (fat.cache[i].lba == lba_on_disk - BOOT)
+            return 1;
+    }
+    return fat.last_data.lba == lba_on_disk - BOOT;
+}
+
+static uint32_t copies(void)
+{
+    uint32_t i, n = fat.last_data.lba != 0;
+
+    for (i = 0; i < FAT16_CACHE_SECTORS; i++)
+        n += fat.cache[i].lba != 0;
+    return n;
+}
+
+/* What the PFS keeps agrees with the disk; the free space, if the PFS says that it knows it. */
 static void agrees_at(int line)
 {
     uint32_t first, n = scan(&first);
+
+    copies_agree_at(line);
 
     if (fat.free_known && (fat.free_clusters != n || fat.hint < 2 || fat.hint > first)) {
         printf("línea %d: libres %u, en el disco %u; hint %u, primer libre %u\n", line, fat.free_clusters, n, fat.hint,
@@ -273,6 +324,9 @@ static void step(void)
     } else if (op <= 3) {
         (void)pfs.truncar(pfs.ctx, id);
     } else {
+        if (op <= 5)
+            (void)pfs.leer(pfs.ctx, id, 0, data, (uint32_t)size);
+        AGREES();
         n = op == 11 ? 1 + next_random(12000) : 1 + next_random(3000);
         if (size + n <= SIZE_MAX_FILE && pfs.crecer(pfs.ctx, id, size + n) == OS_OK) {
             AGREES();
@@ -362,6 +416,7 @@ static void failure_at_every_write(void)
                 fail_write = n;
                 CHECK_EQ(request(kind, id), OS_IO_ERROR);
                 fail_write = 0;
+                CHECK_EQ(copies(), 0);   /* a failed write empties the cache */
                 AGREES();
                 if (memcmp(before, disk + FAT1 * BLQ_SECTOR + 2u * 256u, sizeof before) != 0)
                     CHECK_EQ(fat.free_known, 0);
@@ -529,6 +584,187 @@ static void only_when_needed(void)
     CHECK_EQ(fat.free_known, 0);
 }
 
+/* --- The read cache (Spec SC, 4.3) ---------------------------------------------------------- */
+
+/* A repeated request reads nothing; a write changes the copy, and the next read gives the new bytes. */
+static void repeated_requests(void)
+{
+    uint8_t b[600];
+    uint32_t id, attr;
+
+    start(18, CLUSTERS, 0);
+    CHECK_EQ(copies(), 1);   /* the sector of the root where the mount of the test found SUB */
+    id = open_id("H9A.TXT");
+    CHECK_EQ(reads, 0);
+    CHECK_EQ(pfs.leer(pfs.ctx, id, 0, b, 10), OS_OK);
+    CHECK_EQ(reads, 2);   /* one of data and one of FAT1 */
+    CHECK_EQ(pfs.leer(pfs.ctx, id, 10, b, 30), OS_OK);
+    CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "FALTA", 5, &id, &attr), OS_NOT_FOUND);
+    CHECK_EQ(reads, 2);
+    AGREES();
+
+    id = open_id("H9A.TXT");
+    memset(b, 'w', sizeof b);
+    CHECK_EQ(pfs.escribir(pfs.ctx, id, 5, b, 3), OS_OK);
+    CHECK_EQ(reads, 3);   /* only FAT2: the data sector has a copy */
+    AGREES();
+    memset(b, 0, sizeof b);
+    CHECK_EQ(pfs.leer(pfs.ctx, id, 4, b, 5), OS_OK);
+    CHECK_EQ(reads, 3);
+    CHECK(b[0] != 'w' && b[1] == 'w' && b[2] == 'w' && b[3] == 'w' && b[4] != 'w');
+
+    /* The data that a write completes stay out of the cache. */
+    mount(FAT16_MODO_ESCRITURA);
+    id = open_id("H9A.TXT");
+    CHECK_EQ(pfs.escribir(pfs.ctx, id, 5, b, 3), OS_OK);
+    CHECK_EQ(fat.last_data.lba, 0);
+    AGREES();
+}
+
+/* A write that fails empties the cache: the next request reads the disk again. */
+static void failed_write_empties(void)
+{
+    uint8_t b[10], old[10];
+    uint32_t id;
+
+    start(18, CLUSTERS, 0);
+    id = open_id("H9A.TXT");
+    CHECK_EQ(pfs.leer(pfs.ctx, id, 0, old, sizeof old), OS_OK);
+    CHECK_EQ(copies(), 3);
+    memset(b, 'x', sizeof b);
+    fail_write = 1;
+    CHECK_EQ(pfs.escribir(pfs.ctx, id, 0, b, sizeof b), OS_IO_ERROR);
+    fail_write = 0;
+    CHECK_EQ(copies(), 0);
+    /* The disk may hold the new bytes although the device failed. */
+    memset(disk + (size_t)DATA * BLQ_SECTOR, 'y', 10);
+    reads = 0;
+    CHECK_EQ(pfs.leer(pfs.ctx, id, 0, b, sizeof b), OS_OK);
+    CHECK_EQ(reads, 2);
+    CHECK(memcmp(b, "yyyyyyyyyy", 10) == 0);
+    AGREES();
+}
+
+/* A read that fails adds no copy and loses none. */
+static void failed_read_adds_nothing(void)
+{
+    uint8_t b[10];
+    uint32_t id, attr;
+
+    start(18, CLUSTERS, 0);
+    id = open_id("H9A.TXT");
+    fail_read = 1;
+    CHECK_EQ(pfs.leer(pfs.ctx, id, 0, b, sizeof b), OS_IO_ERROR);   /* the data sector */
+    CHECK_EQ(copies(), 1);
+    fail_read = 3;
+    CHECK_EQ(pfs.leer(pfs.ctx, id, 0, b, sizeof b), OS_IO_ERROR);   /* the sector of FAT1 */
+    CHECK_EQ(copies(), 2);
+    CHECK(!has_copy(FAT1));
+    fail_read = 0;
+    CHECK_EQ(pfs.leer(pfs.ctx, id, 0, b, sizeof b), OS_OK);
+    CHECK_EQ(reads, 4);
+    AGREES();
+    fail_read = 5;
+    CHECK_EQ(pfs.buscar(pfs.ctx, sub, "X", 1, &id, &attr), OS_IO_ERROR);
+    CHECK_EQ(copies(), 3);
+    AGREES();
+}
+
+/* The scan of FAT1 leaves the copies as they were. */
+static void scan_stays_out(void)
+{
+    start(18, CLUSTERS, 0);
+    libre_agrees();
+    CHECK_EQ(reads, 251);
+    CHECK_EQ(copies(), 1);
+    CHECK(has_copy(ROOT));
+}
+
+/* The root is full, 32 sectors: with one more sector, the least recently used goes. */
+static void capacity_exceeded(void)
+{
+    uint8_t *d;
+    char name[12];
+    uint32_t id, attr, e;
+
+    CHECK_EQ(FAT16_CACHE_SECTORS, 32);
+    start(18, CLUSTERS, 0);
+    for (e = 0; e < 512; e++) {
+        d = disk + (size_t)ROOT * BLQ_SECTOR + e * 32u;
+        if (d[0] == 0) {
+            snprintf(name, sizeof name, "R%-7uTXT", e);
+            memcpy(d, name, 11);
+            d[11] = 0x20;
+        }
+    }
+    mount(FAT16_MODO_ESCRITURA);
+    CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "FALTA", 5, &id, &attr), OS_NOT_FOUND);
+    CHECK_EQ(reads, 31);
+    CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "FALTA", 5, &id, &attr), OS_NOT_FOUND);
+    CHECK_EQ(reads, 31);
+    CHECK_EQ(copies(), 32);
+    AGREES();
+    CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "SUB", 3, &id, &attr), OS_OK);   /* uses the first sector again */
+    CHECK_EQ(pfs.buscar(pfs.ctx, sub, "X", 1, &id, &attr), OS_NOT_FOUND);
+    CHECK_EQ(reads, 32);
+    CHECK(has_copy(ROOT));
+    CHECK(!has_copy(ROOT + 1u));
+    for (e = 2; e < 32; e++)
+        CHECK(has_copy(ROOT + e));
+    CHECK(has_copy(DATA + 60u));
+    AGREES();
+}
+
+/* A chain over 40 sectors of each FAT, more than the cache holds: slower, and right. */
+static void chain_longer_than_the_cache(void)
+{
+    static uint8_t whole[40u * CLUSTER_BYTES + 100u];
+    const uint32_t size = 40u * CLUSTER_BYTES;
+    uint8_t *d, b[440];
+    uint32_t i, c, id, attr, n;
+
+    start(18, CLUSTERS, 0);
+    for (d = disk + (size_t)ROOT * BLQ_SECTOR; d[0] != 0; d += 32)
+        ;
+    memset(d, 0, 32);
+    memcpy(d, "LONG    DAT", 11);
+    d[11] = 0x20;
+    put16(d + 26, 2u * 256u + 5u);
+    put16(d + 28, size & 0xFFFFu);
+    put16(d + 30, size >> 16);
+    for (i = 0; i < 40; i++) {
+        c = (i + 2u) * 256u + 5u;
+        fat_both(c, i == 39 ? 0xFFFF : c + 256u);
+        for (n = 0; n < CLUSTER_BYTES; n++)
+            whole[i * CLUSTER_BYTES + n] = (uint8_t)(i * 7u + n % 251u);
+        memcpy(disk + (size_t)(DATA + (c - 2u) * 4u) * BLQ_SECTOR, whole + i * CLUSTER_BYTES, CLUSTER_BYTES);
+    }
+    mount(FAT16_MODO_ESCRITURA);
+    CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "LONG.DAT", 8, &id, &attr), OS_OK);
+    for (i = 0; i < size; i += n) {
+        n = size - i < sizeof b ? size - i : (uint32_t)sizeof b;
+        CHECK_EQ(pfs.leer(pfs.ctx, id, i, b, n), OS_OK);
+        CHECK(memcmp(b, whole + i, n) == 0);
+        copies_agree_at(__LINE__);
+    }
+    memset(whole + size - 50u, 'z', 150);
+    for (i = 0; i < 2; i++) {
+        reads = 0;
+        CHECK_EQ(pfs.escribir(pfs.ctx, id, size - 50u, whole + size - 50u, 50), OS_OK);
+        CHECK(reads >= 80);   /* both copies of the chain, each time: the limit that section 4.3 states */
+        AGREES();
+    }
+    CHECK_EQ(pfs.crecer(pfs.ctx, id, sizeof whole), OS_OK);
+    CHECK_EQ(pfs.escribir(pfs.ctx, id, size, whole + size, 100), OS_OK);
+    AGREES();
+    for (i = 0; i < sizeof whole; i += n) {
+        n = sizeof whole - i < sizeof b ? (uint32_t)(sizeof whole - i) : (uint32_t)sizeof b;
+        CHECK_EQ(pfs.leer(pfs.ctx, id, i, b, n), OS_OK);
+        CHECK(memcmp(b, whole + i, n) == 0);
+    }
+    libre_agrees();
+}
+
 int main(void)
 {
     load_template();
@@ -539,6 +775,12 @@ int main(void)
     PRUEBA(full_volume);
     PRUEBA(lowest_of_a_chain);
     PRUEBA(only_when_needed);
+    PRUEBA(repeated_requests);
+    PRUEBA(failed_write_empties);
+    PRUEBA(failed_read_adds_nothing);
+    PRUEBA(scan_stays_out);
+    PRUEBA(capacity_exceeded);
+    PRUEBA(chain_longer_than_the_cache);
     free(template_disk);
     free(disk);
     return PRUEBA_FIN();

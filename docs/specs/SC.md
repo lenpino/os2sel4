@@ -2,8 +2,8 @@
 
 - Status: **approved** (27 December 2026) by the promoter, with the
   recommendations of section 8. R1 is done
-  (`docs/investigacion/lfs-pfs/2026-12-27-sc-r1/`); R2 is implemented; R3 and R4 are
-  pending.
+  (`docs/investigacion/lfs-pfs/2026-12-27-sc-r1/`); R2 and R3 are
+  implemented (`docs/investigacion/lfs-pfs/2026-12-27-sc-r2-r3/`); R4 is pending.
 - Depends on: H10 closed (26 December 2026).
 - Applicable decisions: D-04, D-186, D-201, D-255, D-293, D-320, D-323, D-324,
   D-332 (6), D-333 (1, 2), D-334 (12 to 17), D-339, D-344 (8).
@@ -256,7 +256,7 @@ Any other one stops the work.
 | --- | --- |
 | `test_fat16`, «No cache (D-332, 6)» | It counts 2 and 4 reads for repeated requests. It becomes the test of the cache |
 | `test_fat16_escritura`, `free_space_read_failure_later`, case a | The sector of FAT1 that fails is already in the cache, so the failure is not seen. The case empties the cache first, and keeps its result |
-| Tests that change the disk behind a mounted PFS | They change it before the mount, or empty the cache. Their results do not change. R3 lists them |
+| Tests that change the disk behind a mounted PFS | They change it before the mount, or empty the cache. Their results do not change. The report of R2 and R3 lists them, in section 4 |
 
 ### Acceptance criteria
 

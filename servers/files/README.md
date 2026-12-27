@@ -89,7 +89,10 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   `ram` and `bootfs` are not affected, and `E:` then gives `NO_VOLUME`.
 - Since Spec SC (R2; D-351), the PFS counts the free space of `disk` once, in the
   first request that needs it, and not in each write that takes a cluster. That
-  first request keeps `files` busy for the whole reading of FAT1.
+  first request keeps `files` busy for the whole reading of FAT1. Since R3 it
+  also keeps copies of 32 sectors of the FATs and directories and of the last
+  data sector read, so a repeated request may not use the disk. Every write is
+  still on the disk before the answer (D-323).
 - After every `objref.open`, `files.hold`, `files.exists` and `io.read`, and
   since H9c R3 after every `io.write` and `io.flush`, a new
   failure of the device recorded by the PFS goes to COM2 as `files: disco

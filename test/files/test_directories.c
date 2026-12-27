@@ -246,6 +246,20 @@ static void build_tree(void)
     put_entry(cluster(20) + 32, "..         ", 0x10, 17, 0);
 }
 
+/*
+ * Empties the read cache of the PFS (Spec SC, 4.3; D-351, 4): it does not see a
+ * disk changed by the test, or a device that starts to fail, behind the
+ * mounted volume while it holds a copy. As a new mount of the volume does.
+ */
+static void forget_copies(void)
+{
+    uint32_t i;
+
+    for (i = 0; i < FAT16_CACHE_SECTORS; i++)
+        fat.cache[i].lba = fat.cache[i].used = 0;
+    fat.last_data.lba = 0;
+}
+
 static void mount_disk(void)
 {
     if (blq_particion_abrir(&part, &device, &mbr, &diag) != BLQ_MBR_OK) {
@@ -524,6 +538,7 @@ static void full_subdirectory(void)
     CHECK_EQ(uses_total(), 0);
     /* A free entry (0xE5) in the middle is taken. */
     sub_entry(70)[0] = 0xE5;
+    forget_copies();
     CHECK_EQ(open_h(1, "/disk/SUB/OTRO.TXT", CREATE, RW), OS_OK);
     files_cerrar(&fs, P1, hd(1));
     CHECK(memcmp(sub_entry(70), "OTRO    TXT", 11) == 0);
@@ -731,6 +746,7 @@ static void modified_during_search(void)
     CHECK_EQ(open_h(1, "/disk/SUB/NUEVO.TXT", CREATE, RW), OS_OK);    /* entry 4, after the cursor */
     files_cerrar(&fs, P1, hd(1));
     sub_entry(3)[0] = 0xE5;                                           /* INNER removed, after the cursor */
+    forget_copies();
     while (files_list(&fs, "/disk/SUB", 9, &c, &e, &end) == OS_OK && !end) {
         n++;
         CHECK(e.name_len != 5 || memcmp(e.name, "INNER", 5) != 0);

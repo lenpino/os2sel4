@@ -12,7 +12,7 @@ símbolos externos que `lib/objref`, el lector CPIO `roottask/cpio.c` y
 | `pfs.h` | La interfaz LFS ↔ PFS (Spec SF, interfaz 2): capacidades del volumen y operaciones que copian a búferes del llamador. |
 | `ram.h`, `ram.c` | El PFS del volumen `ram`: archivos en cadenas de bloques de 4 KB, de lectura y escritura. |
 | `bootfs.h`, `bootfs.c` | El PFS del volumen `bootfs`: el CPIO de D-53, de solo lectura, con el mismo lector que el cargador (D-280, 2). |
-| `fat16.h`, `fat16.c` | (H9b R2, in English) The PFS of a FAT16 volume, without a cache, over the block contract of `lib/bloques` (the view of the partition), read-only or read/write (H9c R2). Mounted by `files` since H9b R3, read/write since H9c R3. Since H10b, existing subdirectories along their chain, never extended (D-339, 5), with the end mark of BUG-021 across their clusters (D-339, 7). |
+| `fat16.h`, `fat16.c` | (H9b R2, in English) The PFS of a FAT16 volume, with a small read cache since Spec SC, over the block contract of `lib/bloques` (the view of the partition), read-only or read/write (H9c R2). Mounted by `files` since H9b R3, read/write since H9c R3. Since H10b, existing subdirectories along their chain, never extended (D-339, 5), with the end mark of BUG-021 across their clusters (D-339, 7). |
 
 - **Volúmenes y rutas (D-283, D-288):** `files_montar` agrega un volumen con
   su PFS. Una ruta es `/<volumen>/<nombre>`, sin subdirectorios. El LFS no
@@ -120,9 +120,9 @@ December 2026); the rest of the file is not translated.
   0x14 (D-330). Each read follows the whole chain in FAT1 and checks every
   cluster number; metadata that contradict themselves give `CORRUPT`, and any
   failure of the view gives `IO_ERROR`, with the record of the device kept in
-  `diag` for COM2. No sector of the volume is kept between requests (D-332, 6),
-  only the free space (D-351, below) and the first cluster and the size of each entry that `buscar` found, so
-  that `tam` needs no read. Every rule cites its row in `docs/fuentes.md`.
+  `diag` for COM2. Between requests it keeps the free space, a few sectors
+  (D-351, which replaces D-332, 6; both below) and the first cluster and the
+  size of each entry that `buscar` found, so that `tam` needs no read. Every rule cites its row in `docs/fuentes.md`.
 - **Tests.** `test/files/test_fat16.c`, over the template of
   `test/fixtures/h9/plantilla/` in RAM through `blq_particion_abrir`.
 
@@ -195,3 +195,27 @@ December 2026); the rest of the file is not translated.
   scan; `test_fat16_same_writes.c` compares the writes, the image and the
   answers with those of the PFS before this spec; `test_fat16_sectors.c` counts
   the sectors of each request.
+
+## Read cache of the FAT16 PFS (Spec SC, R3; D-351, 3 to 5)
+
+- **What is kept.** Copies of the last 32 sectors used of the FATs and of the
+  directories (`FAT16_CACHE_SECTORS`), the least recently used going out first,
+  and of the last data sector that `leer` read. It takes about 17 KB of `files`,
+  only in the images that build `fat16.c`.
+- **One path.** After the mount, every read goes through `leer_sector` and every
+  write through `escribir_sector`. The caller of a read says what it reads: a
+  FAT or a directory, data for `leer`, or a sector that is not to be kept (the
+  scan of FAT1, and the data that a write completes).
+- **Writes.** The disk comes first, by the durable `escribir` (D-323); only after
+  `BLQ_OK` does the copy take the new bytes. No byte waits in memory.
+- **Failures.** A failed write forgets every copy, because what the disk holds is
+  in doubt. A failed read adds none.
+- **What it costs.** A read failure, or damage of the disk, under a sector that
+  has a copy is not seen until that sector is read again. A chain that needs
+  more than 32 sectors of the two FATs gets no benefit when it is written; the
+  result is still right.
+- **Tests that change the disk behind a mounted PFS** empty the cache first
+  (`forget_copies`).
+- **Tests.** `test_fat16_state.c` compares every copy with the disk after every
+  request, and covers the failures, the capacity and a chain longer than the
+  cache.
