@@ -99,7 +99,8 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   growth of `TARDE.TXT` beyond 32 768 bytes without touching the volume
   (`files: disco sin espacio inyectado tam=<n>`). `H9CR3.EXE` is the only
   program that writes that mark or that name (`test/h9c/README.md`).
-- With `OS2_FILES_MEDIDA` (h9bn only; D-324), the TSC cycles of each
-  `objref.open` of a path of `/disk` and of each `io.read` of a handle of
-  `disk` are recorded and written as `files: medida op=open|read
-  ciclos=<n>` when the process ends (`proclife.exit`).
+- With `OS2_FILES_MEDIDA` (h9bn and h9cm only; D-324; Spec SC, section 6),
+  the TSC cycles of each `objref.open` and `files.list` of a path of `/disk`
+  and of each `io.read` and `io.write` of a handle of `disk` are recorded and
+  written as `files: medida op=open|read|write|list ciclos=<n>` when the
+  process ends (`proclife.exit`).

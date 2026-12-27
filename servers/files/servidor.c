@@ -30,9 +30,9 @@
  * mounts the FAT16 volume of the disk as «disk» (disco.c), after ram and
  * bootfs; a refusal leaves it without disk, with its reason on COM2. After
  * every request that may reach disk, a failure of the device goes to COM2
- * with its record (D-332, 3). With OS2_FILES_MEDIDA (h9bn only; D-324), the
- * cycles of objref.open and io.read of /disk are recorded and written when
- * the process ends.
+ * with its record (D-332, 3). With OS2_FILES_MEDIDA (h9bn and h9cm only; D-324;
+ * Spec SC, section 6), the cycles of objref.open, io.read, io.write and
+ * files.list of /disk are recorded and written when the process ends.
  */
 
 #include <sel4/sel4.h>
@@ -190,7 +190,7 @@ enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_
                      action);
 #ifdef OS2_FILES_MEDIDA
     if (files_disco_ruta(name, name_len))
-        files_disco_medir(0, clock_arch_counter() - t);
+        files_disco_medir(MEDIDA_OPEN, clock_arch_counter() - t);
 #endif
     DISCO_FALLAS();
     return st;
@@ -281,7 +281,17 @@ enum os_status kal42_ipc_files_list(const struct gen_caller *caller, uint32_t cu
     *date = 0;
     *time = 0;
     *entry_len = 0;
+#ifdef OS2_FILES_MEDIDA
+    {
+        uint64_t t = clock_arch_counter();
+
+        st = files_list(&fs, (const char *)name, name_len, next, &e, end);
+        if (files_disco_ruta(name, name_len))
+            files_disco_medir(MEDIDA_LIST, clock_arch_counter() - t);
+    }
+#else
     st = files_list(&fs, (const char *)name, name_len, next, &e, end);
+#endif
     DISCO_FALLAS();
     if (st != OS_OK || *end)
         return st;
@@ -335,7 +345,18 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
 
     if (!es_proceso(caller))
         return OS_INVALID_HANDLE;
+#ifdef OS2_FILES_MEDIDA
+    {
+        int de_disco = files_disco_handle(&fs, caller->pid, h);
+        uint64_t t = clock_arch_counter();
+
+        st = files_escribir(&fs, caller->pid, caller->tid, h, buf, buf_len, os_size_v(total), os_size_v(chunk_off), &n);
+        if (de_disco)
+            files_disco_medir(MEDIDA_WRITE, clock_arch_counter() - t);
+    }
+#else
     st = files_escribir(&fs, caller->pid, caller->tid, h, buf, buf_len, os_size_v(total), os_size_v(chunk_off), &n);
+#endif
     DISCO_FALLAS();   /* Spec H9, H9c R3: a failure of a write reaches COM2 at once (D-332, 3) */
     *written = os_size(n);
     return st;
@@ -358,7 +379,7 @@ enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h,
 
         st = files_leer(&fs, caller->pid, h, buf, buf_cap, &m);
         if (de_disco)
-            files_disco_medir(1, clock_arch_counter() - t);
+            files_disco_medir(MEDIDA_READ, clock_arch_counter() - t);
     }
 #else
     st = files_leer(&fs, caller->pid, h, buf, buf_cap, &m);

@@ -11,9 +11,10 @@
  * view as «disk». Any refusal leaves files without disk, with its reason on
  * COM2 in a line «files: disco …»; ram and bootfs are not affected.
  *
- * With OS2_FILES_MEDIDA (h9bn only; D-324), the cycles of the TSC that files
- * spends on each objref.open and io.read of /disk are kept and written on
- * COM2 when the process that made them ends.
+ * With OS2_FILES_MEDIDA (h9bn and h9cm only; D-324), the cycles of the TSC that
+ * files spends on each objref.open, io.read and, since Spec SC, io.write and
+ * files.list of /disk are kept and written on COM2 when the process that made
+ * them ends.
  */
 
 #pragma once
@@ -30,11 +31,14 @@ int files_disco_montar(struct files_fs *fs);
 void files_disco_fallas(void);
 
 #ifdef OS2_FILES_MEDIDA
-/* 1 if the path names the volume disk. */
+/* The operations measured. */
+enum files_medida_op { MEDIDA_OPEN = 0, MEDIDA_READ = 1, MEDIDA_WRITE = 2, MEDIDA_LIST = 3 };
+
+/* 1 if the path is /disk or under it. */
 int files_disco_ruta(const uint8_t *nombre, uint32_t largo);
 /* 1 if the handle h of the process pid refers to a file of disk. */
 int files_disco_handle(const struct files_fs *fs, uint32_t pid, os_handle_t h);
-/* Records the cycles of one request: op 0 objref.open, 1 io.read. */
+/* Records the cycles of one request; op is an enum files_medida_op. */
 void files_disco_medir(uint32_t op, uint64_t ciclos);
 /* Writes the cycles recorded and empties the record. */
 void files_disco_medidas(void);

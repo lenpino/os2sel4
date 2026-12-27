@@ -330,9 +330,9 @@ void files_disco_fallas(void)
 }
 
 #ifdef OS2_FILES_MEDIDA
-/* --- Measurements of D-324 (h9bn only) --------------------------------------------------- */
+/* --- Measurements of D-324 (h9bn and h9cm) --------------------------------------------------- */
 
-#define MEDIDAS_MAX 512u
+#define MEDIDAS_MAX 2048u   /* the requests of h9cm, about 950 (test/h9cm/h9cmc.c) */
 
 static uint64_t medidas[MEDIDAS_MAX];
 static uint32_t medidas_op[MEDIDAS_MAX];
@@ -340,12 +340,13 @@ static uint32_t n_medidas, perdidas;
 
 int files_disco_ruta(const uint8_t *nombre, uint32_t largo)
 {
-    static const char prefijo[] = "/disk/";
+    static const char prefijo[] = "/disk";
+    const uint32_t n = sizeof prefijo - 1u;
     uint32_t i;
 
-    if (largo < sizeof prefijo - 1u)
+    if (largo < n || (largo > n && nombre[n] != '/'))
         return 0;
-    for (i = 0; i < sizeof prefijo - 1u; i++) {
+    for (i = 0; i < n; i++) {
         if (nombre[i] != (uint8_t)prefijo[i])
             return 0;
     }
@@ -375,12 +376,14 @@ void files_disco_medir(uint32_t op, uint64_t ciclos)
 
 void files_disco_medidas(void)
 {
+    static const char *const nombres[] = { "open", "read", "write", "list" };   /* enum files_medida_op */
     uint32_t i;
 
     if (n_medidas == 0 && perdidas == 0)
         return;
     for (i = 0; i < n_medidas; i++) {
-        kal42_puts(medidas_op[i] == 0 ? "files: medida op=open" : "files: medida op=read");
+        kal42_puts("files: medida op=");
+        kal42_puts(nombres[medidas_op[i]]);
         dec("ciclos", medidas[i]);
         kal42_puts("\n");
     }
