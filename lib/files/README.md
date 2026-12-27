@@ -120,8 +120,8 @@ December 2026); the rest of the file is not translated.
   0x14 (D-330). Each read follows the whole chain in FAT1 and checks every
   cluster number; metadata that contradict themselves give `CORRUPT`, and any
   failure of the view gives `IO_ERROR`, with the record of the device kept in
-  `diag` for COM2. Nothing of the volume is kept between requests (D-332, 6),
-  except the first cluster and the size of each entry that `buscar` found, so
+  `diag` for COM2. No sector of the volume is kept between requests (D-332, 6),
+  only the free space (D-351, below) and the first cluster and the size of each entry that `buscar` found, so
   that `tam` needs no read. Every rule cites its row in `docs/fuentes.md`.
 - **Tests.** `test/files/test_fat16.c`, over the template of
   `test/fixtures/h9/plantilla/` in RAM through `blq_particion_abrir`.
@@ -174,3 +174,24 @@ December 2026); the rest of the file is not translated.
 - **Tests.** `test/files/test_fat16_escritura.c`, with the host checker of
   `test/comprobador/` on every resulting volume. The rows are «H9c R2: …» of
   `docs/fuentes.md`.
+
+## Free space kept by the FAT16 PFS (Spec SC, R2; D-351, 1 and 2)
+
+- **What is kept.** The number of free clusters of FAT1 and a *hint*, a cluster
+  below which FAT1 has none free. `libre` answers from the count, and the search
+  of `crecer` starts at the hint.
+- **When it is known.** Neither is known after the mount. The first request that
+  needs them reads FAT1 once (251 sectors in the H9 template); a failed
+  read there is returned (BUG-022) and both stay unknown. A request that changes
+  FAT1 makes them unknown before its first write there, and known again only if
+  all of it succeeds.
+- **What does not change.** The allocation is still first fit from the start of
+  the FAT (D-333, 2), and the bytes written and their order are the same. A
+  read-only mount still answers 0 and reads nothing.
+- **A change made behind a mounted PFS is not seen** (D-351, 4): a test that
+  changes the disk does it before the mount.
+- **Tests.** `test_fat16_state.c` compares the count and the hint with a full
+  reading of FAT1 after every request, with failures at every write and in the
+  scan; `test_fat16_same_writes.c` compares the writes, the image and the
+  answers with those of the PFS before this spec; `test_fat16_sectors.c` counts
+  the sectors of each request.

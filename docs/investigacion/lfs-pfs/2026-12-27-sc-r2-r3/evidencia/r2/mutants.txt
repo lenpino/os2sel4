@@ -1,0 +1,22 @@
+count: growth not subtracted: killed by test_fat16_state, test_fat16_same_writes, test_fat16_escritura
+count: growth subtracts one: killed by test_fat16_state, test_fat16_same_writes, test_fat16_escritura
+count: release not added: killed by test_fat16_state, test_fat16_same_writes
+count: scan starts at one: killed by test_fat16_state, test_fat16_sectors, test_fat16_same_writes, test_fat16_escritura, test_directories
+count: scan misses the last cluster: killed by test_fat16_state, test_fat16_same_writes, test_fat16_escritura
+known after a failed growth: killed by test_fat16_state, test_fat16_same_writes
+known after a failed release: killed by test_fat16_state, test_fat16_same_writes, test_fat16_escritura
+never known after a growth: killed by test_fat16_state, test_fat16_sectors
+never known after a release: killed by test_fat16_state
+release makes an unknown count known: killed by test_fat16_state
+known after a failed scan: killed by test_fat16_state, test_fat16_escritura
+mount keeps the count known: killed by test_fat16_state, test_fat16_sectors, test_fat16_same_writes, test_fat16_escritura, test_directories
+hint: one too high after a growth: killed by test_fat16_state, test_fat16_sectors, test_fat16_same_writes, test_fat16_escritura
+hint: at the first cluster taken: killed by test_fat16_state
+hint: not lowered by a release: killed by test_fat16_state, test_fat16_same_writes, test_fat16_escritura
+hint: lowered to the first of the chain: killed by test_fat16_state, test_fat16_same_writes, test_fat16_escritura
+hint: of the last cluster freed: killed by test_fat16_state, test_fat16_same_writes
+hint: last free of the scan: killed by test_fat16_state, test_fat16_sectors, test_fat16_same_writes, test_fat16_escritura, test_directories
+search from cluster 2: killed by test_fat16_sectors
+no scan in a growth: killed by test_fat16_state, test_fat16_same_writes
+scan in every growth: killed by test_fat16_state
+21 mutants, 0 to look at

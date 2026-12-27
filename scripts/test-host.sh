@@ -24,7 +24,9 @@
 # and (step 2c of d1, D-348) the interruption protocol over the real cores of
 # console, pipes and time with every order of the messages (test/h10d/).
 # Since Spec SC (R1), the sectors that each request of the FAT16 PFS moves
-# (test/files/test_fat16_sectors.c).
+# (test/files/test_fat16_sectors.c); (R2) what it keeps between requests
+# (test_fat16_state.c) and that its writes are those of before
+# (test_fat16_same_writes.c).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.

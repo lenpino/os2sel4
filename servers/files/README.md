@@ -87,6 +87,9 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   `disk`, with `files: disco sin montar motivo=<identify|mbr|fat16|
   files_montar> valor=<n>` and the record of the device when there is one;
   `ram` and `bootfs` are not affected, and `E:` then gives `NO_VOLUME`.
+- Since Spec SC (R2; D-351), the PFS counts the free space of `disk` once, in the
+  first request that needs it, and not in each write that takes a cluster. That
+  first request keeps `files` busy for the whole reading of FAT1.
 - After every `objref.open`, `files.hold`, `files.exists` and `io.read`, and
   since H9c R3 after every `io.write` and `io.flush`, a new
   failure of the device recorded by the PFS goes to COM2 as `files: disco

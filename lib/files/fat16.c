@@ -1,6 +1,6 @@
 /*
  * PFS of a FAT16 volume, without a cache (Spec H9, «H9b», R2; writing since
- * «H9c», R2). See fat16.h. «p. N» is a page of misc/fatspec.pdf, cited in the rows of
+ * «H9c», R2; free count and start of the search kept, Spec SC, R2). See fat16.h. «p. N» is a page of misc/fatspec.pdf, cited in the rows of
  * docs/fuentes.md that fat16.h names.
  */
 
@@ -110,6 +110,9 @@ enum fat16_montaje files_fat16_montar(struct files_fat16 *f, const struct blq_di
 
     f->vista = vista;
     f->fallas = 0;
+    f->free_known = 0;
+    f->free_clusters = 0;
+    f->hint = 0;
     for (i = 0; i < FAT16_IDS_MAX; i++)
         f->ent[i].uses = 0;
     if (vista->leer(vista->ctx, 0, 1, f->sector, diag) != BLQ_OK)
@@ -739,8 +742,36 @@ static enum os_status siguiente_libre(struct files_fat16 *f, uint32_t c, uint32_
     return OS_OK;
 }
 
-/* Frees the chain of k clusters from c in FAT copy `copia` (p. 18). */
-static enum os_status liberar_cadena(struct files_fat16 *f, uint32_t copia, uint32_t c, uint32_t k)
+/*
+ * Finds the free count and the hint, if they are not known, by reading the
+ * whole FAT1 once (D-351, 1). A failed read is returned, and both stay
+ * unknown. It uses fat_a, which must hold nothing to be written.
+ */
+static enum os_status know_free(struct files_fat16 *f)
+{
+    uint32_t c, v = 0, n = 0, first = f->clusters + 2u;
+    enum os_status st;
+
+    if (f->free_known)
+        return OS_OK;
+    fat_soltar(&f->fat_a);
+    for (c = 2; c <= f->clusters + 1; c++) {
+        if ((st = fat_leer(f, &f->fat_a, 0, c, &v)) != OS_OK)
+            return st;
+        if (v != FAT16_LIBRE)
+            continue;
+        if (n++ == 0)
+            first = c;
+    }
+    f->free_clusters = n;
+    f->hint = first;
+    f->free_known = 1;
+    return OS_OK;
+}
+
+/* Frees the chain of k clusters from c in FAT copy `copia` (p. 18); *lowest
+ * goes down to the lowest cluster freed. */
+static enum os_status liberar_cadena(struct files_fat16 *f, uint32_t copia, uint32_t c, uint32_t k, uint32_t *lowest)
 {
     uint32_t sig = 0;
     enum os_status st;
@@ -750,6 +781,8 @@ static enum os_status liberar_cadena(struct files_fat16 *f, uint32_t copia, uint
             return st;
         if ((st = fat_poner(f, &f->fat_a, copia, c, FAT16_LIBRE)) != OS_OK)
             return st;
+        if (c < *lowest)
+            *lowest = c;
         c = sig;
     }
     return fat_vaciar(f, &f->fat_a);
@@ -926,6 +959,11 @@ static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t lar
  * cluster; the new chain in FAT1, then its link from the old last cluster;
  * the same entries in every other FAT; the directory entry. NO_MEMORY,
  * with nothing written, if the clusters are not there.
+ *
+ * The first search starts at the hint (D-351, 1), below which FAT1 has no free
+ * cluster: it finds the same cluster as a search from cluster 2. The count
+ * and the hint are unknown from before the first write to FAT1 until the whole
+ * request has succeeded.
  */
 static enum os_status crecer(void *ctx, uint32_t id, uint64_t nuevo)
 {
@@ -945,8 +983,10 @@ static enum os_status crecer(void *ctx, uint32_t id, uint64_t nuevo)
     if ((st = cadena_exacta(f, s, &ultimo, &k)) != OS_OK)
         return st;
     m = clusters_para(f, nuevo) - k;
+    if (m > 0 && (st = know_free(f)) != OS_OK)
+        return st;
     /* Every new cluster is found before anything is written (D-334, 14). */
-    for (i = 0, c = 2; i < m; i++, c++) {
+    for (i = 0, c = f->hint; i < m; i++, c++) {
         if ((st = siguiente_libre(f, c, &c)) != OS_OK)
             return st;
         if (c == 0)
@@ -966,6 +1006,8 @@ static enum os_status crecer(void *ctx, uint32_t id, uint64_t nuevo)
             return st;
     }
     /* FAT1: the new chain, then the link to it. */
+    if (m > 0)
+        f->free_known = 0;
     for (i = 0, c = primero_nuevo, prev = 0; i < m; i++, c++) {
         if ((st = siguiente_libre(f, c, &c)) != OS_OK)
             return st;
@@ -992,7 +1034,14 @@ static enum os_status crecer(void *ctx, uint32_t id, uint64_t nuevo)
         if ((st = fat_vaciar(f, &f->fat_b)) != OS_OK)
             return st;
     }
-    return reescribir_entrada(f, s, k > 0 ? s->primero : primero_nuevo, (uint32_t)nuevo);
+    if ((st = reescribir_entrada(f, s, k > 0 ? s->primero : primero_nuevo, (uint32_t)nuevo)) != OS_OK)
+        return st;
+    if (m > 0) {
+        f->free_clusters -= m;
+        f->hint = prev + 1;   /* the search left no free cluster below the last one taken */
+        f->free_known = 1;
+    }
+    return OS_OK;
 }
 
 /*
@@ -1068,17 +1117,27 @@ static enum os_status palabra_ea(struct files_fat16 *f, const struct fat16_entra
  * FAT (D-334, 15). Each copy is followed in itself, so a copy left behind
  * by an earlier failure is still freed along its own chain. Called once the
  * directory entry no longer reaches the chain: a failure here leaves lost
- * clusters, never an entry whose chain reaches a free cluster.
+ * clusters, never an entry whose chain reaches a free cluster. The free count
+ * and the hint, if they were known, are unknown until every copy is written
+ * (D-351, 1). cadena_exacta has checked that the k clusters were in use.
  */
 static enum os_status liberar_todo(struct files_fat16 *f, uint32_t primero, uint32_t k)
 {
-    uint32_t j;
+    uint32_t j, known = f->free_known, lowest = f->hint;
     enum os_status st;
 
-    for (j = 0; k > 0 && j < f->num_fats; j++) {
+    if (k == 0)
+        return OS_OK;
+    f->free_known = 0;
+    for (j = 0; j < f->num_fats; j++) {
         fat_soltar(&f->fat_a);
-        if ((st = liberar_cadena(f, j, primero, k)) != OS_OK)
+        if ((st = liberar_cadena(f, j, primero, k, &lowest)) != OS_OK)
             return st;
+    }
+    if (known) {
+        f->free_clusters += k;
+        f->hint = lowest;
+        f->free_known = 1;
     }
     return OS_OK;
 }
@@ -1237,24 +1296,19 @@ static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct fil
     }
 }
 
-/* Bytes of the free clusters of FAT1 (p. 18: entry 0), in *bytes. The
- * status of a failed read of FAT1, never «no space» (BUG-022); the failure
- * also stays in diag and fallas for COM2. */
+/* Bytes of the free clusters of FAT1 (p. 18: entry 0), in *bytes, from the
+ * count that the PFS keeps (D-351, 1). The status of a failed read of FAT1,
+ * never «no space» (BUG-022); the failure also stays in diag and fallas for
+ * COM2. */
 static enum os_status libre(void *ctx, uint64_t *bytes)
 {
     struct files_fat16 *f = ctx;
-    uint32_t c, v = 0, n = 0;
     enum os_status st;
 
     *bytes = 0;
-    fat_soltar(&f->fat_a);
-    for (c = 2; c <= f->clusters + 1; c++) {
-        if ((st = fat_leer(f, &f->fat_a, 0, c, &v)) != OS_OK)
-            return st;
-        if (v == FAT16_LIBRE)
-            n++;
-    }
-    *bytes = (uint64_t)n * bytes_por_cluster(f);
+    if ((st = know_free(f)) != OS_OK)
+        return st;
+    *bytes = (uint64_t)f->free_clusters * bytes_por_cluster(f);
     return OS_OK;
 }
 

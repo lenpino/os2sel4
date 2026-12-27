@@ -220,24 +220,24 @@ static void counted(const struct expected *e)
 
 enum { CREATE, FIRST, INSIDE, SEQUENCE, LARGE, FIND, READ_LARGE, READ_SMALL, LIST, REQUESTS };
 
-/* Spec SC, section 2.2, by the lib/files of the round R1 (no state kept between requests, D-332, 6). */
-static const struct expected near_start[REQUESTS] = {
+/*
+ * Spec SC, section 2.2. R1: no state kept between requests (D-332, 6). R2, only
+ * in FAT1 (D-351, 1): the free space is counted once for each mount, in the
+ * first write that takes a cluster, and the search of a free cluster starts at
+ * the hint. The sequence of 120 writes goes from 7770 to 240 and the write of
+ * 65536 bytes from 259 to 8: what is left is the check of the chain.
+ */
+static const struct expected counts[REQUESTS] = {
     [CREATE] = { "open that creates", { 0, 0, 4, 0 }, { 0, 0, 2, 0 } },
     [FIRST] = { "write 512, takes a cluster", { 253, 2, 1, 0 }, { 1, 1, 1, 5 } },
     [INSIDE] = { "write 512, inside the cluster", { 2, 2, 1, 0 }, { 0, 0, 1, 4 } },
-    [SEQUENCE] = { "120 writes of 512, 30 take a cluster", { 7770, 240, 120, 0 }, { 30, 30, 120, 420 } },
-    [LARGE] = { "write 65536 (4 chunks)", { 259, 8, 4, 0 }, { 4, 4, 4, 256 } },
+    [SEQUENCE] = { "120 writes of 512, 30 take a cluster", { 240, 240, 120, 0 }, { 30, 30, 120, 420 } },
+    [LARGE] = { "write 65536 (4 chunks)", { 8, 8, 4, 0 }, { 4, 4, 4, 256 } },
     [FIND] = { "open that finds", { 0, 0, 1, 0 }, { 0, 0, 0, 0 } },
     [READ_LARGE] = { "read 160041 bytes by 440", { 364, 0, 0, 671 }, { 0, 0, 0, 0 } },
     [READ_SMALL] = { "read 3037 bytes by 440", { 7, 0, 0, 12 }, { 0, 0, 0, 0 } },
     [LIST] = { "list the root, 207 entries", { 0, 0, 208, 0 }, { 0, 0, 0, 0 } },
 };
-
-/* The same with the first free cluster at 60 000: only the requests that take clusters differ. */
-static const struct expected far_first = { "write 512, takes a cluster", { 487, 2, 1, 0 }, { 1, 1, 1, 5 } };
-static const struct expected far_sequence = { "120 writes of 512, 30 take a cluster", { 14820, 240, 120, 0 },
-                                              { 30, 30, 120, 420 } };
-static const struct expected far_large = { "write 65536 (4 chunks)", { 1199, 8, 4, 0 }, { 4, 4, 4, 256 } };
 
 static void requests(const struct expected *e)
 {
@@ -300,19 +300,15 @@ static void requests(const struct expected *e)
 static void first_free_near(void)
 {
     start(FIRST_FREE);
-    requests(near_start);
+    requests(counts);
 }
 
+/* With the first free cluster at 60 000 the counts are the same since R2 (R1: 487, 14 820 and 1199
+ * sectors of FAT1): the hint takes the search there, and the scan finds the hint. */
 static void first_free_far(void)
 {
-    struct expected e[REQUESTS];
-
-    memcpy(e, near_start, sizeof e);
-    e[FIRST] = far_first;
-    e[SEQUENCE] = far_sequence;
-    e[LARGE] = far_large;
     start(60000);
-    requests(e);
+    requests(counts);
 }
 
 int main(void)

@@ -34,7 +34,8 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 
 .PHONY: all run autonomia
 all: $(OUT)/test_files $(OUT)/test_compartir $(OUT)/test_volumenes $(OUT)/test_fat16 $(OUT)/test_fat16_escritura \
-	$(OUT)/test_doswrite_fat $(OUT)/test_directories $(OUT)/test_fat16_sectors
+	$(OUT)/test_doswrite_fat $(OUT)/test_directories $(OUT)/test_fat16_sectors \
+	$(OUT)/test_fat16_same_writes $(OUT)/test_fat16_state
 
 $(OUT)/test_files: test_files.c os2abrir.h $(FUENTES) $(CABECERAS) $(OS2NAME)/os2name.c
 	@mkdir -p $(OUT)
@@ -77,6 +78,26 @@ $(OUT)/test_fat16_sectors: test_fat16_sectors.c $(FUENTES) $(CABECERAS) $(LIB)/f
 	$(CC) $(CFLAGS) -I$(BLQ) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_fat16_sectors.c \
 		$(FUENTES) $(LIB)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c
 
+# Spec SC: what the FAT16 PFS keeps between requests.
+$(OUT)/test_fat16_state: test_fat16_state.c $(FUENTES) $(CABECERAS) $(LIB)/fat16.c $(LIB)/fat16.h $(BLQ)/bloques.c \
+		$(BLQ)/particion.c $(BLQ)/bloques.h $(BLQ)/particion.h $(H9)/plantilla/indice.txt $(H9)/plantilla/sectores.bin
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -I$(BLQ) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_fat16_state.c \
+		$(FUENTES) $(LIB)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c
+
+# Spec SC: the same writes as the FAT16 PFS before it. FAT16_DIR is the
+# directory of the fat16.c and fat16.h under test; same_writes runs only it.
+FAT16_DIR ?= $(LIB)
+.PHONY: same_writes
+$(OUT)/test_fat16_same_writes: test_fat16_same_writes.c $(FUENTES) $(CABECERAS) $(FAT16_DIR)/fat16.c $(FAT16_DIR)/fat16.h \
+		$(BLQ)/bloques.c $(BLQ)/particion.c $(BLQ)/bloques.h $(BLQ)/particion.h $(SHA)/h9bsha.c $(SHA)/h9bsha.h \
+		$(H9)/plantilla/indice.txt $(H9)/plantilla/sectores.bin
+	@mkdir -p $(OUT)
+	$(CC) -I$(FAT16_DIR) $(CFLAGS) -I$(BLQ) -I$(SHA) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_fat16_same_writes.c \
+		$(FUENTES) $(FAT16_DIR)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c $(SHA)/h9bsha.c
+same_writes: $(OUT)/test_fat16_same_writes
+	$(OUT)/test_fat16_same_writes
+
 # H9c R2, review of 14 December 2026 (item 4): DosWrite of the real DOSCALLS
 # map, generated in out/gen/monitor/, with the fakes of test/host/ and the LFS
 # over the FAT16 PFS behind the fake transport. UBSan only, like
@@ -115,3 +136,5 @@ run: all autonomia
 	$(OUT)/test_doswrite_fat
 	$(OUT)/test_directories
 	$(OUT)/test_fat16_sectors
+	$(OUT)/test_fat16_same_writes
+	$(OUT)/test_fat16_state

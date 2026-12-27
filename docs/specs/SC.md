@@ -2,7 +2,8 @@
 
 - Status: **approved** (27 December 2026) by the promoter, with the
   recommendations of section 8. R1 is done
-  (`docs/investigacion/lfs-pfs/2026-12-27-sc-r1/`); R2 to R4 are pending.
+  (`docs/investigacion/lfs-pfs/2026-12-27-sc-r1/`); R2 is implemented; R3 and R4 are
+  pending.
 - Depends on: H10 closed (26 December 2026).
 - Applicable decisions: D-04, D-186, D-201, D-255, D-293, D-320, D-323, D-324,
   D-332 (6), D-333 (1, 2), D-334 (12 to 17), D-339, D-344 (8).

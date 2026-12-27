@@ -19,7 +19,8 @@
  * could modify the volume, or read/write. The PFS keeps no data of the volume
  * between requests: each buscar reads its directory again and each leer
  * reads its sectors of the FAT and of the data again (D-332, 6). It keeps
- * only what buscar or crear found for each identity that the LFS uses (first
+ * the free count and the start of the search below, and
+ * what buscar or crear found for each identity that the LFS uses (first
  * cluster, size, attributes and the place of the entry), so that tam needs no
  * read.
  *
@@ -52,6 +53,15 @@
  * whose word 0x14 is not 0 is not replaced (ACCESS_DENIED, D-334, 6). A
  * failure of the view stops the request where it happened; no step is
  * undone (D-323, D-333, 1).
+ *
+ * Free space (Spec SC, 4.1 and 4.2; D-351, 1 and 2): the PFS keeps the number of
+ * free clusters of FAT1 and a hint, a cluster below which FAT1 has none
+ * free. Both are unknown after the mount; the first request that needs them
+ * reads FAT1 once. A request that changes FAT1 makes them unknown before its
+ * first write there, and known again only if all of it succeeds, so that no
+ * partial result is ever counted. The search starts at the hint and finds the
+ * same cluster as one from cluster 2. files is the only writer of a mounted
+ * volume: a change made behind the PFS is not seen (D-351, 4).
  */
 
 #pragma once
@@ -137,6 +147,10 @@ struct files_fat16 {
     uint32_t fat_sectores;     /* BPB_FATSz16 */
     uint32_t num_fats;         /* BPB_NumFATs */
     uint32_t modo;             /* enum fat16_modo, set by files_fat16_pfs */
+    /* The free space of FAT1 (D-351, 1); the other two mean nothing while free_known is 0. */
+    uint32_t free_known;
+    uint32_t free_clusters;    /* entries of FAT1 that are 0 */
+    uint32_t hint;             /* FAT1 has no free cluster below it; clusters + 2 at most */
     struct fat16_entrada ent[FAT16_IDS_MAX];
     /* Buffers of the request in progress; nothing in them is used by a later request. */
     uint8_t sector[BLQ_SECTOR];
