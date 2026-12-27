@@ -22,7 +22,8 @@ A decision number is a rule in force.
 3. F7 and F8 are not repeated. They are the raw material of the first records **[D]**.
 4. PPC guides, and does not oblige. A difference alone does not justify a change **[D]**.
 5. It needs changes in D-04, D-162 and D-186, and it replaces the rule of interfaces
-   only (section 8). The promoter has six points to decide (section 9).
+   only (section 8). Of the six points of section 9, one is answered and five are
+   open.
 
 ## 2. What may cross
 
@@ -94,9 +95,12 @@ finished.
 | **Transfer reviewer** **[P]** | Checks each record with the list of section 5 before it crosses | Review a record that it wrote |
 | **Implementer** (Claude Code) | Works from approved specs and tests; can read the records | Read the investigation repository; use binaries or their tools |
 
-**To confirm.** The promoter described two agents: one writes the specs and returns
+**The two agents.** The promoter described them: one writes the specs and returns
 results, and the other analyses them and answers with the next spec. I read them as the
-investigation agent and the analysis agent of the table. It is not confirmed whether either of them also writes for os2sel4.
+investigation agent and the analysis agent of the table. Asked whether either of them
+writes specs or code of os2sel4, he answered on 27 December 2026: «no, no escribe sobre
+os2sel4». I read it as valid for both. The separation of this section therefore already
+exists on that side.
 
 **Who may read the investigation repository [P].** The promoter, the two agents and the
 transfer reviewer. The designer reads it only to settle a doubt about a record, and says
@@ -225,7 +229,7 @@ as they exist.
 | --- | --- | --- |
 | 1 | Is reading instructions admitted for the next batches too? It replaces the promoter's rule of interfaces only | Yes, in the investigation, with sections 2 and 5. The designer proposes it; the promoter has not confirmed it |
 | 2 | Who may read `os2ppc-internals`? | Section 4: not those who write specs or code |
-| 3 | Does either of the two agents write for os2sel4? | No. If one does, another must write the specs of those areas |
+| 3 | Does either of the two agents write for os2sel4? | **Answered by the promoter, 27 December 2026: no** (section 4) |
 | 4 | Who is the transfer reviewer? | An agent or person who did not write the record; the promoter reads a sample |
 | 5 | The order of sources of section 3 | As proposed |
 | 6 | Does the MCP section hold only reviewed records? | Yes |
