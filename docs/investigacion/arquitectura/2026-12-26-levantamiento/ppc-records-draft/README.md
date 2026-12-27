@@ -1,9 +1,9 @@
 # Transfer records of OS/2 PPC: pilot, in draft
 
-27 December 2026. Three records to test the proposal of
-[ppc-transfer-rules.md](../ppc-transfer-rules.md). **They are drafts.** The rules are not
-approved, the promoter has not reviewed the records, and they do not enter the
-documentation MCP. No decision, spec or code may cite them.
+27 December 2026. Three records to test
+[ppc-transfer-rules.md](../ppc-transfer-rules.md). **They are drafts.** The rules are in
+force since 27 December 2026, but the promoter has not reviewed the records, and they do
+not enter the documentation MCP. No decision, spec or code may cite them.
 
 | Record | Subject | Main class | What it tests |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ would. I opened no binary and did not see the raw evidence, which was not delive
 2. **One class for each record is not enough.** All three mix classes, so the class
    goes at the start of each statement.
 3. **Text strings had no class.** They are not interfaces: they are read in the data of the
-   file. The proposal now counts them as `RE-C`.
+   file. The rules now count them as `RE-C`.
 4. **The records are short, about one page.** The report on locks that PPC-FS-001
    summarizes is several times longer, and its names and numbers were not needed.
 5. **The reviewer cannot check the evidence,** only the text, the classes and the origin.

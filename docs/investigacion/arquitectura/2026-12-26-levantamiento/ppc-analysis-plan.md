@@ -7,9 +7,8 @@ It was not available when this plan was written, on 26 December 2026.
 **State on 27 December 2026.** A first batch arrived, as a repository and not yet
 through the MCP. Its review, the answers to Q1-Q15 and the table of section 5 with
 the column «mapping» are in [ppc-contrast.md](ppc-contrast.md). Most of that
-batch was obtained by reading instructions. The promoter gave the rule of interfaces
-only that same day, and then accepted the protocol already used as an exception; the
-scope is at the start of that document. The text below is the plan as it was before the
+batch was obtained by reading instructions. The promoter accepted that method on 27
+December 2026, with the rules of [ppc-transfer-rules.md](ppc-transfer-rules.md). The text below is the plan as it was before the
 delivery; the contrast corrects the column «Corpus» for Q5 and Q7.
 
 **How it arrives** (the promoter, 26 December 2026). The local documentation MCP
@@ -230,7 +229,8 @@ These are doubts, not legal opinions.
    admits findings expressed as behaviour, and forbids decompiled code. Does the
    mapping need a decision that says who may do that work, where it is kept, and
    what may cross to the MCP and to this repository? **Answered in part on 27
-   December:** the rule and its exception, in [ppc-contrast.md](ppc-contrast.md).
+   December:** the precisions of D-04 and D-162, and
+   [ppc-transfer-rules.md](ppc-transfer-rules.md). Who may read that repository is open.
 2. What do the licence of the copy of OS/2 PPC and the applicable law allow for
    this analysis? The corpus has images of the licence; I did not interpret them.
 3. Can the mapping be read by the same person or assistant that later writes specs
