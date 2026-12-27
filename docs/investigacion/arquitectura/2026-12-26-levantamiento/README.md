@@ -12,6 +12,7 @@ review the findings and the options.
 | [arquitectura.md](../../../arquitectura.md) | Part 3: the architecture document, in English, and its diagrams |
 | [ppc-analysis-plan.md](ppc-analysis-plan.md) | Part 4: plan for the analysis of OS/2 PPC, by stages; the mapping will arrive in a section of the local documentation MCP |
 | [ppc-contrast.md](ppc-contrast.md) | Added on 27 December 2026: review of the first batch of the mapping, contrast with the IBM documentation and comparison table. It marks what was obtained by reading instructions, which the promoter accepted as an exception |
+| [ppc-transfer-rules.md](ppc-transfer-rules.md) | Added on 27 December 2026: proposal of rules for the transfer of knowledge from the OS/2 PPC investigation. Not approved |
 
 ## Summary
 
