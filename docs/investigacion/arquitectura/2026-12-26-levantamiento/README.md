@@ -11,7 +11,7 @@ review the findings and the options.
 | [tensions.md](tensions.md) | Part 2: eleven points of tension, with options |
 | [arquitectura.md](../../../arquitectura.md) | Part 3: the architecture document, in English, and its diagrams |
 | [ppc-analysis-plan.md](ppc-analysis-plan.md) | Part 4: plan for the analysis of OS/2 PPC, by stages; the mapping will arrive in a section of the local documentation MCP |
-| [ppc-contrast.md](ppc-contrast.md) | Added on 27 December 2026: review of the first batch of the mapping, contrast with the IBM documentation and comparison table. It uses only what was obtained from interfaces |
+| [ppc-contrast.md](ppc-contrast.md) | Added on 27 December 2026: review of the first batch of the mapping, contrast with the IBM documentation and comparison table. It marks what was obtained by reading instructions, which the promoter accepted as an exception |
 
 ## Summary
 
@@ -135,3 +135,5 @@ Three diagrams are no longer shown by the document and were not changed:
 5. Which rule applies to the reverse engineering of OS/2 PPC, given D-04 and D-162,
    and to reading its results in the documentation MCP?
    See [ppc-analysis-plan.md, section 8](ppc-analysis-plan.md#8-points-for-the-promoter).
+   Answered in part on 27 December 2026; what remains is in
+   [ppc-contrast.md, section 8](ppc-contrast.md#8-what-the-promoter-must-answer).
