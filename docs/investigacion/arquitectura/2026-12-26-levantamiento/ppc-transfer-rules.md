@@ -252,7 +252,6 @@ arquitectónica. Ante una discrepancia, detente y pregunta (D-186)»:
 | 4 | Who reviews the records? | **Answered by the promoter: he does** |
 | 5 | The order of sources of section 3 | Approved with the rules, as proposed |
 | 6 | Does the MCP section hold only reviewed records? | Approved with the rules: yes |
-
 | 7 | Does the statement of section 10 approve these rules, and who wrote it? | **Answered by the promoter:** it is the answer of the designer, and the rules are approved |
 | 8 | Where is the statement kept? | **Open.** Recommended: a new decision, cited by the others (section 10) |
 
