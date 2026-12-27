@@ -31,7 +31,7 @@ not prove a call.
 1. **Most of the delivery goes beyond the rule.** Its reports on File Services (F7)
    and on the console (F8b to F8g) read the instructions of selected functions. They
    say so themselves. They did not use decompiled code. 229 of the 249 findings are
-   set apart; 15 can be used and 5 are about tools.
+   set apart; 15 can be used, 4 are about tools and 1 is a question already closed.
 2. **With what is left, the mapping answers little:** 5 of the 15 questions in part,
    and none completely. The IBM documentation carries the rest.
 3. **The IBM documentation gave more than the plan expected** on the first shell, the
@@ -141,6 +141,7 @@ C2 and C3 look like a design that changed in a year [INF]. C1 is in the same doc
 | C4 | Finally, the bootstrap task creates the OS/2 Server (FL p. 69) | [CFG] The comments of `BOOT.CFG` present the OS/2 Server as a default option of the program that prepares the paging space (F8a §3) | [INF] The second starts it for the first. That the default applies is an inference of the authors |
 | C5 | System services are neutral, and are not part of the OS/2 Server (FL p. 31) | [IFC] The program of `EWS` imports from `DOSCALLS` and from PM (H0115) | Neutral by design, with OS/2 dependencies in this release. The use of each import is [UNK] |
 | C6 | The sharing of the console is described through `EWS` (FL p. 32) | [IFC] There is a lower interface to grant and revoke the console (H0117) | Only in the mapping. Its policy is not covered |
+| C7 | File Services loads each PFS when a volume that needs it is mounted (PFS p. 6-5, 1994) | [IFC] The symbols of FAT, HPFS and CD are all inside the program of File Services (F4 File Services) | [INF] They are linked in, in this copy. Symbols alone do not exclude that others can be loaded |
 
 ## 6. Table of comparison
 
