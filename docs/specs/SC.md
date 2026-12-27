@@ -1,12 +1,11 @@
 # Spec SC: less disk work in the FAT16 PFS
 
-- Status: **draft for review** (27 December 2026), by the promoter and the
-  designer. Nothing is implemented. The scope was approved by the promoter on 27
-  December 2026; the design was not.
+- Status: **approved** (27 December 2026) by the promoter, with the
+  recommendations of section 8. Rounds R1 to R4 are pending.
 - Depends on: H10 closed (26 December 2026).
 - Applicable decisions: D-04, D-186, D-201, D-255, D-293, D-320, D-323, D-324,
   D-332 (6), D-333 (1, 2), D-334 (12 to 17), D-339, D-344 (8).
-- Needs a new decision, proposed in section 9 and not recorded.
+- Recorded decision: D-351, with the text of section 9.
 - Origin: tension T1, option B
   (`docs/investigacion/arquitectura/2026-12-26-levantamiento/tensions.md`).
 
@@ -14,7 +13,7 @@
 This spec keeps three things in memory: the count of free clusters, the place
 where the search of a free cluster starts, and a few sectors already read. Every
 write still reaches the disk before the answer, and the bytes written do not
-change. Section 8 has four questions.
+change. Section 8 has the four questions of the review, answered.
 
 **Marks.** [OBS] counted or measured; [INF] inferred; [UNK] not known.
 
@@ -271,7 +270,11 @@ Any other one stops the work.
    written.
 6. `scripts/ci.sh --run` is green, with the evidence versioned (D-293).
 
-## 8. Questions for the review
+## 8. Questions of the review, answered
+
+The promoter approved the four recommendations on 27 December 2026: 32 sectors
+with the last data sector, the count at the first request that needs it, and
+the zeros of `crecer` studied apart.
 
 1. **How many sectors in the cache?** Recommended: 32. It covers files of up to
    about 6 MB for 16 KB of memory. With 64, about 12 MB for 32 KB.
@@ -288,9 +291,9 @@ Any other one stops the work.
    the cost: 128 of the 268 sectors of a write of 65 536 bytes. To avoid them
    touches `pfs.h` and the rule against residual data (D-334, 7).
 
-## 9. Decision proposed, not recorded
+## 9. Decision, recorded as D-351
 
-> **D-351 (proposed).** State kept by the FAT16 PFS between requests (Spec SC;
+> **D-351.** State kept by the FAT16 PFS between requests (Spec SC;
 > replaces D-332, 6; applies D-323 and D-324). (1) `fat16.c` keeps the count of
 > free clusters and the lowest cluster where a free one can be. Both are unknown
 > after a mount and after any failed request that had begun to write FAT1, and
