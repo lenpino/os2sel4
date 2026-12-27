@@ -1,0 +1,2 @@
+3092c79fd20ad0af5c41716c6ea8e950d55297ab47a3724ede7913287b61bfb9  out/B-h9cm/kernel.elf32
+0f580be59890b2f2afc34c3d96f8891f4d0f0b76fdaa1e3a223f8adb4cd6ddd7  out/B-h9cm/roottask.elf

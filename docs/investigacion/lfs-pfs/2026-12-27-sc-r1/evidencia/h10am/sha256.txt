@@ -1,0 +1,6 @@
+2943be9eef4e3be393d8da1833a490cb76e0df26fa642302a884252d1d341504  out/B-h10am/os2sel4.iso
+1234b0bc42acd7e004ff95ac896dd8d4e78f588d8cdd9906e9f8efad1c7cb312  out/B-h10am/kernel.elf
+fb6c664031f3ac9ac4ed61fb55c22b9f702c974b6b6a001001833607f91dd9fb  out/B-h10am/roottask.elf
+278cddb2be0ed04b9873b34a897ebd337b776dc93b82aa418d0aa28d872064fc  out/s0/CARGALAT.EXE
+68f333837b8dd4cc31deaba493fff2c3e8f201616f8e547ecdcc01f9c847e4c0  out/s0/h10a/CARGAH10.EXE
+0d4f28cec854a5cc31740d2eea53c702bc44dedf4ee4eb41b9b3fcf5934eed90  out/s0/h10a/H10AX.EXE

@@ -1,0 +1,5 @@
+comprobador: out/discos-h9cm/h9cm-B-lejos.img inicio=63 hallazgos=0 archivos=208 directorios=0 usados=60142 libres=3968
+comprobador: out/discos-h9cm/h9cm-B-lejos.img inicio=63 hallazgos=0 archivos=208 directorios=0 usados=60142 libres=3968
+comprobador: out/discos-h9cm/h9cm-B-lejos.img inicio=63 hallazgos=0 archivos=208 directorios=0 usados=60142 libres=3968
+comprobador: out/discos-h9cm/h9cm-B-lejos.img inicio=63 hallazgos=0 archivos=208 directorios=0 usados=60142 libres=3968
+comprobador: out/discos-h9cm/h9cm-B-lejos.img inicio=63 hallazgos=0 archivos=208 directorios=0 usados=60142 libres=3968

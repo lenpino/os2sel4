@@ -1,0 +1,33 @@
+latencia_h7: arranques=5 cargas=155 files.hold por carga=3 muestras perdidas=0
+latencia_h7: carga_os2 n=155 min=14430 q1=14972.5 mediana=15615 q3=16040 max=25740 us
+latencia_h7: log_execpgm n=155 min=31 q1=31 mediana=672 q3=750 max=811 us
+latencia_h7: cola_exec n=155 min=30 q1=31 mediana=31 q3=31 max=106 us
+latencia_h7: carga_completa n=155 min=14514 q1=15480 mediana=15951 q3=16728 max=26300 us
+latencia_h7: retraso_carga n=0
+latencia_h7: retraso_log n=0
+latencia_h7: retraso_fuera n=1304 min=6 q1=10 mediana=10 q3=11 max=31 us
+latencia_h7: atencion n=1304 min=11 q1=11 mediana=12 q3=12 max=54 us
+latencia_h7: hueco_carga n=150 min=22038 q1=22063 mediana=22067.5 q3=24062 max=34076 us
+latencia_h7: hueco_sin n=1149 min=1576 q1=1997 mediana=1999 q3=2000 max=4000 us
+latencia_h7: retraso_hueco n=150 min=20040 q1=20063 mediana=20067 q3=22062 max=32076 us
+latencia_h7: impresion n=5 min=1997 q1=1999 mediana=1999 q3=2000 max=2000 us
+latencia_h7: parte_proc n=155 min=31 q1=31 mediana=31 q3=31 max=31 us
+latencia_h7: parte_vmctl n=155 min=454 q1=463 mediana=468 q3=473 max=573 us
+latencia_h7: parte_ventana n=155 min=361 q1=365 mediana=367 q3=368 max=468 us
+latencia_h7: parte_task n=155 min=38 q1=38 mediana=39 q3=39 max=53 us
+latencia_h7: parte_hold n=155 min=71 q1=72 mediana=73 q3=73 max=1228 us
+latencia_h7: parte_existe n=155 min=39 q1=41 mediana=62 q3=536.5 max=1272 us
+latencia_h7: parte_objetos n=155 min=14 q1=16 mediana=22 q3=23 max=31 us
+latencia_h7: parte_lectura n=155 min=12954 q1=13390.5 mediana=13768 q3=13779 max=23680 us
+latencia_h7: parte_resto n=155 min=414 q1=471 mediana=480 q3=490 max=737 us
+out/corridas/h10am/2026-12-27T135922/run1.log: cargas=31 tam=1048576 uso_primera=16376 uso_ultima=19416 uso_min=16376 uso_max=19416 pico=19416 modulos_primera=3 modulos_ultima=4
+out/corridas/h10am/2026-12-27T135922/run1.log: files.read por carga=7×30,39×1 bytes por carga=3037×30,16361×1
+out/corridas/h10am/2026-12-27T135922/run2.log: cargas=31 tam=1048576 uso_primera=16376 uso_ultima=19416 uso_min=16376 uso_max=19416 pico=19416 modulos_primera=3 modulos_ultima=4
+out/corridas/h10am/2026-12-27T135922/run2.log: files.read por carga=7×30,39×1 bytes por carga=3037×30,16361×1
+out/corridas/h10am/2026-12-27T135922/run3.log: cargas=31 tam=1048576 uso_primera=16376 uso_ultima=19416 uso_min=16376 uso_max=19416 pico=19416 modulos_primera=3 modulos_ultima=4
+out/corridas/h10am/2026-12-27T135922/run3.log: files.read por carga=7×30,39×1 bytes por carga=3037×30,16361×1
+out/corridas/h10am/2026-12-27T135922/run4.log: cargas=31 tam=1048576 uso_primera=16376 uso_ultima=19416 uso_min=16376 uso_max=19416 pico=19416 modulos_primera=3 modulos_ultima=4
+out/corridas/h10am/2026-12-27T135922/run4.log: files.read por carga=7×30,39×1 bytes por carga=3037×30,16361×1
+out/corridas/h10am/2026-12-27T135922/run5.log: cargas=31 tam=1048576 uso_primera=16376 uso_ultima=19416 uso_min=16376 uso_max=19416 pico=19416 modulos_primera=3 modulos_ultima=4
+out/corridas/h10am/2026-12-27T135922/run5.log: files.read por carga=7×30,39×1 bytes por carga=3037×30,16361×1
+rc=0

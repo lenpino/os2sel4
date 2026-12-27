@@ -1,0 +1,16 @@
+ci: test-host ok 792
+sanitizadores: ok, 33 de 33 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 133
+ci: build-B ok 364
+ci: analisis ok 760
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 23 excepciones
+ci: run-A ok 207
+ci: run-B ok 1220
+aviso: B-h10dc.com2.log: time: medida tarde clase=irq_tardia retraso_us=500318 armado=wait cuenta=193 cuenta_us=161 desde_carga_us=500479 vencida_sin_irq_us=0 edad_ms=12617 menores=0 menores_max_us=0
+aviso: B-s12n.com2.log: time: medida tarde clase=irq_tardia retraso_us=500082 armado=wait cuenta=1077 cuenta_us=902 desde_carga_us=500985 vencida_sin_irq_us=0 edad_ms=11525 menores=0 menores_max_us=0
+aviso: B-s12n.com2.log: time: medida tarde clase=irq_tardia retraso_us=499999 armado=wait cuenta=1077 cuenta_us=902 desde_carga_us=500985 vencida_sin_irq_us=0 edad_ms=11525 menores=0 menores_max_us=0
+aviso: B-s6b.com2.log: time: medida tarde clase=irq_tardia retraso_us=450148 armado=wait cuenta=36783 cuenta_us=30827 desde_carga_us=480975 vencida_sin_irq_us=0 edad_ms=12447 menores=0 menores_max_us=0
+ci: OK

@@ -1,0 +1,5 @@
+comprobador: out/discos-h9cm/h9cm-A-plantilla.img inicio=63 hallazgos=0 archivos=207 directorios=0 usados=159 libres=63951
+comprobador: out/discos-h9cm/h9cm-A-plantilla.img inicio=63 hallazgos=0 archivos=207 directorios=0 usados=159 libres=63951
+comprobador: out/discos-h9cm/h9cm-A-plantilla.img inicio=63 hallazgos=0 archivos=207 directorios=0 usados=159 libres=63951
+comprobador: out/discos-h9cm/h9cm-A-plantilla.img inicio=63 hallazgos=0 archivos=207 directorios=0 usados=159 libres=63951
+comprobador: out/discos-h9cm/h9cm-A-plantilla.img inicio=63 hallazgos=0 archivos=207 directorios=0 usados=159 libres=63951
