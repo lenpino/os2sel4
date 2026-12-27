@@ -1,0 +1,96 @@
+commit ad392231f3d798f9e41ae148a2561e9a078b1f55; lib/ unchanged
+
+== today, first free cluster 17
+request                                      |  rFAT1 rFAT2  rDir rData |  wF1  wF2 wDir wData |  reads  wrts |     ms A     ms B
+open that creates                            |      0     0     4     0 |    0    0    2     0 |      4     2 |      8.6      7.1
+write 512, takes a cluster                   |    253     2     1     0 |    1    1    1     5 |    256     8 |    364.3    307.3
+write 512, inside the cluster                |      2     2     1     0 |    0    0    1     4 |      5     5 |     14.6     12.0
+120 writes of 512 (30 take a cluster)        |   7770   240   120     0 |   30   30  120   420 |   8130   600 |  12104.7  10186.2
+write 65536 (4 chunks)                       |    259     8     4     0 |    4    4    4   256 |    271   268 |    786.2    646.0
+open that finds                              |      0     0     1     0 |    0    0    0     0 |      1     0 |      1.4      1.2
+read 160041 bytes by 440                     |    364     0     0   671 |    0    0    0     0 |   1035     0 |   1423.1   1202.4
+read 3037 bytes by 440                       |      7     0     0    12 |    0    0    0     0 |     19     0 |     26.1     22.1
+list the root, 207 entries                   |      0     0   208     0 |    0    0    0     0 |    208     0 |    286.0    241.6
+
+== today, first free cluster 60000
+request                                      |  rFAT1 rFAT2  rDir rData |  wF1  wF2 wDir wData |  reads  wrts |     ms A     ms B
+open that creates                            |      0     0     4     0 |    0    0    2     0 |      4     2 |      8.6      7.1
+write 512, takes a cluster                   |    487     2     1     0 |    1    1    1     5 |    490     8 |    686.1    579.1
+write 512, inside the cluster                |      2     2     1     0 |    0    0    1     4 |      5     5 |     14.6     12.0
+120 writes of 512 (30 take a cluster)        |  14820   240   120     0 |   30   30  120   420 |  15180   600 |  21798.5  18376.1
+write 65536 (4 chunks)                       |   1199     8     4     0 |    4    4    4   256 |   1211   268 |   2078.7   1738.0
+open that finds                              |      0     0     1     0 |    0    0    0     0 |      1     0 |      1.4      1.2
+read 160041 bytes by 440                     |    364     0     0   671 |    0    0    0     0 |   1035     0 |   1423.1   1202.4
+read 3037 bytes by 440                       |      7     0     0    12 |    0    0    0     0 |     19     0 |     26.1     22.1
+list the root, 207 entries                   |      0     0   208     0 |    0    0    0     0 |    208     0 |    286.0    241.6
+
+== model 32, first free cluster 17
+request                                      |  rFAT1 rFAT2  rDir rData |  wF1  wF2 wDir wData |  reads  wrts |     ms A     ms B
+scan for count and hint, once per mount      |    251     0     0     0 |    0    0    0     0 |    251     0 |    345.1    291.6
+open that creates                            |      0     0     1     0 |    0    0    2     0 |      1     2 |      4.5      3.6
+write 512, takes a cluster                   |      1     1     0     0 |    1    1    1     5 |      2     8 |     15.1     12.2
+write 512, inside the cluster                |      0     0     0     0 |    0    0    1     4 |      0     5 |      7.7      6.2
+120 writes of 512 (30 take a cluster)        |      0     0     0     0 |   30   30  120   420 |      0   600 |    926.0    741.5
+write 65536 (4 chunks)                       |      0     0     0     0 |    4    4    4   256 |      0   268 |    413.6    331.2
+open that finds                              |      0     0     0     0 |    0    0    0     0 |      0     0 |      0.0      0.0
+read 160041 bytes by 440                     |      0     0     0   313 |    0    0    0     0 |    313     0 |    430.4    363.6
+read 3037 bytes by 440                       |      0     0     0     6 |    0    0    0     0 |      6     0 |      8.2      7.0
+list the root, 207 entries                   |      0     0     0     0 |    0    0    0     0 |      0     0 |      0.0      0.0
+
+== model 32, first free cluster 60000
+request                                      |  rFAT1 rFAT2  rDir rData |  wF1  wF2 wDir wData |  reads  wrts |     ms A     ms B
+scan for count and hint, once per mount      |    251     0     0     0 |    0    0    0     0 |    251     0 |    345.1    291.6
+open that creates                            |      0     0     1     0 |    0    0    2     0 |      1     2 |      4.5      3.6
+write 512, takes a cluster                   |      1     1     0     0 |    1    1    1     5 |      2     8 |     15.1     12.2
+write 512, inside the cluster                |      0     0     0     0 |    0    0    1     4 |      0     5 |      7.7      6.2
+120 writes of 512 (30 take a cluster)        |      0     0     0     0 |   30   30  120   420 |      0   600 |    926.0    741.5
+write 65536 (4 chunks)                       |      0     0     0     0 |    4    4    4   256 |      0   268 |    413.6    331.2
+open that finds                              |      0     0     0     0 |    0    0    0     0 |      0     0 |      0.0      0.0
+read 160041 bytes by 440                     |      0     0     0   313 |    0    0    0     0 |    313     0 |    430.4    363.6
+read 3037 bytes by 440                       |      0     0     0     6 |    0    0    0     0 |      6     0 |      8.2      7.0
+list the root, 207 entries                   |      0     0     0     0 |    0    0    0     0 |      0     0 |      0.0      0.0
+
+== file size, today 0
+write 512 at 1 MB                            |    263     6     1     0 |    1    1    1     5 |    270     8 |    383.6    323.5
+write 512 at 2 MB                            |     15    10     1     0 |    0    0    1     4 |     26     5 |     43.5     36.4
+write 512 at 4 MB                            |     27    18     1     0 |    0    0    1     3 |     46     4 |     69.4     58.4
+write 512 at 6 MB                            |     39    26     1     0 |    0    0    1     2 |     66     3 |     95.4     80.4
+write 512 at 8 MB                            |    319    34     1     0 |    1    1    1     5 |    354     8 |    499.1    421.1
+write 512 at 12 MB                           |     75    50     1     0 |    0    0    1     4 |    126     5 |    181.0    152.6
+write 512 at 16 MB                           |     99    66     1     0 |    0    0    1     3 |    166     4 |    234.4    197.8
+
+== file size, model 8
+write 512 at 1 MB                            |      0     0     0     0 |    1    1    1     5 |      0     8 |     12.3      9.9
+write 512 at 2 MB                            |      8    10     1     0 |    0    0    1     4 |     19     5 |     33.8     28.3
+write 512 at 4 MB                            |     27    18     1     0 |    0    0    1     3 |     46     4 |     69.4     58.4
+write 512 at 6 MB                            |     39    26     1     0 |    0    0    1     2 |     66     3 |     95.4     80.4
+write 512 at 8 MB                            |     51    34     1     0 |    1    1    1     5 |     86     8 |    130.6    109.8
+write 512 at 12 MB                           |     75    50     1     0 |    0    0    1     4 |    126     5 |    181.0    152.6
+write 512 at 16 MB                           |     99    66     1     0 |    0    0    1     3 |    166     4 |    234.4    197.8
+
+== file size, model 16
+write 512 at 1 MB                            |      0     0     0     0 |    1    1    1     5 |      0     8 |     12.3      9.9
+write 512 at 2 MB                            |      0     0     0     0 |    0    0    1     4 |      0     5 |      7.7      6.2
+write 512 at 4 MB                            |     12    18     1     0 |    0    0    1     3 |     31     4 |     48.8     41.0
+write 512 at 6 MB                            |     32    26     1     0 |    0    0    1     2 |     59     3 |     85.8     72.2
+write 512 at 8 MB                            |     51    34     1     0 |    1    1    1     5 |     86     8 |    130.6    109.8
+write 512 at 12 MB                           |     75    50     1     0 |    0    0    1     4 |    126     5 |    181.0    152.6
+write 512 at 16 MB                           |     99    66     1     0 |    0    0    1     3 |    166     4 |    234.4    197.8
+
+== file size, model 32
+write 512 at 1 MB                            |      0     0     0     0 |    1    1    1     5 |      0     8 |     12.3      9.9
+write 512 at 2 MB                            |      0     0     0     0 |    0    0    1     4 |      0     5 |      7.7      6.2
+write 512 at 4 MB                            |      0     0     0     0 |    0    0    1     3 |      0     4 |      6.2      4.9
+write 512 at 6 MB                            |      0     0     0     0 |    0    0    1     2 |      0     3 |      4.6      3.7
+write 512 at 8 MB                            |     20    34     1     0 |    1    1    1     5 |     55     8 |     88.0     73.8
+write 512 at 12 MB                           |     60    50     1     0 |    0    0    1     4 |    111     5 |    160.3    135.1
+write 512 at 16 MB                           |     99    66     1     0 |    0    0    1     3 |    166     4 |    234.4    197.8
+
+== file size, model 64
+write 512 at 1 MB                            |      0     0     0     0 |    1    1    1     5 |      0     8 |     12.3      9.9
+write 512 at 2 MB                            |      0     0     0     0 |    0    0    1     4 |      0     5 |      7.7      6.2
+write 512 at 4 MB                            |      0     0     0     0 |    0    0    1     3 |      0     4 |      6.2      4.9
+write 512 at 6 MB                            |      0     0     0     0 |    0    0    1     2 |      0     3 |      4.6      3.7
+write 512 at 8 MB                            |      0     0     0     0 |    1    1    1     5 |      0     8 |     12.3      9.9
+write 512 at 12 MB                           |      0     0     0     0 |    0    0    1     4 |      0     5 |      7.7      6.2
+write 512 at 16 MB                           |     36    66     1     0 |    0    0    1     3 |    103     4 |    147.8    124.6
