@@ -32,6 +32,7 @@
 
 ## Limits
 
+- The evidence is static, and does not prove a behaviour observed in execution.
 - A dependency or a symbol does not prove a call, nor its order. What `EWS` uses from
   Presentation Manager is not known.
 - «Not found» in statement 2 is a search by name.
@@ -59,4 +60,5 @@
 | 3. A class for each statement | |
 | 4. Origin, copy and limits | Not complete: see «Copy studied» |
 | 5. IBM pages read in the original | |
+| 6. Static evidence not presented as execution | |
 | Reviewer and date | |

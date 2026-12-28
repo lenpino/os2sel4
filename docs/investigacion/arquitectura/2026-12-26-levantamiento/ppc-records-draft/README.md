@@ -3,7 +3,8 @@
 27 December 2026. Three records to test
 [ppc-transfer-rules.md](../ppc-transfer-rules.md). **They are drafts.** The rules are in
 force since 27 December 2026, but the promoter has not reviewed the records, and they do
-not enter the documentation MCP. No decision, spec or code may cite them.
+not enter the documentation MCP. No decision, spec or code may cite them, and
+the architect and the developer do not use them.
 
 | Record | Subject | Main class | What it tests |
 | --- | --- | --- | --- |
@@ -12,8 +13,9 @@ not enter the documentation MCP. No decision, spec or code may cite them.
 | [PPC-SHUT-001](PPC-SHUT-001.md) | End of the system | `RE-P` | A negative result and a weak method |
 
 **Who wrote them.** For the pilot, the assistant that wrote this survey, from the reports
-and findings of the investigation, commit `9bdd78f`. With the rules, the analysis agent
-would. I opened no binary and did not see the raw evidence, which was not delivered.
+and findings of the investigation, commit `9bdd78f`. The analysis agent completes them,
+because that assistant no longer reads the repository. It opened no binary and did not see
+the raw evidence, which was not delivered.
 
 ## What the pilot shows
 
@@ -27,4 +29,4 @@ would. I opened no binary and did not see the raw evidence, which was not delive
 4. **The records are short, about one page.** The report on locks that PPC-FS-001
    summarizes is several times longer, and its names and numbers were not needed.
 5. **The reviewer cannot check the evidence,** only the text, the classes and the origin.
-   To check a statement, he must ask the investigation to show it or to repeat it.
+   To check a statement, he must ask the investigation to show it, or to validate it.

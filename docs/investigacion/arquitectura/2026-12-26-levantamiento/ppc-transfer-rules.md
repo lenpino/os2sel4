@@ -1,24 +1,18 @@
 # Rules for the transfer of knowledge from OS/2 PPC to os2sel4
 
-**In force since 27 December 2026.** The designer asked for these rules and answered them
-with the statement of section 10, and the promoter approved them. The decisions are in the
-precisions of that date of D-04, D-162 and D-186 (`docs/decisiones.md`). If this document
-contradicts a decision, the decision rules.
-
-**Still a proposal,** and marked as such: who may read the investigation repository
-(sections 4 and 9), and the changes to `CLAUDE.md`, to `docs/fuentes.md` and the record of
-the statement (sections 8 and 10).
+**In force since 27 December 2026, with the precisions of the promoter of 28 December
+2026.** The decisions are D-353 and the precisions of D-04, D-162 and D-186
+(`docs/decisiones.md`). If this document contradicts a decision, the decision rules.
 
 **Two projects.** The *investigation* is the one that analyses the binaries
 (`os2ppc-internals`, private). The *product* is os2sel4.
 
-**Frame.** Section 10 has the statement of the designer on the objective and the principles
-of os2sel4, compared with the rules that were in force.
+**Frame.** D-353 has the objective and the principles of os2sel4. Section 10 compares its
+statement with the rules that were in force before.
 
-**Marks.** **[S]** comes from that statement. **[L]** is answered by the promoter, on 27
-December 2026. **[D]** is asked by the designer. **[P]** was proposed here, to complete it,
-and approved with the rest, except where the text says that it is open. A decision number
-is a rule in force.
+**Marks.** **[S]** comes from that statement. **[L]** is answered or asked by the
+promoter, on 27 or 28 December 2026. **[D]** is asked by the designer. **[P]** was proposed
+here, to complete it, and approved with the rest. A decision number is a rule in force.
 
 ## 1. Summary
 
@@ -27,12 +21,14 @@ is a rule in force.
    functional and architectural descriptions arrive.
 2. What crosses is a **transfer record**: a short description, written anew, with its
    class of evidence (section 5). The repository of the investigation does not cross
-   **[P]**.
-3. F7 and F8 are not repeated. They are the raw material of the first records **[D]**.
+   **[L]**.
+3. F7 and F8 are not repeated, except where it is necessary to validate a finding without
+   enough evidence. They are the raw material of the first records **[D] [L]**.
 4. PPC is the main architectural reference, and not a mandatory specification. A
    difference alone does not justify a refactoring **[D] [S]**.
-5. D-04, D-162 and D-186 have a precision, and the rule of interfaces only was replaced
-   (section 8). Two points of section 9 are open.
+5. The evidence is static. It does not prove a behaviour observed in execution **[L]**.
+6. A semantic discrepancy stops the affected work. An architectural one is documented and
+   evaluated **[L]** (section 6).
 
 ## 2. What may cross
 
@@ -70,10 +66,27 @@ The classes stay separate from the first record to the last document that cites 
 | --- | --- | --- | --- |
 | `IBM` | Official documentation, with printed page | A spec, and a compatibility value | |
 | `RE-I` | Observed in interfaces or configuration | Structure and dependencies | That a call happens |
-| `RE-C` | Observed by static reading of instructions, or of text strings in the data of the file | Architecture and behaviour of that copy | A compatibility value; what happens in execution |
-| `RE-P` | Like `RE-C`, with a partial tool or without checking | A question, or a reason to look again | A design argument, until it is repeated |
+| `RE-C` | Observed by static reading of instructions, or of text strings in the data of the file | Architecture, and the behaviour that the code of that copy describes | A compatibility value; what happens in execution |
+| `RE-P` | Like `RE-C`, with a partial tool or without checking | A question, or a reason to look again | A design argument, until it is validated |
 | `INF` | Inference, with the observations that it uses | An argument, said as inference | A requirement |
 | `HYP` | Hypothesis, with a way to test it | A question | Anything else |
+
+**Static evidence [L].** `RE-I`, `RE-C` and `RE-P` come from reading files. They say what the
+code of a copy contains, and not what the system was seen to do. No class of this table
+means «observed in execution», because nothing was executed. A record does not write «the
+system does», but «the code of the copy describes».
+
+**Validation of `RE-P` [L].** To repeat the reading with the same method does not validate
+it. The limitations of the method must be resolved, and the record says how each one was:
+
+| Limitation, for example **[P]** | Resolved when |
+| --- | --- |
+| A tool that decodes only a part, or without checked operands | The same passage is read with a complete tool, and both agree |
+| Only direct calls are followed | The indirect ones are followed, or the statement is reduced to what was followed |
+| A program that the tool does not import | It is read by another complete way |
+| An absence, found by search | The search covers the modules and forms in which it could appear, or it stays «not identified» |
+
+Then the statement passes to `RE-C`. If a limitation stays, it is still `RE-P`.
 
 A negative result says where and how it was searched, and is never «it does not exist».
 Third-party code follows the amendment of D-04. The observation of ArcaOS follows D-103
@@ -98,10 +111,10 @@ finished.
 | Role | Does | Does not |
 | --- | --- | --- |
 | **Promoter** | Approves these rules, their exceptions and the access; answers for the origin of the copy and the legal doubts; **reviews every transfer record [L]**, with the list of section 5, before it enters the MCP | Write the records that he reviews **[P]** |
-| **Designer or architect** | Asks the questions, uses the reviewed records, decides for os2sel4 and writes its specs (D-05) | Take a record as a specification |
+| **Designer or architect** | Asks the questions, uses the approved records, decides for os2sel4 and writes its specs (D-05) | Read the investigation repository; take a record as a specification |
 | **Investigation agent** | Analyses the binaries under the spec of its project; states the method and the class of each result | Write specs or code of os2sel4; draw decisions for it |
 | **Analysis agent** | Analyses those results, sets the next spec of the investigation, and drafts the transfer records | Copy text of the reports without rewriting it |
-| **Implementer** (Claude Code) | Works from approved specs and tests; can read the records | Read the investigation repository; use binaries or their tools |
+| **Implementer** (Claude Code) | Works from approved specs and tests; can read the approved records | Read the investigation repository or the drafts; use binaries or their tools |
 
 **The two agents.** The promoter described them: one writes the specs and returns
 results, and the other analyses them and answers with the next spec. I read them as the
@@ -115,14 +128,22 @@ records, and not a sample. To keep that work small **[P]**: a record has about o
 a batch has at most ten, and the author marks what he should look at first (doubtful
 cases of section 2, contradictions with IBM, and every `RE-P`).
 
-**Who may read the investigation repository [P], not answered.** The promoter and the two
-agents. The designer reads it only to settle a doubt about a record, and says
-so in the review. Whoever writes specs or code does not read it.
+**Access to the investigation repository [L].** Only the promoter, the investigation agent
+and the analysis agent. The architect and the developer of os2sel4 use **only the approved
+records**. A doubt is resolved by a query to the investigation project, and the answer
+arrives as a new or a corrected record, and not as a fragment of a report. The query passes
+through the promoter **[P]**.
 
-**The case of this survey.** The assistant that wrote these documents read that
-repository whole. **[P]** It can review and draft here, but the specs and the code of the
-areas of F7 and F8 are done in sessions that start without that material. What remains
-between sessions is only this folder and a note with these rules.
+**What this leaves outside.** The drafts of
+[ppc-records-draft](ppc-records-draft/README.md) and the contrast
+([ppc-contrast.md](ppc-contrast.md)) are not approved records. They serve the review of the
+promoter and the request to the investigation. The architect and the developer do not use
+them as a source.
+
+**The case of this survey.** The assistant that wrote these documents read that repository
+whole on 27 December 2026, before the restriction. Its copy no longer exists, and it does
+not open the repository again. It does not write specs or code of the areas of F7 and F8
+in this work. The records are completed by the analysis agent.
 
 ## 5. The transfer record
 
@@ -135,9 +156,9 @@ One record for each statement or small group of statements **[P]**:
 | Class | One of section 3, for each sentence if they differ |
 | Origin | Commit, document and finding of the investigation; page, if IBM |
 | Copy studied | Version of OS/2 PPC, and SHA-256 of the binary |
-| Limits | What was not studied, conditions, and whether it was repeated |
+| Limits | What was not studied, conditions, that the evidence is static, and for `RE-P`, each limitation of the method and whether it was resolved |
 | Against the documentation | Agrees, adds, contradicts, or not documented |
-| State | Draft, reviewed, replaced by |
+| State | Draft, approved, replaced by |
 
 It does not contain a proposal for os2sel4. That belongs to section 6.
 
@@ -153,17 +174,19 @@ It does not contain a proposal for os2sel4. That belongs to section 6.
 **List for the review [P].** (1) Nothing of the «no» rows of section 2 appears. (2) It passes
 the test of section 2. (3) Each sentence has a class, and an inference is not written as
 an observation. (4) Origin, copy and limits are complete. (5) The IBM page, if cited, was
-read in the original. If one fails, the record goes back.
+read in the original. (6) No sentence presents static evidence as observed in execution, and
+no `RE-P` passes to `RE-C` without its limitations resolved. If one fails, the record goes back.
 
 **In the MCP [P].** The promoter said that the material will arrive in a section of
-`os2-library`. That section should hold **only reviewed records**, not the reports, the
+`os2-library`. That section should hold **only approved records**, not the reports, the
 dictionary or the evidence. A search must show the class in each result, and be able to
 leave the section out. It matters because everyone in this project searches the MCP before
 working on OS/2: what enters there reaches the implementer.
 
-**F7 and F8.** They are not redone. The analysis agent writes records from them, in the
-order in which a decision needs them, and not all at once. `RE-P` results, which are most
-of the shutdown, are repeated before they support a design argument **[P]**.
+**F7 and F8 [L].** They are not redone, except where it is necessary to validate a finding
+without enough evidence. The analysis agent writes records from them, in the order in which
+a decision needs them. `RE-P` results, which are most of the shutdown, are validated as
+section 3 says before they support a design argument.
 
 ## 6. How it is used in os2sel4
 
@@ -174,11 +197,20 @@ of the shutdown, are repeated before they support a design argument **[P]**.
   without a decision and a spec.
 - What we have stays while it is correct, compatible and adequate for the evolution of
   the system **[D] [S]**.
-- A difference with PPC opens an entry in a table, not a task **[P]**.
+- An architectural difference with PPC opens an entry in a table, not a task.
+
+**Two kinds of discrepancy [L]**
+
+| Kind | What it is | What is done |
+| --- | --- | --- |
+| **Semantic** | In what an OS/2 program can observe (D-99), against the sources of compatibility (D-178), a spec or a decision | The affected part stops, and it is asked. PPC alone does not decide it: the order of section 3 applies |
+| **Architectural, already approved** | In the structure, the mechanisms or the division of responsibilities, and recorded in a decision | It does not stop the development, and is not discussed again |
+| **Architectural, new** | The same, and not in any decision | It is documented in the table of D-186 and evaluated with the criteria below. It does not automatically imply a refactoring. A decision that depends on it waits for the review |
+
 
 The statement gives five criteria for **every architectural decision**, and not only for
 those that come from PPC **[S]**. The designer had asked for two more, for the proposals of
-change **[D]**. They are kept, marked:
+change **[D]**, and the promoter added four **[L]**:
 
 | Criterion | Question | From |
 | --- | --- | --- |
@@ -188,6 +220,10 @@ change **[D]**. They are kept, marked:
 | Compatibility | What changes for an OS/2 program? (D-99, D-178) | [S] [D] |
 | Maintainability | More or fewer parts, states and special cases? | [S] [D] |
 | Future evolution of OS/2 | Does it make the 64-bit API and other architectures easier or harder? (D-96, D-186) | [S] [D] |
+| Robustness | How does it behave when a client, a device or a server fails? | [L] |
+| Security | Which authority does each part receive, and what does it trust? | [L] |
+| Testability | Can it be tested on the host, or in isolation, and repeated? | [L] |
+| Ease of diagnosis | When it fails, can one see where and why? | [L] |
 | Performance | Which measurement supports it? An estimate says that it is one | [D] |
 | Modern hardware | Was the reason of 1995 a limit that no longer exists? | [D] |
 
@@ -218,42 +254,23 @@ change **[D]**. They are kept, marked:
 | Rule of the promoter, 27 December | Interfaces only, without reaching disassembly; no code is exposed | The first part was replaced by the promoter **[L]**. **The second part stays** |
 | Exception of the promoter, 27 December | The protocol already used is accepted | It covers the first delivery. The next ones follow these rules |
 
-### Text proposed for other documents
+**On 28 December 2026** the promoter also approved: the restriction of access (D-162), the
+limits of static evidence and the validation of `RE-P` (D-04), the two kinds of discrepancy
+(D-186), four criteria more and the record of the statement (D-353, which also precises
+D-96). `CLAUDE.md`, `docs/fuentes.md` and `docs/arquitectura.md` were adjusted.
 
-Not approved, and not applied: they were not part of the question that the promoter
-answered.
-
-**`CLAUDE.md`, «Sala limpia».** After the permitted sources:
-
-> - Investigación de OS/2 PPC (precisiones de D-04 y D-162): solo se usan las fichas de
->   transferencia revisadas por el promotor, con su clase (`RE-I`, `RE-C`, `RE-P`). Una ficha
->   no respalda por sí sola un valor de compatibilidad.
-
-**`CLAUDE.md`, «Dirección de la arquitectura».** Instead of «OS/2 PPC es la guía
-arquitectónica. Ante una discrepancia, detente y pregunta (D-186)»:
-
-> - OS/2 PPC es la principal referencia arquitectónica, no una especificación obligatoria
->   (D-186). Ante una discrepancia con la documentación de IBM, detente y pregunta. Una
->   diferencia que solo consta en una ficha se anota y no detiene el trabajo.
-
-**`docs/fuentes.md`, introduction:**
-
-> The transfer records of the OS/2 PPC investigation (precision of D-04, 27 December 2026)
-> are evidence of architecture, not a source of compatibility. They are cited by identifier
-> and class, for example «PPC-FS-001, `RE-C`».
-
-## 9. Points decided and open
+## 9. Points decided
 
 | # | Question | State |
 | --- | --- | --- |
 | 1 | Is reading instructions admitted for the next batches too? | **Answered by the promoter: yes** |
-| 2 | Who may read `os2ppc-internals`? | **Open, for the promoter.** Recommended in section 4: not those who write specs or code |
+| 2 | Who may read `os2ppc-internals`? | **Answered by the promoter, 28 December: only he and the two agents** (section 4) |
 | 3 | Does either of the two agents write for os2sel4? | **Answered by the promoter: no** (section 4) |
 | 4 | Who reviews the records? | **Answered by the promoter: he does** |
 | 5 | The order of sources of section 3 | Approved with the rules, as proposed |
 | 6 | Does the MCP section hold only reviewed records? | Approved with the rules: yes |
 | 7 | Does the statement of section 10 approve these rules, and who wrote it? | **Answered by the promoter:** it is the answer of the designer, and the rules are approved |
-| 8 | Where is the statement kept? | **Open.** Recommended: a new decision, cited by the others (section 10) |
+| 8 | Where is the statement kept? | **Answered by the promoter, 28 December:** in a new decision, D-353, cited by the others |
 
 **The pilot.** Three draft records are in [ppc-records-draft](ppc-records-draft/README.md):
 the locks of a file (`RE-C`), the separation of the console (`RE-I`) and the shutdown
@@ -262,79 +279,20 @@ version of OS/2 PPC and the complete hashes.
 
 ## 10. The statement of objective and principles
 
-Written by the designer, and received from the promoter on 27 December 2026. The original rules; the translation
-follows it.
-
-> El objetivo de os2sel4 es construir una implementación moderna, abierta y fiel a OS/2,
-> utilizando seL4 como microkernel.
->
-> OS/2 for PowerPC constituye su principal referencia arquitectónica, pero no una
-> especificación obligatoria de implementación.
->
-> El conocimiento obtenido mediante ingeniería inversa se utilizará para comprender la
-> semántica, recuperar principios arquitectónicos, identificar limitaciones y evaluar
-> alternativas de diseño.
->
-> Las soluciones existentes se conservarán mientras sean correctas, compatibles y
-> adecuadas para la evolución del sistema.
->
-> Ninguna diferencia respecto de OS/2 for PowerPC justificará por sí sola una
-> refactorización.
->
-> Las decisiones arquitectónicas deberán considerar las capacidades propias de seL4, el
-> coste de implementación, la compatibilidad, la mantenibilidad y la evolución futura de
-> OS/2.
-
-Translation:
-
-> The objective of os2sel4 is to build a modern, open and faithful implementation of OS/2,
-> using seL4 as the microkernel.
->
-> OS/2 for PowerPC is its main architectural reference, but not a mandatory specification
-> of implementation.
->
-> The knowledge obtained by reverse engineering will be used to understand the semantics,
-> recover architectural principles, identify limitations and evaluate alternatives of
-> design.
->
-> The existing solutions will be kept while they are correct, compatible and adequate for
-> the evolution of the system.
->
-> No difference with respect to OS/2 for PowerPC will by itself justify a refactoring.
->
-> The architectural decisions must consider the capabilities of seL4, the cost of
-> implementation, the compatibility, the maintainability and the future evolution of OS/2.
+The text is in `docs/decisiones.md`, D-353. It was written by the designer. It is not
+copied here.
 
 ### Against what was in force before the approval
 
 | Statement | In force | Result |
 | --- | --- | --- |
 | Main reference, not mandatory | D-186: the project **follows** PPC while it does not contradict its own decisions; since 1 November 2026, it is «the architectural guide, not only a reference» | **It differed.** The statement gives more freedom. Resolved by the precision of D-186 |
-| No difference justifies a refactoring by itself | D-186 asks for a table and a review before anything is recorded. `CLAUDE.md` asks to stop before a discrepancy | **Compatible, but not equal.** The statement does not say whether the stop remains. The precision of D-186 keeps it for the IBM documentation |
+| No difference justifies a refactoring by itself | D-186 asks for a table and a review before anything is recorded. `CLAUDE.md` asks to stop before a discrepancy | **Compatible, but not equal.** The statement does not say whether the stop remains. The precision of D-186 keeps it for the semantic discrepancies |
 | Reverse engineering serves four purposes | D-04 admits findings as behaviour; D-162 forbids disassembly | **It differed.** Resolved by the precisions of D-04 and D-162. «Reverse engineering» is said in general; these rules read it as the PPC investigation |
 | «To understand the semantics» | A compatibility value needs IBM or an observation (D-04, D-178) | Compatible if to understand is not to take values. The limit of section 3 stays |
-| «Faithful implementation of OS/2» | Fidelity is the observable behaviour (D-99), at the level 4.5 of the API, with ArcaOS as oracle (D-178) | **To be precise about.** PPC is another OS/2: for example, it offers VIO only in 32 bits (*First Look*, pp. 101-102). I propose: faithful in behaviour, by D-99 and D-178; PPC for the architecture |
-| «Implementation of OS/2» | D-96: the product is a 64-bit operating system with OS/2 compatibility, and not only an OS/2 personality; it has neutral services and a native ABI | **To confirm.** They agree if D-96 does not change. Read alone, the phrase could reduce the product to the personality |
+| «Faithful implementation of OS/2» | Fidelity is the observable behaviour (D-99), at the level 4.5 of the API, with ArcaOS as oracle (D-178) | D-99 and D-178 do not change (D-353). PPC is another OS/2: for example, it offers VIO only in 32 bits (*First Look*, pp. 101-102). It is the reference for the architecture |
+| «Implementation of OS/2» | D-96: the product is a 64-bit operating system with OS/2 compatibility, and not only an OS/2 personality; it has neutral services and a native ABI | **Resolved by D-353.** D-96 stays: os2sel4 is a modern implementation of OS/2, and not a generic system with a compatibility layer. The neutral services and the evolution to 64 bits are part of its architecture |
 | «Open» | GPL version 2 (D-33) | Agrees, if it means the licence |
 | «Modern», with seL4 | D-08, D-96 | Agrees |
 | Solutions kept while correct, compatible and adequate | A closed decision changes only by another decision | Agrees, and gives the test |
 | Five criteria for every architectural decision | D-186 asks three questions, on the cost of extension | Adds capabilities of seL4, cost, compatibility and maintainability. Performance and modern hardware, asked by the designer, are not in the statement: section 6 keeps them |
-
-### Where to keep it
-
-Only a proposal. **One place has the text, and the others cite it.**
-
-| Place | Content |
-| --- | --- |
-| **A new decision in `docs/decisiones.md`** (recommended) | The complete statement, with its relation to D-96, D-99, D-178 and D-186. It is above a precision of D-186, because it speaks of the product and of every decision, and not only of PPC. That file is the source of truth of the design |
-| `docs/arquitectura.md`, section 1 | One or two sentences with the citation. Today it says «OS/2 for PowerPC is the architectural guide (D-186)» |
-| `CLAUDE.md`, direction of the architecture | The same change of words, and whether the stop before a discrepancy remains |
-| `README.md` | Nothing by now. Its public goal, «a modern 64-bit operating system that runs OS/2 applications», already agrees with D-96 |
-
-Draft of the row, with the number to be assigned:
-
-| ID | Decision | State |
-| --- | --- | --- |
-| D-(new) | Objective and principles of the project. [The six sentences of the statement.] Precisions: (1) «faithful» refers to the observable behaviour (D-99) at the level of D-178; (2) D-96 does not change: the product is a 64-bit system with neutral services and OS/2 compatibility; (3) the transfer of knowledge from the investigation of OS/2 PPC follows D-04 and D-162 with their precisions. It modifies D-186 as its precision says. | Proposed |
-
-The three precisions are mine **[P]**, and need the answer of the promoter.

@@ -128,7 +128,8 @@ fact; decompiled code or pseudocode inside the descriptions.
 
 A check of ten statements of the batch, chosen at random (all of them if there are
 fewer), decides whether the rest is accepted. The person who made the mapping
-must repeat them: we do not open the binaries.
+must repeat them: we do not open the binaries. (Since 28 December 2026, F7 and F8 are not
+repeated except to validate a finding without enough evidence.)
 
 ## 4. Contrast with the documentation of IBM
 
@@ -230,7 +231,8 @@ These are doubts, not legal opinions.
    mapping need a decision that says who may do that work, where it is kept, and
    what may cross to the MCP and to this repository? **Answered in part on 27
    December:** the precisions of D-04 and D-162, and
-   [ppc-transfer-rules.md](ppc-transfer-rules.md). Who may read that repository is open.
+   [ppc-transfer-rules.md](ppc-transfer-rules.md). Only the promoter and the agents
+   of that project read its repository.
 2. What do the licence of the copy of OS/2 PPC and the applicable law allow for
    this analysis? The corpus has images of the licence; I did not interpret them.
 3. Can the mapping be read by the same person or assistant that later writes specs

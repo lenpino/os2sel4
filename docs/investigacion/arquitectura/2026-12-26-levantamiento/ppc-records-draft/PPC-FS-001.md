@@ -32,10 +32,11 @@
 
 ## Limits
 
-- Nothing was executed. Statements 5 and 6 describe a possibility, not a failure seen.
+- The evidence is static. It says what the code of the copy describes, and does not prove a
+  behaviour observed in execution.
+- Statements 5 and 6 describe a possibility, not a failure seen.
 - The meaning of «append» in statement 5 is an interpretation of the authors.
 - Not studied: what happens if the client ends in the middle of the operation.
-- Not repeated by a second person.
 
 ## Against the documentation
 
@@ -55,4 +56,5 @@
 | 3. A class for each statement | |
 | 4. Origin, copy and limits | Not complete: see «Copy studied» |
 | 5. IBM pages read in the original | |
+| 6. Static evidence not presented as execution | |
 | Reviewer and date | |
