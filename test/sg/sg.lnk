@@ -1,0 +1,8 @@
+# Imports of the probe of Spec SG, R1, that the .lnk files of test/s0/lib,
+# test/h10 and test/h10pc do not have. Row «Spec SG, R1: file management
+# calls» of docs/fuentes.md (IMPDEF records of os2386.lib).
+import DosForceDelete DOSCALLS.110
+import DosSetFileInfo DOSCALLS.218
+import DosSetPathInfo DOSCALLS.219
+import DosQueryPathInfo DOSCALLS.223
+import DosDeleteDir DOSCALLS.226
