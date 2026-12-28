@@ -15,10 +15,13 @@ not updated.
 
 ## 1. What it is
 
-os2sel4 runs unmodified 32-bit OS/2 programs on the seL4 microkernel. The product
-is a 64-bit system with neutral services and an OS/2 personality above them
-(D-96, D-97). OS/2 for PowerPC is the architectural guide (D-186): its division
-in neutral servers and a personality is the model, not its code.
+os2sel4 is a modern implementation of OS/2 on the seL4 microkernel. Its objective
+and principles are in D-353. Today it runs unmodified 32-bit OS/2 programs. The
+product is a 64-bit system; the neutral services, with an OS/2 personality above
+them, and the evolution to 64 bits are part of its architecture (D-96, D-97).
+OS/2 for PowerPC is the main architectural reference, and not a mandatory
+specification (D-186): its division in neutral servers and a personality is the
+model, not its code.
 
 ![Context: layers and contracts](arquitectura/capas-contratos.svg)
 

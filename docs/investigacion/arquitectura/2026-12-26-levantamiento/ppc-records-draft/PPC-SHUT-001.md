@@ -1,9 +1,11 @@
 # PPC-SHUT-001: end of the system
 
-**State:** draft, not reviewed. **Question:** Q6 of the plan.
+**State:** approved by the promoter on 28 December 2026, with the data marked «Missing»
+still pending. The approval does not change
+the class: the `RE-P` statements are not validated, and do not support a design argument. **Question:** Q6 of the plan.
 
-**Weak record.** The main statements are `RE-P`. By the proposed rules, it can support a
-question, but not a design argument, until they are repeated.
+**Weak record.** The main statements are `RE-P`. It can support a question, but not
+a design argument, until the limitations of the method are resolved.
 
 ## Statements
 
@@ -39,7 +41,11 @@ question, but not a design argument, until they are repeated.
 - The shutdown of the sessions of `EWS` was not studied. It may contain part of the
   documented sequence.
 - The order between threads in statement 1 is inferred by the authors.
-- Nothing was executed, and nothing was repeated.
+- The evidence is static. It says what the code of the copy describes, and does not prove a
+  behaviour observed in execution.
+- **To validate the `RE-P` statements (1, 2 and the second part of 5):** read the same passages
+  of the OS/2 system library, Presentation Manager and the utility with a complete tool, with
+  checked operands. For statement 5, follow the indirect calls too, or keep «identified».
 
 ## Against the documentation
 
@@ -59,4 +65,5 @@ question, but not a design argument, until they are repeated.
 | 3. A class for each statement | |
 | 4. Origin, copy and limits | Not complete: see «Copy studied» |
 | 5. IBM pages read in the original | |
-| Reviewer and date | |
+| 6. Static evidence not presented as execution; limitations of `RE-P` resolved | Not complete: see «Limits» |
+| Reviewer and date | The promoter, 28 December 2026. He approved the record as a whole, without a result for each point |

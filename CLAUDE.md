@@ -10,6 +10,13 @@
 ## Sala limpia (D-04 y su enmienda)
 - Fuentes permitidas: documentación pública de IBM y especificaciones de
   comportamiento derivadas de REA.
+- Investigación de OS/2 PPC (precisiones de D-04 y D-162): usa solo las fichas
+  de transferencia aprobadas por el promotor, con su clase (`RE-I`, `RE-C`,
+  `RE-P`). No accedas al repositorio privado de esa investigación, ni uses como
+  fuente las fichas en borrador o el contraste `ppc-contrast.md`; las dudas se
+  consultan, por medio del promotor, al proyecto de investigación. Una ficha no
+  respalda por sí sola un valor de compatibilidad, y la evidencia estática no
+  acredita un comportamiento observado en ejecución.
 - Código de terceros (osFree, runtimes de compiladores) solo como evidencia
   de comportamiento: **se lee, nunca se copia**, ni en forma de pseudocódigo.
 - **Prohibido** incorporar código descompilado o desensamblado de OS/2.
@@ -17,9 +24,15 @@
   tener una entrada en `docs/fuentes.md`. Si no la tiene, pregunta.
 - La salida de REA no se versiona.
 
-## Dirección de la arquitectura (D-186, D-96)
-- OS/2 PPC es la guía arquitectónica. Ante una discrepancia, detente y
-  pregunta (D-186).
+## Dirección de la arquitectura (D-353, D-186, D-96)
+- El objetivo y los principios del proyecto están en D-353. OS/2 PPC es la
+  principal referencia arquitectónica, no una especificación obligatoria.
+- Discrepancia semántica (en lo que un programa OS/2 puede observar, D-99):
+  detente en la parte afectada y pregunta.
+- Discrepancia arquitectónica con OS/2 PPC (D-186): si ya está aprobada en una
+  decisión, no detiene el trabajo. Si es nueva, documéntala en el informe del
+  requisito para que se evalúe; no implica por sí sola una refactorización, y
+  no la conviertas en una decisión por tu cuenta.
 - El sistema debe poder crecer a otras arquitecturas (AMD64, ARM, RISC-V)
   y a una API OS/2 de 64 bits que extienda la de 32 bits. No implementes
   nada para eso sin una spec, pero tampoco cierres el camino: lo específico
@@ -49,8 +62,8 @@
   (`l4/seL4-manual-latest.pdf`) es la fuente de lo que se afirme sobre seL4;
   la documentación de OS/2 PPC (`os2powerpc/`) y el diseño de sDDF
   (`l4/sddf-design.pdf`) son referencia. Si al implementar notas que una
-  spec contradice una decisión de OS/2 PPC, **detente y pregunta**: esas
-  discrepancias se revisan con el usuario.
+  spec difiere de OS/2 PPC, distingue si la discrepancia es semántica o
+  arquitectónica, y sigue «Dirección de la arquitectura».
 
 ## Investigación de OS/2 (guía E7)
 - Para investigar OS/2, utiliza el conector MCP `os2-library` y sigue la guía

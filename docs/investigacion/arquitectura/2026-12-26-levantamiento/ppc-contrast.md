@@ -6,6 +6,12 @@ Q1-Q15 and the comparison table. **Nothing here is a decision or a proposal**
 (D-186): the last column of the table is empty, for the architect and the
 promoter.
 
+**Who may use it.** This document has results that are not in approved records. Since 28
+December 2026, the architect and the developer of os2sel4 use only approved records
+(D-162, precision). **They do not use this document as a source.** The promoter
+confirmed it that day: it stays as background of the investigation. Points 1 and 2 of section
+9 are developed in [ppc-validation-request.md](ppc-validation-request.md).
+
 **The rules applied.** The mapping was made by static reading of selected functions, with
 Ghidra 12.1.2 or with a small decoder of its own, without execution and without decompiled
 code. On 27 December 2026 the promoter accepted that protocol, first as an exception for
@@ -17,7 +23,9 @@ D-162 and D-186:
   disassembly, addresses, structure layouts or internal names;
 - **a spec or a decision cites reviewed transfer records, and not this document,** which is
   a review and a comparison;
-- a [RE-P] statement does not support a design argument until it is repeated.
+- all the evidence is static: it does not prove a behaviour observed in execution;
+- a [RE-P] statement does not support a design argument until the limitations of its method
+  are resolved.
 
 An earlier version of this document (commits `69cb0d0` and `547b273`) used only what
 came from interfaces.
@@ -82,7 +90,7 @@ said. [UNK] not known. A symbol or a dependency does not prove a call.
 symbols, and the authors say when a name is theirs.
 
 **Recommended:** accept as a provisional guide the areas of File Services, device
-input and output, volumes, console, KBD, VIO and EWS. Keep as «to be repeated» what
+input and output, volumes, console, KBD, VIO and EWS. Keep as «to be validated» what
 depends on the partial decoder, which is most of the shutdown. The standard input
 and output report (F8g) is still waiting for review in its own project. Nothing was
 delivered to accept in the rest.
@@ -111,11 +119,12 @@ early attempt gave no result (F6a).
 2. The table of binaries with size and complete SHA-256.
 3. The evidence, or a way for them to show it. It holds raw output, so it should not
    come to this repository nor to the MCP.
-4. To repeat ten statements. I drew them at random (Python `random`, seed 20261227)
-   from the 54 observations in force between H0028 and H0113: **H0033, H0037, H0052,
-   H0056, H0062, H0081, H0098, H0105, H0106, H0107**. H0106 depends entirely on the
-   partial decoder, H0081 does not come from the usual tool, and H0037, H0052 cite only
-   a report.
+4. To validate the findings without enough evidence, and only those: F7 and F8 are not
+   repeated. From a sample of ten drawn at random (Python `random`, seed 20261227) among
+   the 54 observations in force between H0028 and H0113, four are in that case: **H0106**
+   depends entirely on the partial decoder, **H0081** does not come from the usual tool, and
+   **H0037** and **H0052** cite only a report. The other six (H0033, H0056, H0062, H0098,
+   H0105, H0107) need only their evidence to be shown.
 
 **A limit of my contrast.** The plan asks to write the documentation first. For Q1 to
 Q9 that was done in the survey, before the delivery. PFS chapter 6, used in Q3, Q5
@@ -380,24 +389,26 @@ for reading the console (H0244, H0245); none is confirmed.
 | Reading of instructions in the next batches | Answered on 27 December 2026: admitted, under the transfer rules |
 | The mapping as a source under D-04 | Answered: only as reviewed transfer records, with their class |
 | Text for D-162 | Recorded as a precision of that date |
-| Who may read that repository | **Open.** I recommend that whoever writes specs or code of os2sel4 does not. I read it whole, so the same applies to me |
+| Who may read that repository | Answered on 28 December 2026: only the promoter and the agents of investigation and analysis. I read it before, and do not open it again |
 | Accept the delivery as partial, with the four points of section 2 that are missing | **Open** |
 
 ## 9. Request for the next batch
 
 Written so that the promoter can hand it over. As he explains it, two agents work on
 the mapping: one writes the specs and returns results, and another analyses them and
-answers with the next spec. The request is for whoever defines the next spec. I have
-not contacted them.
+answers with the next spec. The request is for whoever defines the next spec. Points 1 and 2
+are the validation approved on 28 December 2026. Points 3 to 8 wait.
 
 **Method.** Interfaces first; the reading of instructions when they are not enough. **Every
-finding says its method,** and whether another person repeated it. No code, instructions or
+finding says its method,** and for a partial method, which limitations remain. No code, instructions or
 addresses in the text that is delivered for transfer.
 
 1. **Delivery.** The version of OS/2 PPC and the origin of the copy; a table of the
    binaries studied, with size and SHA-256.
-2. **Repetition.** The ten findings of section 2, repeated by someone who did not make
-   them.
+2. **Validation.** The four findings of section 2 without enough evidence, and the [RE-P]
+   statements of the shutdown (H0102, H0103, H0104, H0109 and H0110, in the part that used
+   the partial decoder), by resolving the limitations of the method. The rest of F7 and F8
+   is not repeated.
 3. **Loader (Q4, Q12).** Which module publishes the operations to load, query and
    unload modules, and which ones import them? Does the loader depend on the client
    library of File Services? Does it use mapped files or requests of read?

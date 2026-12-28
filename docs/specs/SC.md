@@ -1,9 +1,10 @@
 # Spec SC: less disk work in the FAT16 PFS
 
-- Status: **approved** (27 December 2026) by the promoter, with the
-  recommendations of section 8. R1 is done
-  (`docs/investigacion/lfs-pfs/2026-12-27-sc-r1/`); R2 and R3 are
-  implemented (`docs/investigacion/lfs-pfs/2026-12-27-sc-r2-r3/`); R4 is pending.
+- Status: **closed** on 28 December 2026; approved on 27 December 2026 by the
+  promoter, with the recommendations of section 8. Reports, in
+  `docs/investigacion/lfs-pfs/`: R1 (`2026-12-27-sc-r1/`), R2 and R3
+  (`2026-12-27-sc-r2-r3/`), R4 and the six criteria (`2026-12-28-sc-r4/`).
+  Criterion 5 is an accepted exception: COM1 of four images without `fat16.c`.
 - Depends on: H10 closed (26 December 2026).
 - Applicable decisions: D-04, D-186, D-201, D-255, D-293, D-320, D-323, D-324,
   D-332 (6), D-333 (1, 2), D-334 (12 to 17), D-339, D-344 (8).

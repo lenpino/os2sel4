@@ -19,11 +19,18 @@ diseño (D-186), que no son fuentes de compatibilidad:
   sección están pendientes de verificar contra el manual de 17.0.0.
 - *OS/2 Warp (PowerPC Edition): A First Look*, `os2powerpc/os2ppc_first_look.pdf`,
   y *API Addendum Volume 1 (PowerPC Edition)*, `os2powerpc/apibas/`:
-  decisiones arquitectónicas de OS/2 PPC que el proyecto sigue cuando no
-  contradicen las propias (D-186).
+  documentación de la principal referencia arquitectónica del proyecto, que no
+  es una especificación obligatoria (D-353, D-186).
 - *sDDF design* (seL4 Device Driver Framework), `l4/sddf-design.pdf`:
   referencia para controladores, sin decisiones tomadas; está diseñado sobre
   Microkit, que D-09 descartó.
+
+The transfer records of the OS/2 PPC investigation (precisions of D-04 and D-162)
+are evidence of architecture, not a source of compatibility. Only the records
+approved by the promoter are cited, by identifier and class, for example
+«PPC-FS-001, `RE-C`». Their evidence is static: it does not prove a behaviour
+observed in execution. Approved: PPC-FS-001, PPC-CON-001 and PPC-SHUT-001
+(28 December 2026), with the version and the hashes of the copy pending.
 
 | Dato | Fuente | Respalda |
 | --- | --- | --- |

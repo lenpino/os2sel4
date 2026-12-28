@@ -1,0 +1,6 @@
+# Control: the images of R1 and R4 alternated in B, disk plantilla, five boots each time.
+# Times in ms. «takes a cluster» is the median of the 30 writes of the sequence, five boots.
+1 image R1 2026-12-28T083528: first growing write 313.9 305.9 307.7 310.7 307.6; median 307.7; takes a cluster 309.6; checker findings 0; roottask 0f580be59890b2f2; image ['6ec30721']
+2 image R4 2026-12-28T083751: first growing write 303.7 303.7 312.7 299.7 302.7; median 303.7; takes a cluster 8.0; checker findings 0; roottask a7e23dd81d996ad0; image ['6ec30721']
+3 image R1 2026-12-28T083849: first growing write 303.9 314.1 307.7 313.8 319.8; median 313.8; takes a cluster 313.8; checker findings 0; roottask 0f580be59890b2f2; image ['6ec30721']
+4 image R4 2026-12-28T084113: first growing write 309.8 310.9 311.6 313.7 308.5; median 310.9; takes a cluster 9.9; checker findings 0; roottask a7e23dd81d996ad0; image ['6ec30721']

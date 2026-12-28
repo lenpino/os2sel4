@@ -1,0 +1,17 @@
+Mon Dec 28 08:26:49 -03 2026
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+ 8:26  up 10:33, 12 users, load averages: 2.82 2.48 2.28
+vm.swapusage: total = 3072.00M  used = 2239.75M  free = 832.25M  (encrypted)
+Now drawing from 'AC Power'
+Total running VMs: 0
+VBox running:        0
+/dev/disk1s1s1   488245288  12352376  27824084    31%  458731 278240840    0%   /
+  PID  ELAPSED  %CPU COMM
+ 2976 10:30:01  90.5 java
+  247 10:33:03  26.8 /usr/sbin/coreaudiod
+ 2514 10:30:44  15.0 claude
+  112 10:33:04   9.7 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+  263 10:33:03   7.9 /usr/libexec/airportd
+26e6c6302003ca14cd603f3ab46e8b66da0e5365

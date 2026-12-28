@@ -1,6 +1,7 @@
 # PPC-CON-001: separation of the console
 
-**State:** draft, not reviewed. **Question:** Q9 and Q11 of the plan.
+**State:** approved by the promoter on 28 December 2026, with the data marked «Missing»
+still pending. **Question:** Q9 and Q11 of the plan.
 
 ## Statements
 
@@ -32,6 +33,7 @@
 
 ## Limits
 
+- The evidence is static, and does not prove a behaviour observed in execution.
 - A dependency or a symbol does not prove a call, nor its order. What `EWS` uses from
   Presentation Manager is not known.
 - «Not found» in statement 2 is a search by name.
@@ -59,4 +61,5 @@
 | 3. A class for each statement | |
 | 4. Origin, copy and limits | Not complete: see «Copy studied» |
 | 5. IBM pages read in the original | |
-| Reviewer and date | |
+| 6. Static evidence not presented as execution | |
+| Reviewer and date | The promoter, 28 December 2026. He approved the record as a whole, without a result for each point |

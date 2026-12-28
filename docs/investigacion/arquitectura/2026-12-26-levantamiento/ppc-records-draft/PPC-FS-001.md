@@ -1,6 +1,7 @@
 # PPC-FS-001: locks of a file during a read or write
 
-**State:** draft, not reviewed. **Question:** Q1 of the plan.
+**State:** approved by the promoter on 28 December 2026, with the data marked «Missing»
+still pending. **Question:** Q1 of the plan.
 
 ## Statements
 
@@ -32,10 +33,11 @@
 
 ## Limits
 
-- Nothing was executed. Statements 5 and 6 describe a possibility, not a failure seen.
+- The evidence is static. It says what the code of the copy describes, and does not prove a
+  behaviour observed in execution.
+- Statements 5 and 6 describe a possibility, not a failure seen.
 - The meaning of «append» in statement 5 is an interpretation of the authors.
 - Not studied: what happens if the client ends in the middle of the operation.
-- Not repeated by a second person.
 
 ## Against the documentation
 
@@ -55,4 +57,5 @@
 | 3. A class for each statement | |
 | 4. Origin, copy and limits | Not complete: see «Copy studied» |
 | 5. IBM pages read in the original | |
-| Reviewer and date | |
+| 6. Static evidence not presented as execution | |
+| Reviewer and date | The promoter, 28 December 2026. He approved the record as a whole, without a result for each point |
