@@ -23,11 +23,36 @@ with `rc=1`.
 - **`CON` (4 data).** `DosOpen("CON")` gives 110, and 0 in ArcaOS. `DosOpen` opens
   no device by its name: it is the gap F7 of `docs/specs/H9.md`, older than SG.
   `NUL` has the same cause. Class `pendiente`. The query of a device by its
-  handle was compared with the standard input: 6 in both.
+  handle is checked by `stdout_file` here and by the console in `sgn`; the case
+  `stdin` proves nothing (`review.md`, 1.3).
 - **`i.ro_write write_rc` (1 datum).** The open of the read-only file fails with 5
-  in both, and the file does not change in either. The probe then writes on the
-  handle that the failed open left, and gets 0 in ArcaOS and 6 in os2sel4. Class
-  `entorno`, by inference: that handle depends on the session.
+  in both, and the file does not change in either. The probe then writes on
+  handle 0, which a failed open leaves, and gets 0 in ArcaOS and 6 in os2sel4.
+  The cause is in the image, by inference: its groups share one process, and
+  `f.device` closed handle 0 before group i (`review.md`, 1.2). The class
+  `entorno` and its reason in `diferencias.toml` are corrected in R3.
+
+## Independent review
+
+`review.md` found no defect in the code. It found faults in the evidence:
+
+- Of the 874 equal data, about 492 are evidence of R2. The others are headers,
+  preparation, and calls that are not implemented.
+- `b.hidden` and `b.system` deleted normal files, because `DosSetPathInfo` is of
+  R3. The review checked the delete of a hidden and system file on the host.
+- After a delete that stops between the two copies of the FAT, a file that needs
+  a cluster may get 26 until an external repair. Existing files are not
+  damaged. D-334 (15) and D-323 already accept it.
+
+The promoter approved R2 on 28 December 2026, subject to `scripts/ci.sh`. Before
+R3 closes, by the same approval:
+
+1. `SG.EXE` runs each group in its own process, and the reasons of the rules are
+   corrected.
+2. `HID.TXT` and `SYS.TXT` have their attributes in the contrast.
+3. The contrast reads `K.TXT` of the second session, and the rule `prep` has fixed
+   values.
+4. `test_remove.c` has the cases of section 2.2 of the review.
 
 ## Not verified in R2
 
