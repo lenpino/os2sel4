@@ -23,5 +23,11 @@ Pasada del 28 de diciembre de 2026 sobre `a8f3eda64a045d8c7662d2f93f7a741f666d0d
   otra causa. El caso observado corresponde al modo manual.
 
 Afecta a las precisiones de H10e e2 sobre el fin de la demostración y a la
-sección 9 de H10e. El hallazgo sigue abierto y queda pendiente decidir cuándo
-corregir el verificador. Se reprodujo la decisión en host, sin una nueva VM.
+sección 9 de H10e. Se reprodujo la decisión en host, sin una nueva VM.
+
+**Cierre, 28 de diciembre de 2026.** Corregido en `f37cd36`: el script exige
+`motivo=exit codigo=0` para anotar `completa`. En otro caso avisa y pide
+confirmar el estado `incompleta`. La reproducción devuelve 0, con el control y
+los dos casos dirigidos en el resultado esperado. Las cuatro demostraciones
+archivadas como completas tienen ese final en COM2. No se arrancó una nueva
+VM ni se ejecutó `scripts/ci.sh`.
