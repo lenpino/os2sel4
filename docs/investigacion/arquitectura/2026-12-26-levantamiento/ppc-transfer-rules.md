@@ -134,11 +134,10 @@ records**. A doubt is resolved by a query to the investigation project, and the 
 arrives as a new or a corrected record, and not as a fragment of a report. The query passes
 through the promoter **[P]**.
 
-**What this leaves outside.** The drafts of
-[ppc-records-draft](ppc-records-draft/README.md) and the contrast
-([ppc-contrast.md](ppc-contrast.md)) are not approved records. They serve the review of the
-promoter and the request to the investigation. The architect and the developer do not use
-them as a source.
+**What this leaves outside.** The contrast
+([ppc-contrast.md](ppc-contrast.md)) and any record still in draft. They serve the review of
+the promoter and the request to the investigation. The architect and the developer do not
+use them as a source.
 
 **The case of this survey.** The assistant that wrote these documents read that repository
 whole on 27 December 2026, before the restriction. Its copy no longer exists, and it does
@@ -276,8 +275,8 @@ D-96). `CLAUDE.md`, `docs/fuentes.md` and `docs/arquitectura.md` were adjusted.
 
 **The pilot.** Three draft records are in [ppc-records-draft](ppc-records-draft/README.md):
 the locks of a file (`RE-C`), the separation of the console (`RE-I`) and the shutdown
-(`RE-P`). They stay in draft until the promoter reviews them and the investigation gives the
-version of OS/2 PPC and the complete hashes.
+(`RE-P`). The promoter approved them on 28 December 2026, with the version of OS/2 PPC
+and the complete hashes still pending.
 
 ## 10. The statement of objective and principles
 

@@ -29,7 +29,8 @@ The transfer records of the OS/2 PPC investigation (precisions of D-04 and D-162
 are evidence of architecture, not a source of compatibility. Only the records
 approved by the promoter are cited, by identifier and class, for example
 «PPC-FS-001, `RE-C`». Their evidence is static: it does not prove a behaviour
-observed in execution. No record is approved yet (28 December 2026).
+observed in execution. Approved: PPC-FS-001, PPC-CON-001 and PPC-SHUT-001
+(28 December 2026), with the version and the hashes of the copy pending.
 
 | Dato | Fuente | Respalda |
 | --- | --- | --- |

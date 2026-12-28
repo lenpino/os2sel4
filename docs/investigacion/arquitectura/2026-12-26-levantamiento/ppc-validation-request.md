@@ -52,6 +52,9 @@ Correct any statement that does not say what the finding supports. The table «R
 each record is for the promoter: leave it empty. The records stay in draft until his
 approval.
 
+**Later the same day** the promoter approved the three records with these data pending. This
+request is prepared and not delivered. A corrected record goes back to him.
+
 ## 4. Rules for the text that is delivered
 
 - Only functional and architectural descriptions, in own words.

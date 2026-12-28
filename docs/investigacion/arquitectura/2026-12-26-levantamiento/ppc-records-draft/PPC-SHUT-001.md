@@ -1,6 +1,8 @@
 # PPC-SHUT-001: end of the system
 
-**State:** draft, not reviewed. **Question:** Q6 of the plan.
+**State:** approved by the promoter on 28 December 2026, with the data marked «Missing»
+still pending. The approval does not change
+the class: the `RE-P` statements are not validated, and do not support a design argument. **Question:** Q6 of the plan.
 
 **Weak record.** The main statements are `RE-P`. It can support a question, but not
 a design argument, until the limitations of the method are resolved.
@@ -64,4 +66,4 @@ a design argument, until the limitations of the method are resolved.
 | 4. Origin, copy and limits | Not complete: see «Copy studied» |
 | 5. IBM pages read in the original | |
 | 6. Static evidence not presented as execution; limitations of `RE-P` resolved | Not complete: see «Limits» |
-| Reviewer and date | |
+| Reviewer and date | The promoter, 28 December 2026. He approved the record as a whole, without a result for each point |

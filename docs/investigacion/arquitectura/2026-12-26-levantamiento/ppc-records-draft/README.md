@@ -1,10 +1,13 @@
-# Transfer records of OS/2 PPC: pilot, in draft
+# Transfer records of OS/2 PPC: pilot
 
 27 December 2026. Three records to test
-[ppc-transfer-rules.md](../ppc-transfer-rules.md). **They are drafts.** The rules are in
-force since 27 December 2026, but the promoter has not reviewed the records, and they do
-not enter the documentation MCP. No decision, spec or code may cite them, and
-the architect and the developer do not use them.
+[ppc-transfer-rules.md](../ppc-transfer-rules.md). **The promoter approved
+them on 28 December 2026.** They can be cited by identifier and class, within their limits.
+
+**Approved with data pending:** the version of OS/2 PPC and the complete SHA-256 of the
+binaries. The `RE-P` statements of PPC-SHUT-001 are not validated either, so they do not
+support a design argument. The folder keeps its name so that the links do not break. The
+records are not in the documentation MCP yet.
 
 | Record | Subject | Main class | What it tests |
 | --- | --- | --- | --- |
@@ -22,7 +25,7 @@ the raw evidence, which was not delivered.
 
 ## What the pilot shows
 
-1. **No record can pass the review yet.** The list asks for the version of OS/2 PPC and
+1. **No record is complete yet.** The list asks for the version of OS/2 PPC and
    the complete SHA-256 of each binary. The version is not in the delivery. The hash is
    short for two of the binaries used here, and absent for the others.
 2. **One class for each record is not enough.** All three mix classes, so the class

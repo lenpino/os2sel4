@@ -1,6 +1,7 @@
 # PPC-FS-001: locks of a file during a read or write
 
-**State:** draft, not reviewed. **Question:** Q1 of the plan.
+**State:** approved by the promoter on 28 December 2026, with the data marked «Missing»
+still pending. **Question:** Q1 of the plan.
 
 ## Statements
 
@@ -57,4 +58,4 @@
 | 4. Origin, copy and limits | Not complete: see «Copy studied» |
 | 5. IBM pages read in the original | |
 | 6. Static evidence not presented as execution | |
-| Reviewer and date | |
+| Reviewer and date | The promoter, 28 December 2026. He approved the record as a whole, without a result for each point |
