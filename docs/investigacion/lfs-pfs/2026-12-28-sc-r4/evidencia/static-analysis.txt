@@ -1,0 +1,8 @@
+Static analysis on 08ef722, 28 December 2026, 08:48:28 to 09:02:40.
+== scripts/check-analisis.sh: rc=0
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+== scripts/check-arquitectura.sh: rc=0
+arquitectura: ok, 0 nuevos, 23 excepciones
+== scripts/check-portability.sh: rc=0
+portabilidad: sin apariciones fuera de las zonas de D-143 (0 excepciones)

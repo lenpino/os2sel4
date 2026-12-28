@@ -1,0 +1,190 @@
+=== A plantilla 08:26:50
+test-h9cm: arranque 1 de 5: rc=0
+test-h9cm: arranque 2 de 5: rc=0
+test-h9cm: arranque 3 de 5: rc=0
+test-h9cm: arranque 4 de 5: rc=0
+test-h9cm: arranque 5 de 5: rc=0
+h9cm: 5 arranques; tiempos en µs; muestras por arranque
+fase                              n |    mediana        p95     máximo |   medianas por arranque |  total files               (mín a máx) | total cliente
+crea                              1 |     4862.6     4941.7     4941.7 |     4627.6 a     4941.7 |       4862.6      4627.6 a      4941.7 |        4925.4
+escribe512.primera                1 |   364135.2   372826.5   372826.5 |   360404.9 a   372826.5 |     364135.2    360404.9 a    372826.5 |      364198.7
+escribe512.dentro                 1 |     7224.1     7580.7     7580.7 |     7024.1 a     7580.7 |       7224.1      7024.1 a      7580.7 |        7265.4
+prep.completa                     1 |     7172.4     7438.6     7438.6 |     7018.0 a     7438.6 |       7172.4      7018.0 a      7438.6 |        7204.2
+escribe512.secuencia            120 |     6780.8    11631.5    12951.9 |     6529.7 a     6836.7 |     860485.5    843323.0 a    872529.6 |      865322.2
+escribe65536                      4 |    95247.7    97217.8    97360.2 |    93798.5 a    96040.4 |     381436.0    377421.6 a    383502.9 |      381690.1
+prep.crea_grande                  1 |     2878.5     2952.2     2952.2 |     2865.2 a     2952.2 |       2878.5      2865.2 a      2952.2 |        2921.7
+prep.escribe_grande               8 |    95462.9    99545.1   159214.5 |    93212.6 a    98451.6 |     763421.5    750637.5 a    845154.9 |      763956.7
+prep.escribe_grande_resto         2 |    88417.4    97433.7    97433.7 |    86065.8 a    90299.4 |     176754.7    172131.7 a    180598.9 |      176877.3
+prep.crea_pequeno                 1 |     3012.1     3412.3     3412.3 |     2792.3 a     3412.3 |       3012.1      2792.3 a      3412.3 |        3081.4
+prep.escribe_pequeno              1 |    25533.8    26365.3    26365.3 |    24829.8 a    26365.3 |      25533.8     24829.8 a     26365.3 |       25625.2
+abre                              1 |        7.0        7.6        7.6 |        5.5 a        7.6 |          7.0         5.5 a         7.6 |          12.9
+lee160041                       364 |     1368.1     1511.3     1968.0 |     1341.3 a     1406.6 |     436249.7    429177.0 a    446036.9 |      451727.8
+prep.abre_pequeno                 1 |        7.3        7.6        7.6 |        6.8 a        7.6 |          7.3         6.8 a         7.6 |          12.7
+lee3037                           7 |     1380.3     1560.5     1696.4 |     1315.1 a     1452.2 |       8416.7      8056.9 a      9089.0 |        8752.4
+crea200                         200 |     2877.3     4106.1    10317.2 |     2822.8 a     2928.8 |     596659.5    584679.9 a    605784.9 |      607299.2
+lista                           208 |        1.1        1.2        2.2 |        1.1 a        1.1 |        232.6       227.4 a       238.9 |         611.7
+escribe512.secuencia.toma        30 |    11340.6    12280.3    12951.9 |    11152.1 a    11501.0 |     344559.2    335778.5 a    349314.8 |             -
+escribe512.secuencia.dentro      90 |     5693.5     7376.5     8303.6 |     5592.3 a     5767.1 |     515926.3    507544.5 a    523214.8 |             -
+test-h9cm: corrida guardada en out/corridas/h9cm/2026-12-28T082650-A-plantilla (rc=0)
+rc=0
+=== A lejos 08:27:33
+test-h9cm: arranque 1 de 5: rc=0
+test-h9cm: arranque 2 de 5: rc=0
+test-h9cm: arranque 3 de 5: rc=0
+test-h9cm: arranque 4 de 5: rc=0
+test-h9cm: arranque 5 de 5: rc=0
+h9cm: 5 arranques; tiempos en µs; muestras por arranque
+fase                              n |    mediana        p95     máximo |   medianas por arranque |  total files               (mín a máx) | total cliente
+crea                              1 |     4628.4     4724.6     4724.6 |     4501.1 a     4724.6 |       4628.4      4501.1 a      4724.6 |        4680.6
+escribe512.primera                1 |   365036.7   372895.9   372895.9 |   358971.9 a   372895.9 |     365036.7    358971.9 a    372895.9 |      365084.1
+escribe512.dentro                 1 |     7160.4     7346.7     7346.7 |     7013.8 a     7346.7 |       7160.4      7013.8 a      7346.7 |        7193.5
+prep.completa                     1 |     7052.9     7342.4     7342.4 |     6973.5 a     7342.4 |       7052.9      6973.5 a      7342.4 |        7080.6
+escribe512.secuencia            120 |     6676.3    11691.8    54441.7 |     6452.8 a     6760.5 |     864168.4    853649.0 a    897630.8 |      868920.0
+escribe65536                      4 |    95107.4    98118.1   108566.5 |    93499.0 a    97878.5 |     381214.0    374027.8 a    401135.6 |      381528.8
+prep.crea_grande                  1 |     2896.2     2897.9     2897.9 |     2816.5 a     2897.9 |       2896.2      2816.5 a      2897.9 |        2930.2
+prep.escribe_grande               8 |    95785.3    98865.7   101244.1 |    95121.1 a    97003.6 |     766474.8    762120.2 a    774437.7 |      767036.0
+prep.escribe_grande_resto         2 |    87386.2    99560.7    99560.7 |    86234.9 a    90561.1 |     173024.5    172469.7 a    181122.3 |      173131.5
+prep.crea_pequeno                 1 |     2857.6     2970.9     2970.9 |     2836.3 a     2970.9 |       2857.6      2836.3 a      2970.9 |        2920.5
+prep.escribe_pequeno              1 |    25165.2    25976.4    25976.4 |    25049.0 a    25976.4 |      25165.2     25049.0 a     25976.4 |       25197.7
+abre                              1 |        6.3        7.6        7.6 |        5.7 a        7.6 |          6.3         5.7 a         7.6 |          11.0
+lee160041                       364 |     1352.0     1503.1     2135.5 |     1341.6 a     1380.6 |     428822.4    427065.8 a    438144.8 |      440989.1
+prep.abre_pequeno                 1 |        7.1        8.5        8.5 |        6.5 a        8.5 |          7.1         6.5 a         8.5 |          12.3
+lee3037                           7 |     1353.1     1454.3     1715.2 |     1316.1 a     1398.0 |       8137.8      8007.1 a      8706.9 |        8343.0
+crea200                         200 |     2881.1     4169.1     4890.9 |     2873.7 a     2893.0 |     596101.2    593590.2 a    598723.1 |      606574.4
+lista                           209 |        1.1        1.2        2.3 |        1.1 a        1.2 |        234.2       229.9 a       241.6 |         615.5
+escribe512.secuencia.toma        30 |    11368.0    11989.9    54441.7 |    11291.4 a    11582.9 |     343387.9    340556.3 a    385464.1 |             -
+escribe512.secuencia.dentro      90 |     5725.9     7400.0     7976.4 |     5643.4 a     5838.4 |     513934.0    512166.6 a    528381.3 |             -
+test-h9cm: corrida guardada en out/corridas/h9cm/2026-12-28T082733-A-lejos (rc=0)
+rc=0
+=== B plantilla 08:28:18
+2026-12-28T08:28:20.275| ServiceImpl_Opener: PID 35111
+test-h9cm: arranque 1 de 5: rc=0
+2026-12-28T08:28:32.615| ServiceImpl_Opener: PID 35169
+test-h9cm: arranque 2 de 5: rc=0
+2026-12-28T08:28:44.310| ServiceImpl_Opener: PID 35215
+test-h9cm: arranque 3 de 5: rc=0
+2026-12-28T08:28:55.934| ServiceImpl_Opener: PID 35270
+test-h9cm: arranque 4 de 5: rc=0
+2026-12-28T08:29:07.423| ServiceImpl_Opener: PID 35313
+test-h9cm: arranque 5 de 5: rc=0
+h9cm: 5 arranques; tiempos en µs; muestras por arranque
+fase                              n |    mediana        p95     máximo |   medianas por arranque |  total files               (mín a máx) | total cliente
+crea                              1 |     3962.7     3968.6     3968.6 |     3960.3 a     3968.6 |       3962.7      3960.3 a      3968.6 |        4032.9
+escribe512.primera                1 |   305762.1   313736.6   313736.6 |   303851.1 a   313736.6 |     305762.1    303851.1 a    313736.6 |      305838.9
+escribe512.dentro                 1 |     4838.7     4872.8     4872.8 |     4830.1 a     4872.8 |       4838.7      4830.1 a      4872.8 |        4924.6
+prep.completa                     1 |     4851.7     4867.2     4867.2 |     4806.2 a     4867.2 |       4851.7      4806.2 a      4867.2 |        4925.7
+escribe512.secuencia            120 |     3968.6     9925.8     9974.9 |     3952.6 a     4926.9 |     617004.4    605224.9 a    636562.8 |      624607.4
+escribe65536                      4 |    81894.3    84808.8    87887.0 |    80341.9 a    83335.7 |     326549.6    322466.1 a    336452.2 |      326890.7
+prep.crea_grande                  1 |      978.7      979.1      979.1 |      978.1 a      979.1 |        978.7       978.1 a       979.1 |        1062.6
+prep.escribe_grande               8 |    82295.9    87884.5    87887.5 |    80259.3 a    85890.7 |     663878.0    643771.2 a    683865.2 |      664562.0
+prep.escribe_grande_resto         2 |    76344.2    84790.7    84790.7 |    75306.6 a    78342.6 |     150747.2    150613.3 a    156685.2 |      150917.9
+prep.crea_pequeno                 1 |      978.7      978.9      978.9 |      978.0 a      978.9 |        978.7       978.0 a       978.9 |        1062.9
+prep.escribe_pequeno              1 |    22653.0    38558.4    38558.4 |    20679.7 a    38558.4 |      22653.0     20679.7 a     38558.4 |       22733.4
+abre                              1 |       11.9       12.4       12.4 |        9.4 a       12.4 |         11.9         9.4 a        12.4 |          32.8
+lee160041                       364 |     1008.0     1059.2     1317.4 |     1007.6 a     1008.1 |     316445.4    315760.6 a    317251.4 |      340445.1
+prep.abre_pequeno                 1 |       12.0       12.4       12.4 |       10.8 a       12.4 |         12.0        10.8 a        12.4 |          32.8
+lee3037                           7 |     1008.1     1064.2     1122.8 |     1007.8 a     1008.6 |       6032.7      6019.3 a      6179.6 |        6566.7
+crea200                         200 |     1923.5     1961.3     3964.8 |     1920.6 a     1924.4 |     386931.7    384673.7 a    394088.3 |      401820.1
+lista                           208 |        5.0        5.3       32.4 |        4.9 a        5.1 |        969.5       925.0 a      1053.1 |        2273.8
+escribe512.secuencia.toma        30 |     7963.6     9948.1     9974.9 |     7928.3 a     9905.7 |     261050.2    252588.1 a    278572.6 |             -
+escribe512.secuencia.dentro      90 |     3946.6     5955.1     6025.9 |     3933.0 a     3956.0 |     355954.2    351814.8 a    360412.1 |             -
+test-h9cm: corrida guardada en out/corridas/h9cm/2026-12-28T082818-B-plantilla (rc=0)
+rc=0
+=== B lejos 08:29:17
+2026-12-28T08:29:19.888| ServiceImpl_Opener: PID 35618
+test-h9cm: arranque 1 de 5: rc=0
+2026-12-28T08:29:32.226| ServiceImpl_Opener: PID 35673
+test-h9cm: arranque 2 de 5: rc=0
+2026-12-28T08:29:44.190| ServiceImpl_Opener: PID 35717
+test-h9cm: arranque 3 de 5: rc=0
+2026-12-28T08:29:56.010| ServiceImpl_Opener: PID 35772
+test-h9cm: arranque 4 de 5: rc=0
+2026-12-28T08:30:07.855| ServiceImpl_Opener: PID 35820
+test-h9cm: arranque 5 de 5: rc=0
+h9cm: 5 arranques; tiempos en µs; muestras por arranque
+fase                              n |    mediana        p95     máximo |   medianas por arranque |  total files               (mín a máx) | total cliente
+crea                              1 |     3961.6     3967.3     3967.3 |     3958.5 a     3967.3 |       3961.6      3958.5 a      3967.3 |        4028.6
+escribe512.primera                1 |   305504.9   307724.9   307724.9 |   301718.8 a   307724.9 |     305504.9    301718.8 a    307724.9 |      305584.2
+escribe512.dentro                 1 |     4835.3     6834.0     6834.0 |     4829.1 a     6834.0 |       4835.3      4829.1 a      6834.0 |        4915.6
+prep.completa                     1 |     4830.7     4865.1     4865.1 |     4792.7 a     4865.1 |       4830.7      4792.7 a      4865.1 |        4912.1
+escribe512.secuencia            120 |     3956.3     9921.7     9956.1 |     3951.1 a     4930.9 |     606466.7    577476.1 a    632704.1 |      614171.8
+escribe65536                      4 |    81845.6    84755.2    84781.9 |    79912.4 a    83887.3 |     326183.8    318527.5 a    336406.0 |      326524.0
+prep.crea_grande                  1 |      978.8     2816.4     2816.4 |      978.2 a     2816.4 |        978.8       978.2 a      2816.4 |        1060.4
+prep.escribe_grande               8 |    81879.9    84764.6    86569.7 |    79817.2 a    83887.0 |     649991.1    639679.9 a    671968.5 |      650671.9
+prep.escribe_grande_resto         2 |    77297.0    86785.4    86785.4 |    74287.6 a    78338.0 |     154658.1    148575.3 a    156676.0 |      154839.8
+prep.crea_pequeno                 1 |      978.7      979.1      979.1 |      977.7 a      979.1 |        978.7       977.7 a       979.1 |        1062.9
+prep.escribe_pequeno              1 |    22636.8    22661.8    22661.8 |    20667.7 a    22661.8 |      22636.8     20667.7 a     22661.8 |       22726.8
+abre                              1 |       11.7       12.3       12.3 |       10.8 a       12.3 |         11.7        10.8 a        12.3 |          32.2
+lee160041                       364 |     1008.2     1050.9     1489.0 |     1007.9 a     1008.3 |     317302.9    315587.4 a    318167.2 |      340300.4
+prep.abre_pequeno                 1 |       11.7       12.1       12.1 |       11.3 a       12.1 |         11.7        11.3 a        12.1 |          32.7
+lee3037                           7 |     1008.0     1106.4     1145.3 |     1007.5 a     1008.3 |       6033.7      6024.1 a      6168.0 |        6485.4
+crea200                         200 |     1923.0     1960.2     3939.0 |     1920.6 a     1924.6 |     386282.4    384570.6 a    392080.3 |      400821.3
+lista                           209 |        4.9        5.2       38.4 |        4.9 a        5.1 |        983.0       919.1 a      1237.6 |        2258.2
+escribe512.secuencia.toma        30 |     7929.1     9944.0     9956.1 |     7920.9 a     9900.5 |     252858.6    242833.4 a    272587.6 |             -
+escribe512.secuencia.dentro      90 |     3928.9     5980.1     6008.2 |     3919.9 a     3933.2 |     355974.6    334642.7 a    360116.5 |             -
+test-h9cm: corrida guardada en out/corridas/h9cm/2026-12-28T082917-B-lejos (rc=0)
+rc=0
+=== h10am 08:30:17
+Fusion: vmrun version 1.17.0.25689522
+2026-12-28T08:30:21.094| ServiceImpl_Opener: PID 36066
+time: calibración hz=3311957551 invariante=1, irq por el pin 2
+test-h10am: CARGALAT terminó en 7 s
+test-h10am: corrida 1 de 5: rc=0
+2026-12-28T08:30:33.183| ServiceImpl_Opener: PID 36204
+time: calibración hz=3312066511 invariante=1, irq por el pin 2
+test-h10am: CARGALAT terminó en 6 s
+test-h10am: corrida 2 de 5: rc=0
+2026-12-28T08:30:44.163| ServiceImpl_Opener: PID 36450
+time: calibración hz=3312021411 invariante=1, irq por el pin 2
+test-h10am: CARGALAT terminó en 7 s
+test-h10am: corrida 3 de 5: rc=0
+2026-12-28T08:30:56.265| ServiceImpl_Opener: PID 36587
+time: calibración hz=3311939191 invariante=1, irq por el pin 2
+test-h10am: CARGALAT terminó en 7 s
+test-h10am: corrida 4 de 5: rc=0
+2026-12-28T08:31:08.563| ServiceImpl_Opener: PID 36907
+time: calibración hz=3312124071 invariante=1, irq por el pin 2
+test-h10am: CARGALAT terminó en 7 s
+test-h10am: corrida 5 de 5: rc=0
+latencia_h7: arranques=5 cargas=155 files.hold por carga=3 muestras perdidas=0
+latencia_h7: carga_os2 n=155 min=1632 q1=1793.5 mediana=2228 q3=2656 max=4112 us
+latencia_h7: log_execpgm n=155 min=31 q1=372 mediana=495 q3=562.5 max=4528 us
+latencia_h7: cola_exec n=155 min=31 q1=31 mediana=31 q3=31 max=136 us
+latencia_h7: carga_completa n=155 min=1734 q1=2209 mediana=2803 q3=3284.5 max=6685 us
+latencia_h7: retraso_carga n=0
+latencia_h7: retraso_log n=0
+latencia_h7: retraso_fuera n=2264 min=6 q1=10 mediana=12 q3=15 max=31 us
+latencia_h7: atencion n=2264 min=11 q1=12 mediana=13 q3=16 max=62 us
+latencia_h7: hueco_carga n=150 min=8059 q1=9995 mediana=10063 q3=10069.8 max=16063 us
+latencia_h7: hueco_sin n=2109 min=1648 q1=1998 mediana=1999 q3=1999 max=7996 us
+latencia_h7: retraso_hueco n=150 min=6060 q1=7996 mediana=8064 q3=8069 max=14064 us
+latencia_h7: impresion n=5 min=1999 q1=1999 mediana=1999 q3=3997 max=4000 us
+latencia_h7: parte_proc n=155 min=31 q1=31 mediana=31 q3=78.5 max=607 us
+latencia_h7: parte_vmctl n=155 min=456 q1=470 mediana=476 q3=482 max=550 us
+latencia_h7: parte_ventana n=155 min=365 q1=368 mediana=369 q3=371 max=411 us
+latencia_h7: parte_task n=155 min=39 q1=39 mediana=39 q3=39 max=114 us
+latencia_h7: parte_hold n=155 min=31 q1=33 mediana=35 q3=36 max=66 us
+latencia_h7: parte_existe n=155 min=19 q1=23 mediana=24 q3=25 max=59 us
+latencia_h7: parte_objetos n=155 min=17 q1=22 mediana=23 q3=23.5 max=31 us
+latencia_h7: parte_lectura n=155 min=200 q1=201 mediana=714 q3=1150.5 max=1919 us
+latencia_h7: parte_resto n=155 min=437 q1=469.5 mediana=481 q3=492.5 max=657 us
+out/corridas/h10am/2026-12-28T083017/run1.log: cargas=31 tam=1048576 uso_primera=16376 uso_ultima=19416 uso_min=16376 uso_max=19416 pico=19416 modulos_primera=3 modulos_ultima=4
+out/corridas/h10am/2026-12-28T083017/run1.log: files.read por carga=7×30,39×1 bytes por carga=3037×30,16361×1
+out/corridas/h10am/2026-12-28T083017/run2.log: cargas=31 tam=1048576 uso_primera=16376 uso_ultima=19416 uso_min=16376 uso_max=19416 pico=19416 modulos_primera=3 modulos_ultima=4
+out/corridas/h10am/2026-12-28T083017/run2.log: files.read por carga=7×30,39×1 bytes por carga=3037×30,16361×1
+out/corridas/h10am/2026-12-28T083017/run3.log: cargas=31 tam=1048576 uso_primera=16376 uso_ultima=19416 uso_min=16376 uso_max=19416 pico=19416 modulos_primera=3 modulos_ultima=4
+out/corridas/h10am/2026-12-28T083017/run3.log: files.read por carga=7×30,39×1 bytes por carga=3037×30,16361×1
+out/corridas/h10am/2026-12-28T083017/run4.log: cargas=31 tam=1048576 uso_primera=16376 uso_ultima=19416 uso_min=16376 uso_max=19416 pico=19416 modulos_primera=3 modulos_ultima=4
+out/corridas/h10am/2026-12-28T083017/run4.log: files.read por carga=7×30,39×1 bytes por carga=3037×30,16361×1
+out/corridas/h10am/2026-12-28T083017/run5.log: cargas=31 tam=1048576 uso_primera=16376 uso_ultima=19416 uso_min=16376 uso_max=19416 pico=19416 modulos_primera=3 modulos_ultima=4
+out/corridas/h10am/2026-12-28T083017/run5.log: files.read por carga=7×30,39×1 bytes por carga=3037×30,16361×1
+test-h10am: corridas guardadas en out/corridas/h10am/2026-12-28T083017
+rc=0
+=== fin 08:31:18 RC=0
+ 8:31  up 10:38, 12 users, load averages: 3.45 2.96 2.54
+out/sc-r4/medir.sh: line 8: 34362 Terminated: 15          ( while :; do
+    k=$(df -k / | tail -1 | awk '{print $4}'); echo "$(date '+%F %T') libre_KB=$k load=$(sysctl -n vm.loadavg) $(sysctl -n vm.swapusage)"; if [ "$k" -lt 10485760 ]; then
+        echo "LIMITE DE 10 GB ALCANZADO"; touch $L/LIMITE; kill -TERM -$$;
+    fi; sleep 20;
+done ) > $L/disco.log 2>&1
+/dev/disk1s1s1   488245288  12352376  27807384    31%  458731 278073840    0%   /
