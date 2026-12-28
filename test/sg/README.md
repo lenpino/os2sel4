@@ -12,8 +12,9 @@ outcomes and assumes none.
 | `sgr2.c` | `SGR2.EXE`: the cases of group f that did not run in the first session |
 | `sg.h`, `sg.lnk` | The six calls that the other probes do not declare or import (row «Spec SG, R1» of `docs/fuentes.md`) |
 | `RUN.CMD` | Runs every group, then `CHKDSK E:`, and copies the outputs to `Y:` |
-| `RUN2.CMD` | The same for `SGR2.EXE` |
-| `SGR1.sha256`, `SGR2.sha256` | The binaries of the two sessions |
+| `sgr3.c` | `SGR3.EXE`: the cases that `SGR2.EXE` did not reach, one per run |
+| `RUN2.CMD`, `RUN3.CMD` | The same for `SGR2.EXE` and `SGR3.EXE` |
+| `SGR1.sha256`, `SGR2.sha256`, `SGR3.sha256` | The binaries of the three sessions |
 
 | Group | Question of Spec SG | Precision of the review |
 | --- | --- | --- |

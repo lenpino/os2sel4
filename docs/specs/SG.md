@@ -1,14 +1,13 @@
 # Spec SG: file management calls
 
-- Status: **third revision** (28 December 2026). The promoter approved the general
-  direction and asked for seven precisions before D-352 (section 9). R2 is authorized
-  once the results of `SGR2.EXE` are documented and the precisions of R2 are here. R3b
-  is deferred. D-352 is not recorded, and no product code exists.
+- Status: **approved** by the promoter on 28 December 2026, with D-352. R2 starts when the
+  results of the third session of R1 are documented. R3b is deferred and needs its own
+  approval. No product code exists yet.
 - Depends on: Spec SC closed (`9b9d7cc`).
 - Applicable decisions: D-04, D-96, D-101, D-162, D-186, D-201, D-255, D-288,
   D-289, D-293, D-318, D-323, D-324, D-325, D-330, D-333, D-334, D-339, D-344,
   D-351, D-353.
-- Proposed decision: D-352, with the text of section 10. It is not recorded.
+- Decision: D-352, with the text of section 10 (`docs/decisiones.md`).
 - Evidence of R1: `docs/investigacion/sg/2026-12-28-sg-r1/README.md`, called «R1»
   below.
 
@@ -92,9 +91,10 @@ R1 has every case. These results decide the design:
 
 ### 2.4 Still not known [UNK]
 
-One group of R1 stopped in the middle. The query by handle, level 5, and the
-query of a device or a pipe were not observed. A probe of one minute, `SGR2.EXE`,
-is ready (`arcaos2.md`). R2 needs its result; this review does not.
+The second session gave the query by handle: it has the results of the query by path, for
+the levels 0, 1 and 2 and for the buffers of 0, 23 and 24 bytes [OBS]. It stopped before
+the query of a device, a pipe, a closed handle and a file that grows. A third session, with
+one run per case, is ready (`arcaos3.md`). R2 needs it.
 
 ## 3. Objective and scope
 
@@ -407,7 +407,7 @@ and the set as the query [INF]. The contrast of R5 includes them.
 | Buffer too small for level 1 | See below |
 | Attribute, date or `flOptions` not valid | 87 |
 | Set by a handle without write access | 5 |
-| Handle of a device or pipe | [UNK], `SGR2.EXE` |
+| Handle of a device or pipe | [UNK], `SGR3.EXE` |
 | Open for writing, or replacement, of a read-only file | 5 |
 | Read-only volume (`D:`); entry with a long name or with extended attributes | 5 |
 | Directory, attributes or time on `C:` | 1, provisional |
@@ -428,7 +428,7 @@ bytes, and the last of them is 0 in every valid value.
   reads or writes outside the size that the program gave. That would be a defect, and not a
   compatibility.
 - The check of the pointer covers exactly the bytes of the table. The calls by handle use the
-  same table; `SGR2.EXE` confirms the query, and R1 already gave 0 for the set with 23.
+  same table: the query and the set by handle gave 0 with 23 bytes, too [OBS].
 
 ## 6. Expected cost
 
@@ -464,7 +464,7 @@ Each round compares the counters with these numbers and explains any difference.
 
 Each round ends with `scripts/ci.sh` green, and stops for review.
 
-- **R1. Probe in ArcaOS.** Done, except the cases of `SGR2.EXE`.
+- **R1. Probe in ArcaOS.** Done, except the cases of `SGR3.EXE`.
 - **R2. Delete and query.** `DosDelete`, `DosForceDelete`, `DosQueryPathInfo`,
   `DosQueryFileInfo`; the flag of 4.3; the read-only attribute; the neutral times.
 - **R3. Rename in place and set.** `DosMove` in one directory, `DosSetPathInfo`,
@@ -502,7 +502,7 @@ promoter as a proposal. It is not done inside this spec.
 - **Buffers.** Each size of the table of section 5, with a guard byte after the buffer and
   with the buffer at the end of a page.
 
-**What R2 waits for.** (1) The session of `SGR2.EXE` and its report. (2) Any change that it
+**What R2 waits for.** (1) The session of `SGR3.EXE` and its report. (2) Any change that it
 causes in sections 4.2 and 5. A result that contradicts them comes back to the promoter.
 
 **Acceptance criteria.**
@@ -550,7 +550,7 @@ The other questions of the first draft are answered by the review: directories m
 only in place, `C:` has no directories, a full subdirectory grows, files with extended
 attributes are refused, and the clock and `DosSetFileSize` are left out.
 
-## 10. Proposed text of D-352
+## 10. Text of D-352
 
 > **D-352.** File management calls (Spec SG; precises D-289, D-334 and D-344;
 > replaces D-339, 5, and its exclusion of `DosCreateDir` and `DosDeleteDir`).

@@ -6,7 +6,8 @@ questions of `docs/specs/SG.md`, section 9.
 **Summary.** Ten of the eleven groups finished. ArcaOS confirms that a file in
 use is refused with 32. It contradicts the first draft of the spec in the query
 by path, in several error codes, and in the search of a renamed directory.
-Group f stopped in the middle, and a second session of one minute covers it.
+Group f stopped in the middle. A second session gave a part of its cases, and stopped too;
+a third one, with one run per case, is prepared (section 3.9).
 
 **Marks.** [OBS] observed in this session; [INF] inferred; [UNK] not known.
 
@@ -126,8 +127,7 @@ level 4. [INF] The program ended there because that level reads pointers from th
 buffer, and the probe fills the buffer with 0xEE. [UNK] The cases after it:
 levels 5, 6 and 99, the query by handle, the size of a file that grows, a device
 and a pipe. In group g, the set on `CON` gave 6, but the probe did not record
-whether the open had worked, so it proves nothing. `SGR2.EXE` covers all of them
-(`arcaos2.md`).
+whether the open had worked, so it proves nothing. Section 3.9 continues.
 
 ### 3.7 Opens (`I.TXT`)
 
@@ -145,6 +145,32 @@ whether the open had worked, so it proves nothing. `SGR2.EXE` covers all of them
   keeps a path and a position (D-344, 4), so it would differ in both cases as soon
   as directories can be renamed.
 
+### 3.9 Second session (`arcaos/sgr2/K.TXT`)
+
+`SGR2.EXE`, SHA-256 `417b3bf7…b5151b3`, on a fresh copy of the template, on 28 December 2026.
+The image at the end has the SHA-256
+`1c86c30cfc20f369e3009cd5a44b66919c65c81df459a2ebecae2cca75996fc7`; the host checker and
+`CHKDSK` find nothing in it.
+
+| Case | Result [OBS] |
+| --- | --- |
+| Query by path, levels 6 and 99 | 124, also for a file that does not exist |
+| Level 5 by path | 0 and the full name, also for a missing file, a missing path or a wildcard. The case of the letters stays as given. 111 with 4 bytes |
+| Query by handle, level 1, 24 bytes | 0, the same data as by path |
+| The same with 23 bytes | 0, and 24 bytes are written |
+| The same with 0 bytes | 111, and 24 bytes are written |
+| Query by handle, level 0; level 2 | 124; 0 with 28 bytes |
+
+The next case was level 5 by handle. The program ended there, with `SYS1808` and the
+exception code 0005. [INF] ArcaOS does not support that level by handle and uses the buffer
+as input; the buffer had no valid pointers. The specification does not need it: level 5 is
+out of the scope.
+
+[UNK] Still: a level not valid by handle; a file that grows; a closed or wrong handle; a
+handle only for writing; a device; a pipe. `SGR3.EXE` asks each one in its own run
+(`arcaos3.md`), with the sizes from 1 to 23 bytes and the names that section 5 of the spec
+marks as unknown.
+
 ## 4. Capacity of the message of `rename`
 
 [OBS] With the operation added to a copy of `idl/core/files.toml` at `4a41791`,
@@ -154,7 +180,7 @@ server. A message has two segments of up to 440 bytes (`MAX_BYTES` in
 
 ## 5. What was not done
 
-- The second session (`arcaos2.md`). R2 needs its results.
+- The third session (`arcaos3.md`). R2 needs its results.
 - `scripts/ci.sh`: this round adds no product code. The two binaries were built
   with the compiler of `build/Dockerfile`, outside the container.
 
@@ -174,4 +200,7 @@ eecd4c16858cfabf5dc855c4ac7cfc17bc678eab1a82b4b87749889481a97d47  F.TXT
 2c44a7625fc633e43b4d9397f9691a183d4085cdcd32277e0b549e80b4f04b9a  J.TXT
 d8e5eaa48f31dd5f6b1298fe8edc94654f17e09a1fea2ed261fa7faccd15826d  VER.TXT
 b5d47561045bdd24f558c8ea0ae6f084e5133083efd53fe57d43630cfb72477a  Z.TXT
+0c238a2d13506dbb5959a5994c7dda92547d150dda950849b5c5712699c6423e  sgr2/CHKDSK.TXT
+f83f1957942b560d7bca86072d347b407ce7c74995fbcf534977077e06dbea63  sgr2/K.TXT
+d8e5eaa48f31dd5f6b1298fe8edc94654f17e09a1fea2ed261fa7faccd15826d  sgr2/VER.TXT
 ```
