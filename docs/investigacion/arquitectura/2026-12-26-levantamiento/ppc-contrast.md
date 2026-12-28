@@ -8,8 +8,9 @@ promoter.
 
 **Who may use it.** This document has results that are not in approved records. Since 28
 December 2026, the architect and the developer of os2sel4 use only approved records
-(D-162, precision). **They do not use this document as a source.** It serves the review of
-the promoter and the request of section 9.
+(D-162, precision). **They do not use this document as a source.** The promoter
+confirmed it that day: it stays as background of the investigation. Points 1 and 2 of section
+9 are developed in [ppc-validation-request.md](ppc-validation-request.md).
 
 **The rules applied.** The mapping was made by static reading of selected functions, with
 Ghidra 12.1.2 or with a small decoder of its own, without execution and without decompiled
@@ -395,8 +396,8 @@ for reading the console (H0244, H0245); none is confirmed.
 
 Written so that the promoter can hand it over. As he explains it, two agents work on
 the mapping: one writes the specs and returns results, and another analyses them and
-answers with the next spec. The request is for whoever defines the next spec. I have
-not contacted them.
+answers with the next spec. The request is for whoever defines the next spec. Points 1 and 2
+are the validation approved on 28 December 2026. Points 3 to 8 wait.
 
 **Method.** Interfaces first; the reading of instructions when they are not enough. **Every
 finding says its method,** and for a partial method, which limitations remain. No code, instructions or

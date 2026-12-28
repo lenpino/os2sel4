@@ -198,6 +198,8 @@ section 3 says before they support a design argument.
 - What we have stays while it is correct, compatible and adequate for the evolution of
   the system **[D] [S]**.
 - An architectural difference with PPC opens an entry in a table, not a task.
+- **The absence of approved records does not stop the design [L].** It continues with the
+  original documentation of IBM admitted in the project and the observations of ArcaOS.
 
 **Two kinds of discrepancy [L]**
 

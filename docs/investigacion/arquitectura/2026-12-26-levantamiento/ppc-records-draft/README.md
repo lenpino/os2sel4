@@ -17,6 +17,9 @@ and findings of the investigation, commit `9bdd78f`. The analysis agent complete
 because that assistant no longer reads the repository. It opened no binary and did not see
 the raw evidence, which was not delivered.
 
+**What they wait for.** Section 3 of
+[ppc-validation-request.md](../ppc-validation-request.md) says what each one lacks.
+
 ## What the pilot shows
 
 1. **No record can pass the review yet.** The list asks for the version of OS/2 PPC and
