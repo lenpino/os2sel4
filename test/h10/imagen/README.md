@@ -125,8 +125,9 @@ gives the keyboard back to macOS. Follow the list below in the window. Ctrl+C is
 the Control key and C, not Command.
 
 **Ending.** After step 14 (`EXIT`), look at the screen. Then go back to the
-terminal and press Enter. The script looks for the end of `H10SH.EXE` in COM2:
-if it is there, it records «completa»; if not, it says so and asks for a
+terminal and press Enter. The script looks for the normal end of `H10SH.EXE` in
+COM2 (`motivo=exit codigo=0`): if it is there, it records «completa»; if not, or
+if `H10SH.EXE` ended in another way (BUG-027), it says so and asks for a
 confirmation, and records «incompleta». Then it takes the last capture, powers
 the VM off, runs the host checker on the disk and writes `resumen.txt`, with
 the path of the folder. Ctrl+C in the terminal powers off only that VM, keeps

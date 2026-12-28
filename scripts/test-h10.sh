@@ -274,11 +274,12 @@ echo "test-h10: H10SH.EXE arrancó. Siga la lista de test/h10/imagen/README.md e
 echo "          Después del paso 14 (EXIT), mire la pantalla, vuelva aquí y pulse Intro."
 while :; do
     read -r _ || true
-    if log_contiene "^os2: fin pid=$SHPID " "$LOG"; then
+    # Only a normal end counts: EXIT, code 0 (BUG-027). The line may end in CR.
+    if log_contiene "^os2: fin pid=$SHPID motivo=exit codigo=0([^0-9]|\$)" "$LOG"; then
         ESTADO=completa
         break
     fi
-    echo "test-h10: COM2 no tiene el fin de H10SH.EXE: la demostración no llegó a EXIT."
+    echo "test-h10: COM2 no tiene el fin normal de H10SH.EXE (EXIT, código 0)."
     printf "          ¿Termino igual y la anoto como incompleta? [s/N] "
     read -r resp || true
     if [ "$resp" = s ] || [ "$resp" = S ]; then
