@@ -1,0 +1,222 @@
+# Runs kept in out/ (not versioned). Folders with the same file are one run.
+# R1, R2 and R3 are the runs of this spec; every other one is earlier.
+# Carriage returns are removed before the comparison.
+
+## B-h10c.com1.log: against R1, with the time stamps of keys and ms= masked
+290c929a0eea  ci-mant-h10c-cierre, baseline-H10-d1: other text, not comparable
+f1db818f2e99  baseline-H10-d2: other text, not comparable
+a8d0a4bccde5  ci-d2-intento2, baseline-H10-d3: equal when masked, 8 lines differ without the mask
+    S0 H10C.a2.key rc=0
+    S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 ED 84 03 00"
+    S0 H10C.a3.key_then_read wait=1
+    S0 H10C.a3.key rc=0
+    S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 6C 89 03 00"
+    S0 H10LEE.d1.abc ms=496
+    S0 H10LEE.d2.retroceso ms=775
+    S0 H10LEE.d3.esc ms=806
+    S0 H10LEE.d4.ctrlz ms=341
+    S0 H10LEE.d5.vacia ms=248
+    S0 H10LEE.d6.tab ms=496
+    S0 H10LEE.d7.corto ms=930
+    S0 H10LEE.d7.siguiente ms=0
+    S0 H10LEE.d8.cero ms=310
+    S0 H10LEE.d9.exacto ms=0
+    S0 H10LEE.d9.siguiente ms=341
+64140a75b54e  ci-d3-intento1, baseline-H10-mant-h10d: equal when masked, 8 lines differ without the mask
+    S0 H10C.a2.key rc=0
+    S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 E5 6C 03 00"
+    S0 H10C.a3.key_then_read wait=1
+    S0 H10C.a3.key rc=0
+    S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 65 71 03 00"
+    S0 H10LEE.d1.abc ms=496
+    S0 H10LEE.d2.retroceso ms=775
+    S0 H10LEE.d3.esc ms=744
+    S0 H10LEE.d4.ctrlz ms=341
+    S0 H10LEE.d5.vacia ms=217
+    S0 H10LEE.d6.tab ms=527
+    S0 H10LEE.d7.corto ms=930
+    S0 H10LEE.d7.siguiente ms=0
+    S0 H10LEE.d8.cero ms=310
+    S0 H10LEE.d9.exacto ms=0
+    S0 H10LEE.d9.siguiente ms=341
+696d51b0fd68  ci-mant-intento2, baseline-I8-r1: equal when masked, 6 lines differ without the mask
+    S0 H10C.a2.key rc=0
+    S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 CD A5 03 00"
+    S0 H10C.a3.key_then_read wait=1
+    S0 H10C.a3.key rc=0
+    S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 53 AA 03 00"
+    S0 H10LEE.d1.abc ms=527
+    S0 H10LEE.d2.retroceso ms=837
+    S0 H10LEE.d3.esc ms=806
+    S0 H10LEE.d4.ctrlz ms=341
+    S0 H10LEE.d5.vacia ms=248
+    S0 H10LEE.d6.tab ms=496
+    S0 H10LEE.d7.corto ms=1054
+    S0 H10LEE.d7.siguiente ms=0
+    S0 H10LEE.d8.cero ms=341
+    S0 H10LEE.d9.exacto ms=0
+    S0 H10LEE.d9.siguiente ms=341
+c31647bd7b5a  baseline-H10-e1, ci-i8-intento1: equal when masked, 7 lines differ without the mask
+    S0 H10C.a2.key rc=0
+    S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 2D B6 03 00"
+    S0 H10C.a3.key_then_read wait=1
+    S0 H10C.a3.key rc=0
+    S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 BC BA 03 00"
+    S0 H10LEE.d1.abc ms=558
+    S0 H10LEE.d2.retroceso ms=837
+    S0 H10LEE.d3.esc ms=837
+    S0 H10LEE.d4.ctrlz ms=341
+    S0 H10LEE.d5.vacia ms=248
+    S0 H10LEE.d6.tab ms=558
+    S0 H10LEE.d7.corto ms=1023
+    S0 H10LEE.d7.siguiente ms=0
+    S0 H10LEE.d8.cero ms=341
+    S0 H10LEE.d9.exacto ms=0
+    S0 H10LEE.d9.siguiente ms=341
+933c4381c744  baseline-H10-e2: equal when masked, 7 lines differ without the mask
+    S0 H10C.a2.key rc=0
+    S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 36 87 03 00"
+    S0 H10C.a3.key_then_read wait=1
+    S0 H10C.a3.key rc=0
+    S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 CC 8B 03 00"
+    S0 H10LEE.d1.abc ms=527
+    S0 H10LEE.d2.retroceso ms=837
+    S0 H10LEE.d3.esc ms=806
+    S0 H10LEE.d4.ctrlz ms=341
+    S0 H10LEE.d5.vacia ms=248
+    S0 H10LEE.d6.tab ms=558
+    S0 H10LEE.d7.corto ms=1023
+    S0 H10LEE.d7.siguiente ms=0
+    S0 H10LEE.d8.cero ms=341
+    S0 H10LEE.d9.exacto ms=0
+    S0 H10LEE.d9.siguiente ms=310
+cfaf6b2d1b0b  baseline-SC-R1: equal when masked, 0 lines differ without the mask
+    S0 H10C.a2.key rc=0
+    S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 C1 92 03 00"
+    S0 H10C.a3.key_then_read wait=1
+    S0 H10C.a3.key rc=0
+    S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 3E 97 03 00"
+    S0 H10LEE.d1.abc ms=527
+    S0 H10LEE.d2.retroceso ms=744
+    S0 H10LEE.d3.esc ms=775
+    S0 H10LEE.d4.ctrlz ms=341
+    S0 H10LEE.d5.vacia ms=248
+    S0 H10LEE.d6.tab ms=527
+    S0 H10LEE.d7.corto ms=992
+    S0 H10LEE.d7.siguiente ms=0
+    S0 H10LEE.d8.cero ms=341
+    S0 H10LEE.d9.exacto ms=0
+    S0 H10LEE.d9.siguiente ms=341
+b336b9fb9111  baseline-SC-R2: equal when masked, 5 lines differ without the mask
+    S0 H10C.a2.key rc=0
+    S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 76 93 03 00"
+    S0 H10C.a3.key_then_read wait=1
+    S0 H10C.a3.key rc=0
+    S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 08 98 03 00"
+    S0 H10LEE.d1.abc ms=496
+    S0 H10LEE.d2.retroceso ms=806
+    S0 H10LEE.d3.esc ms=806
+    S0 H10LEE.d4.ctrlz ms=341
+    S0 H10LEE.d5.vacia ms=248
+    S0 H10LEE.d6.tab ms=527
+    S0 H10LEE.d7.corto ms=992
+    S0 H10LEE.d7.siguiente ms=0
+    S0 H10LEE.d8.cero ms=341
+    S0 H10LEE.d9.exacto ms=0
+    S0 H10LEE.d9.siguiente ms=341
+d97178cd3476  ci, sc-r3-final/ci: equal when masked, 9 lines differ without the mask
+    S0 H10C.a2.key rc=0
+    S0 H10C.a2.key info="6B 00 6B 00 25 40 00 00 00 00 00 00 D2 89 03 00"
+    S0 H10C.a3.key_then_read wait=1
+    S0 H10C.a3.key rc=0
+    S0 H10C.a3.key info="71 00 71 00 10 40 00 00 00 00 00 00 65 8E 03 00"
+    S0 H10LEE.d1.abc ms=496
+    S0 H10LEE.d2.retroceso ms=775
+    S0 H10LEE.d3.esc ms=806
+    S0 H10LEE.d4.ctrlz ms=341
+    S0 H10LEE.d5.vacia ms=279
+    S0 H10LEE.d6.tab ms=496
+    S0 H10LEE.d7.corto ms=961
+    S0 H10LEE.d7.siguiente ms=0
+    S0 H10LEE.d8.cero ms=310
+    S0 H10LEE.d9.exacto ms=0
+    S0 H10LEE.d9.siguiente ms=341
+
+## B-h10de.com1.log: against R1, with the time stamps of keys and ms= masked
+817438d34415  ci-mant-intento2, baseline-I8-r1: equal when masked, 1 lines differ without the mask
+    S0 H10DE.k3b.kbd wait=1
+    S0 H10DE.k3b.kbd rc=0
+    S0 H10DE.k3b.kbd info="6B 00 6B 00 25 40 00 00 00 00 00 00 4A 18 00 00"
+20a6405c1f01  baseline-H10-e1, ci-i8-intento1: equal when masked, 1 lines differ without the mask
+    S0 H10DE.k3b.kbd wait=1
+    S0 H10DE.k3b.kbd rc=0
+    S0 H10DE.k3b.kbd info="6B 00 6B 00 25 40 00 00 00 00 00 00 56 18 00 00"
+5f822611801f  baseline-H10-e2: equal when masked, 1 lines differ without the mask
+    S0 H10DE.k3b.kbd wait=1
+    S0 H10DE.k3b.kbd rc=0
+    S0 H10DE.k3b.kbd info="6B 00 6B 00 25 40 00 00 00 00 00 00 B9 16 00 00"
+b1cbe314f74c  baseline-SC-R1: equal when masked, 0 lines differ without the mask
+    S0 H10DE.k3b.kbd wait=1
+    S0 H10DE.k3b.kbd rc=0
+    S0 H10DE.k3b.kbd info="6B 00 6B 00 25 40 00 00 00 00 00 00 93 15 00 00"
+2123db838043  baseline-SC-R2: equal when masked, 1 lines differ without the mask
+    S0 H10DE.k3b.kbd wait=1
+    S0 H10DE.k3b.kbd rc=0
+    S0 H10DE.k3b.kbd info="6B 00 6B 00 25 40 00 00 00 00 00 00 D6 15 00 00"
+e5a411dabcbb  ci, sc-r3-final/ci: equal when masked, 1 lines differ without the mask
+    S0 H10DE.k3b.kbd wait=1
+    S0 H10DE.k3b.kbd rc=0
+    S0 H10DE.k3b.kbd info="6B 00 6B 00 25 40 00 00 00 00 00 00 66 15 00 00"
+
+## A-h6s.com1.log: length of the capture, bytes. R3 is the beginning of R1, 8 repetitions of 29824 bytes shorter
+  709816  h7b-es/ci-r4-2
+ 1583468  baseline-H10-mant-h10c/intento1
+ 1617519  baseline-sel4-17-M0-intento2
+ 1652871  h7b-es/ci-r4-1
+ 2601793  baseline-H10-H10a
+ 2631617  baseline-mant-H9a, diag-I8-ci, baseline-H10-d2
+ 2661441  baseline-H9c-R1, baseline-H9c-R2, baseline-H10-R1, ci, sc-r3-final/ci
+ 2691265  baseline-H6b, baseline-H8-R2, ci-mant-H10b-cierre
+ 2721089  baseline-H9-R1, baseline-mant-H9b, ci-H10b-intento1
+ 2750913  sel4-17-M2-ci
+ 2780737  baseline-H8-R4, baseline-H9b-R3, baseline-H9c-R2b
+ 2810561  T0-correccion-s10a/ci-intento1, baseline-H9a-R2, ci-d2-intento2, baseline-H10-d3, baseline-H10-e1, ci-i8-intento1
+ 2840385  baseline-H9c-R3, baseline-mant-H9, baseline-mant2-H9, baseline-mant2b-H9, ci-H10a-36d66ed, ci-H10a-cierre, baseline-H10-H10c, ci-H10c-cierre, ci-mant-h10c-cierre, baseline-H10-d1, ci-d2-intento1, ci-mant-intento2, baseline-I8-r1, sc-r3-interrumpida/ci
+ 2870209  baseline-H8-R3, baseline-H8-R5, baseline-mant-H8, baseline-H8-R6, baseline-H9a-R3, baseline-H9b-R1, r3-h9b-fb23b5b, ci-H10b-cierre, baseline-mant-H10b, baseline-H10-mant-h10c, ci-d3-intento1, baseline-H10-mant-h10d
+ 2900033  T0-integracion/ci, T0-correccion-s10a/ci-intento2, baseline-H9b-R2, baseline-sel4-17-M0-intento1, baseline-H10-H10b, ci-mant-intento1, baseline-SC-R1, baseline-SC-R2
+ 2929857  baseline-H9a-R1, baseline-H10-e2
+
+## B-h6s.com1.log: length of the capture, bytes. R3 is the beginning of R1, 10 repetitions of 29824 bytes shorter
+ 1188713  ci-d2-intento1
+ 3078675  T0-correccion-s10a/ci-intento2, baseline-H8-R5, baseline-H9-R1
+ 3108499  ci, sc-r3-final/ci
+ 3138323  ci-d3-intento1, baseline-H10-mant-h10d
+ 3168147  baseline-H8-R2
+ 3197971  ci-H10b-cierre
+ 3227795  baseline-H9c-R1, baseline-H9c-R2, diag-I8-ci
+ 3287443  baseline-H8-R3, baseline-H9b-R3, baseline-H10-H10a, baseline-H10-mant-h10c
+ 3317267  baseline-H6b, baseline-mant-H8, baseline-H8-R6, baseline-mant-H9a, baseline-H9a-R3, baseline-H9b-R1, r3-h9b-fb23b5b, baseline-mant-H9b, baseline-H9c-R3, baseline-mant-H9, baseline-mant2b-H9, baseline-H10-H10b, ci-mant-h10c-cierre, baseline-H10-d1
+ 3347091  baseline-H9c-R2b, baseline-mant2-H9, sel4-17-M2-ci, ci-H10a-36d66ed, ci-H10b-intento1, baseline-H10-H10c, ci-d2-intento2, baseline-H10-d3, ci-mant-intento2, baseline-I8-r1
+ 3376915  baseline-H9a-R1, baseline-H9a-R2, baseline-H9b-R2, baseline-mant-H10b, baseline-H10-d2
+ 3406739  baseline-H8-R4, baseline-H10-R1, ci-H10a-cierre, ci-mant-H10b-cierre, ci-H10c-cierre, baseline-H10-e1, ci-i8-intento1, baseline-H10-e2, baseline-SC-R1, baseline-SC-R2
+
+## B-h10dc.com2.log: d16 of case 3
+bfc7bc5a705c  baseline-H10-d2: d16=200
+afbe9c7fa1d4  ci-d2-intento2, baseline-H10-d3: d16=200
+f583ff0d2cea  ci-d3-intento1, baseline-H10-mant-h10d: d16=200
+943ffbacbf8b  ci-mant-intento2, baseline-I8-r1: d16=200
+df84c6264c96  baseline-H10-e1, ci-i8-intento1: d16=200
+1e71ae180c04  baseline-H10-e2: d16=200
+41abd36afc6b  baseline-SC-R1: d16=200
+e3f45edc79d9  baseline-SC-R2: d16=200
+39ce0af46525  ci, sc-r3-final/ci: d16=201
+
+## Is fat16.c in the image? Lines with "fat16" in roottask.elf, which carries the servers
+# B-h10b and A-h9cn are the controls: they have it.
+B-h10b   3
+A-h9cn   3
+A-h6s    0
+B-h6s    0
+B-h10c   0
+B-h10de  0
+B-h10dc  0
