@@ -1,0 +1,8 @@
+@ECHO OFF
+REM Spec SG, R1, second session: SGR2.EXE. Run it from C:\SGR2, once per image.
+VER > C:\SGR2\VER.TXT
+SGR2 > C:\SGR2\K.TXT
+CHKDSK E: > C:\SGR2\CHKDSK.TXT 2>&1
+MD Y:\SGR2\SALIDA
+COPY C:\SGR2\*.TXT Y:\SGR2\SALIDA\
+ECHO RUN2: end

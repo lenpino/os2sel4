@@ -9,9 +9,11 @@ outcomes and assumes none.
 | File | Content |
 | --- | --- |
 | `sgr1.c` | `SGR1.EXE`: eleven groups of cases, one per run |
+| `sgr2.c` | `SGR2.EXE`: the cases of group f that did not run in the first session |
 | `sg.h`, `sg.lnk` | The six calls that the other probes do not declare or import (row «Spec SG, R1» of `docs/fuentes.md`) |
 | `RUN.CMD` | Runs every group, then `CHKDSK E:`, and copies the outputs to `Y:` |
-| `SGR1.sha256` | The binary of the session |
+| `RUN2.CMD` | The same for `SGR2.EXE` |
+| `SGR1.sha256`, `SGR2.sha256` | The binaries of the two sessions |
 
 | Group | Question of Spec SG | Precision of the review |
 | --- | --- | --- |
