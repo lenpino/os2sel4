@@ -11,6 +11,8 @@
 #                 checked in full
 #   reloj         ArcaOS has a clock; os2sel4 gives the date of D-325
 #   declarada     a declared difference of docs/specs/SG.md
+#   pendiente     a gap of DosOpen that is older than SG: F7 of
+#                 docs/specs/H9.md
 #   sin_oraculo   ArcaOS ended the probe before this line, so there is
 #                 nothing to compare with
 
@@ -91,11 +93,12 @@ motivo = "A failed DosOpen: ArcaOS writes an unrelated value; os2sel4 leaves the
 
 [[diferencia]]
 sonda = "SGR1.i"
-caso = "i.ro_*"
+caso = "i.ro_write"
 campo = "write_rc"
-os2sel4 = "(falta)"
-clase = "declarada"
-motivo = "A failed DosOpen: ArcaOS writes an unrelated handle, and the probe writes on it; os2sel4 leaves the output as it was."
+arcaos = "0"
+os2sel4 = "6"
+clase = "entorno"
+motivo = "The probe writes on the handle that a failed DosOpen left, 0 in both systems: the standard input of the session, which is not the same in both. The open gives 5 and the file does not change in both. Why the later cases give 6 in ArcaOS is not known."
 
 [[diferencia]]
 campo = "written_to"
@@ -188,11 +191,18 @@ clase = "entorno"
 motivo = "In ArcaOS the standard output was a file; here it is the console, a device: 6."
 
 [[diferencia]]
+sonda = "SGR3.devcon"
+caso = "f.con"
+campo = "*"
+clase = "pendiente"
+motivo = "DosOpen of os2sel4 opens no device by its name, the known gap F7 of docs/specs/H9.md: 110, as for a missing file. The query of a device by handle is contrasted in stdin and stdout."
+
+[[diferencia]]
 sonda = "SGR3.devnul"
 caso = "f.nul"
 campo = "*"
-clase = "declarada"
-motivo = "os2sel4 has no device NUL."
+clase = "pendiente"
+motivo = "As CON: DosOpen of os2sel4 opens no device by its name."
 
 [[diferencia]]
 caso = ["f.*", "fin"]
