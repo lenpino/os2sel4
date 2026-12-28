@@ -14,7 +14,7 @@ review the findings and the options.
 | [ppc-contrast.md](ppc-contrast.md) | Added on 27 December 2026: review of the first batch of the mapping, contrast with the IBM documentation and comparison table. It marks the method of each statement. Not a source for the architect or the developer |
 | [ppc-transfer-rules.md](ppc-transfer-rules.md) | Added on 27 December 2026: rules for the transfer of knowledge from the OS/2 PPC investigation, approved that day and precised on 28 December |
 | [ppc-validation-request.md](ppc-validation-request.md) | 28 December 2026: request to the analysis agent of the investigation. Data of the copy, validation of nine findings, and the three pilot records |
-| [ppc-records-draft/](ppc-records-draft/README.md) | Added on 27 December 2026: three transfer records in draft, to test those rules. Not reviewed |
+| [ppc-records-draft/](ppc-records-draft/README.md) | Added on 27 December 2026: three transfer records, to test those rules. Approved by the promoter on 28 December 2026, with data pending |
 
 ## Summary
 
