@@ -9,6 +9,8 @@ código de producción. Esta revisión no evalúa la arquitectura.
 
 ## Revisiones posteriores
 
+- [H10, 28 de diciembre de 2026](h10-2026-12-28.md) registra BUG-025 a BUG-027, con tres hallazgos reproducidos en host.
+
 - [H9c, 15 de diciembre de 2026](h9c-2026-12-15.md) registra BUG-021 a BUG-024, con cuatro hallazgos reproducidos en host.
 
 - [H9a y H9b, 13 de diciembre de 2026](h9a-h9b-2026-12-13.md) registra BUG-017 a BUG-020, con cuatro reproducciones en host.
@@ -33,6 +35,10 @@ código de producción. Esta revisión no evalúa la arquitectura.
   BUG-007 depende de usar menos ranuras que las 16 de la configuración actual.
 
 ## Índice por componente
+
+La pasada de H10 cubre el [intérprete H10SH](componentes/interprete-h10.md) y la
+[validación de H10e](componentes/validacion-h10e.md). El informe recoge la
+cobertura de carga, rutas, consola y señales.
 
 La pasada de H9c cubre la [escritura FAT16 y la propagación de errores](componentes/escritura-h9c.md),
 el [comprobador de consistencia](componentes/comprobador-h9c.md) y la
