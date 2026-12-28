@@ -13,7 +13,6 @@ outcomes and assumes none.
 | `sg.h`, `sg.lnk` | The six calls that the other probes do not declare or import (row «Spec SG, R1» of `docs/fuentes.md`) |
 | `RUN.CMD` | Runs every group, then `CHKDSK E:`, and copies the outputs to `Y:` |
 | `RUN2.CMD` | The same for `SGR2.EXE` |
-| `RUN3.CMD` | Third session, without a program: a disk in the state of an interrupted move (`scripts/sg_marca.py`) |
 | `SGR1.sha256`, `SGR2.sha256` | The binaries of the two sessions |
 
 | Group | Question of Spec SG | Precision of the review |

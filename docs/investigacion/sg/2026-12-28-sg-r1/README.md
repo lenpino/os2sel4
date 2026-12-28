@@ -154,8 +154,7 @@ server. A message has two segments of up to 440 bytes (`MAX_BYTES` in
 
 ## 5. What was not done
 
-- The second session (`arcaos2.md`), needed before R2, and the third one (`arcaos3.md`),
-  needed before the move between directories. They do not stop the review of the spec.
+- The second session (`arcaos2.md`). R2 needs its results.
 - `scripts/ci.sh`: this round adds no product code. The two binaries were built
   with the compiler of `build/Dockerfile`, outside the container.
 
