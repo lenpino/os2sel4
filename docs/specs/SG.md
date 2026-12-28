@@ -1,8 +1,7 @@
 # Spec SG: file management calls
 
-- Status: **approved** by the promoter on 28 December 2026, with D-352. R2 starts when the
-  results of the third session of R1 are documented. R3b is deferred and needs its own
-  approval. No product code exists yet.
+- Status: **approved** by the promoter on 28 December 2026, with D-352. R1 is closed and
+  R2 is authorized. R3b is deferred and needs its own approval.
 - Depends on: Spec SC closed (`9b9d7cc`).
 - Applicable decisions: D-04, D-96, D-101, D-162, D-186, D-201, D-255, D-288,
   D-289, D-293, D-318, D-323, D-324, D-325, D-330, D-333, D-334, D-339, D-344,
@@ -89,12 +88,14 @@ R1 has every case. These results decide the design:
 - No code checks the read-only attribute, sets ARCHIVE in an existing file, or
   looks at the long-name entries before a change.
 
-### 2.4 Still not known [UNK]
+### 2.4 What the last sessions of R1 added [OBS]
 
-The second session gave the query by handle: it has the results of the query by path, for
-the levels 0, 1 and 2 and for the buffers of 0, 23 and 24 bytes [OBS]. It stopped before
-the query of a device, a pipe, a closed handle and a file that grows. A third session, with
-one run per case, is ready (`arcaos3.md`). R2 needs it.
+- The query by handle gives the results of the query by path.
+- A device, a pipe, a closed handle and a wrong one give 6. A device by path gives 12.
+- While a file grows, the query by handle gives the new size, and the query by path the old
+  one until the close. os2sel4 gives the new size in both: D-323 makes every change visible.
+  It is a declared difference.
+- The smallest accepted buffer of level 1 has 22 bytes, and not 23.
 
 ## 3. Objective and scope
 
@@ -380,16 +381,16 @@ Observed in R1 unless marked. `api/errors.toml` lacks 16, 17, 122, 124, 250, 251
 | --- | --- | --- | --- | --- | --- | --- |
 | Name does not exist | 2 | 2 | — | 3 | 2 | 2 |
 | Path does not exist | 3 | 3 | 3 | 3 | 3 | 3 |
-| Drive does not exist | 3 | 3 | 3 | 3 | 15 | [UNK] |
+| Drive does not exist | 3 | 3 | 3 | 3 | 15 | 15 |
 | Wildcard | 3 | 3 | 3 | 3 | 253 | 253 |
-| Final slash | 3 | 3 | 3 | 3 | 3 | [UNK] |
-| Character not valid | 123 | 3, target | 3 | [UNK] | 123 | [UNK] |
-| Name longer than 8.3 | 206 | 206 | 206 | [UNK] | 206 | [UNK] |
-| Empty name | 3 | 3 | 3 | 3 | 2 | [UNK] |
+| Final slash | 3 | 3 | 3 | 3 | 3 | 3 |
+| Character not valid | 123 | 3, target | 3 | 3 | 123 | 123 |
+| Name longer than 8.3 | 206 | 206 | 206 | 206 | 206 | 206 |
+| Empty name | 3 | 3 | 3 | 3 | 2 | 2 |
+| Name of a device | [UNK] | [UNK] | [UNK] | 3 | 12 | 12 |
 | Root | 5 | 5 | 5 | 5 | 0 | 5 |
 
-The cases [UNK] take the value of the nearest call: `DosDeleteDir` as `DosCreateDir`,
-and the set as the query [INF]. The contrast of R5 includes them.
+A device in the cases [UNK] gives 3, as `DosDeleteDir` [INF].
 
 | Case | APIRET |
 | --- | --- |
@@ -407,28 +408,27 @@ and the set as the query [INF]. The contrast of R5 includes them.
 | Buffer too small for level 1 | See below |
 | Attribute, date or `flOptions` not valid | 87 |
 | Set by a handle without write access | 5 |
-| Handle of a device or pipe | [UNK], `SGR3.EXE` |
+| Handle of a device or pipe, closed or wrong | 6 |
 | Open for writing, or replacement, of a read-only file | 5 |
 | Read-only volume (`D:`); entry with a long name or with extended attributes | 5 |
 | Directory, attributes or time on `C:` | 1, provisional |
 | Failure of the device or corrupt volume | 26, as in `DosOpen` |
 
-**Buffers of level 1**, a structure of 24 bytes. The last field, the attributes, has 4
-bytes, and the last of them is 0 in every valid value.
+**Buffers of level 1**, a structure of 24 bytes. The last field, the attributes, has 4 bytes,
+and the last two are 0 in every valid value.
 
 | Size given | Query | Set |
 | --- | --- | --- |
 | 24 or more | 0; writes 24 bytes | 0; reads 24 bytes |
-| 23 | 0; writes the first 23 bytes and touches nothing after them | 0; reads 23 bytes and takes 0 for the missing one |
-| 1 to 22 | 111; writes nothing | 122; reads nothing and changes nothing |
-| 0 | 111; writes nothing | 122; reads nothing and changes nothing |
+| 22 or 23 | 0; writes the first 22 or 23 bytes and touches nothing after them | 0; reads 22 or 23 bytes and takes 0 for the missing ones |
+| 0 to 21 | 111; writes nothing | 122; reads nothing and changes nothing |
 
-- The APIRETs of 0, 23 and 24 bytes are observed in ArcaOS. Those of 1 to 22 are [INF].
-- **Declared difference.** With 23 bytes, ArcaOS writes 24 in the query. os2sel4 never
-  reads or writes outside the size that the program gave. That would be a defect, and not a
-  compatibility.
-- The check of the pointer covers exactly the bytes of the table. The calls by handle use the
-  same table: the query and the set by handle gave 0 with 23 bytes, too [OBS].
+- The APIRETs are observed in ArcaOS for 0, 1, 12, 20, 21, 22, 23 and 24 bytes, by path and by
+  handle (R1, 3.10).
+- **Declared difference.** ArcaOS writes 24 bytes in the query with any size, also when it
+  returns 111. os2sel4 never reads or writes outside the size that the program gave. That
+  would be a defect, and not a compatibility.
+- The check of the pointer covers exactly the bytes of the table.
 
 ## 6. Expected cost
 
@@ -464,7 +464,7 @@ Each round compares the counters with these numbers and explains any difference.
 
 Each round ends with `scripts/ci.sh` green, and stops for review.
 
-- **R1. Probe in ArcaOS.** Done, except the cases of `SGR3.EXE`.
+- **R1. Probe in ArcaOS.** Done, in three sessions.
 - **R2. Delete and query.** `DosDelete`, `DosForceDelete`, `DosQueryPathInfo`,
   `DosQueryFileInfo`; the flag of 4.3; the read-only attribute; the neutral times.
 - **R3. Rename in place and set.** `DosMove` in one directory, `DosSetPathInfo`,
@@ -501,9 +501,6 @@ promoter as a proposal. It is not done inside this spec.
 
 - **Buffers.** Each size of the table of section 5, with a guard byte after the buffer and
   with the buffer at the end of a page.
-
-**What R2 waits for.** (1) The session of `SGR3.EXE` and its report. (2) Any change that it
-causes in sections 4.2 and 5. A result that contradicts them comes back to the promoter.
 
 **Acceptance criteria.**
 

@@ -7,7 +7,7 @@ questions of `docs/specs/SG.md`, section 9.
 use is refused with 32. It contradicts the first draft of the spec in the query
 by path, in several error codes, and in the search of a renamed directory.
 Group f stopped in the middle. A second session gave a part of its cases, and stopped too;
-a third one, with one run per case, is prepared (section 3.9).
+a third one, with one run per case, gave the rest (sections 3.9 and 3.10).
 
 **Marks.** [OBS] observed in this session; [INF] inferred; [UNK] not known.
 
@@ -166,10 +166,40 @@ exception code 0005. [INF] ArcaOS does not support that level by handle and uses
 as input; the buffer had no valid pointers. The specification does not need it: level 5 is
 out of the scope.
 
-[UNK] Still: a level not valid by handle; a file that grows; a closed or wrong handle; a
-handle only for writing; a device; a pipe. `SGR3.EXE` asks each one in its own run
-(`arcaos3.md`), with the sizes from 1 to 23 bytes and the names that section 5 of the spec
-marks as unknown.
+The third session asked the remaining cases (3.10).
+
+### 3.10 Third session (`arcaos/sgr3/`)
+
+`SGR3.EXE`, SHA-256 `a01c7f8e…591ba07`, with one run per case, on a fresh copy of the
+template, on 28 December 2026. The image at the end has the SHA-256
+`e32ae324249bd29b0bbe016a53a2a7ea32d33181ab2904a1b354d27d412a8d0f`; the host checker and
+`CHKDSK` find nothing in it. Eleven of the thirteen cases ended. `level5` ended the program
+again, as expected, and `level99` gave its result before a query of level 3 ended it.
+
+| Case | Result [OBS] |
+| --- | --- |
+| Query by handle, level 99 | 124 |
+| Closed handle; wrong handle | 6; 6 |
+| Handle only for writing | 0, the same data |
+| `CON`, `NUL`, standard input, each end of a pipe | 6 in the query; 6 in the set, where it was tried |
+| `CON` by path: query; set | 12; 12 |
+| Standard output directed to a file of `C:` | 0, the data of the file |
+| Set by path: drive; final slash; character; long name; empty name | 15; 3; 123; 206; 2 |
+| Remove a directory: character; long name; device | 3; 206; 3 |
+
+**A file that grows.** While it is open, the query by handle gives the new size (20). The
+query by path and the search give the old one (10). After the close, both give 20, the
+current date and ARCHIVE.
+
+**Sizes of the buffer, level 1.** By handle and by path the result is the same:
+
+| Size | Query | Set |
+| --- | --- | --- |
+| 1, 12, 20, 21 | 111 | 122 |
+| 22, 23, 24 | 0 | 0 |
+
+ArcaOS writes 24 bytes in the query in all these cases, with 111 too. The limit is 22, and not
+23 as the spec supposed.
 
 ## 4. Capacity of the message of `rename`
 
@@ -180,7 +210,6 @@ server. A message has two segments of up to 440 bytes (`MAX_BYTES` in
 
 ## 5. What was not done
 
-- The third session (`arcaos3.md`). R2 needs its results.
 - `scripts/ci.sh`: this round adds no product code. The two binaries were built
   with the compiler of `build/Dockerfile`, outside the container.
 
@@ -203,4 +232,19 @@ b5d47561045bdd24f558c8ea0ae6f084e5133083efd53fe57d43630cfb72477a  Z.TXT
 0c238a2d13506dbb5959a5994c7dda92547d150dda950849b5c5712699c6423e  sgr2/CHKDSK.TXT
 f83f1957942b560d7bca86072d347b407ce7c74995fbcf534977077e06dbea63  sgr2/K.TXT
 d8e5eaa48f31dd5f6b1298fe8edc94654f17e09a1fea2ed261fa7faccd15826d  sgr2/VER.TXT
+a9e6525fa902ddadbdad42e6a755e39d5f3ee82c7fb3fc2c62d8462004011f75  sgr3/CHKDSK.TXT
+d8e5eaa48f31dd5f6b1298fe8edc94654f17e09a1fea2ed261fa7faccd15826d  sgr3/VER.TXT
+e67b3d21ca7e8b276b4f252b11ef4af63f6d25dd1ace96b5a873d6999c88288a  sgr3/closed.TXT
+36fd257a83d0250286564ede59e8de8d29c97bc55dbc298a3768a981ed549570  sgr3/devcon.TXT
+8c8d4e25c6df36e3486c818c6ca161b8419272873d35bb8d927c1ba9f1bf875e  sgr3/devnul.TXT
+10d7643a5d55eaa5ddccfd6d8465aa84be5dad1120327db088d922781c92f591  sgr3/grown.TXT
+ec9fa632aa1c97efc40cc14f5af233830896809e586f802bc52f0f5df48e845f  sgr3/level5.TXT
+68b293c4f9adcd0f775d586ca50e45e05e3ede41a9dc03b06f80d2835739880a  sgr3/level99.TXT
+84550857176c49676923b11772d379a2fad05f7daaa5d14fb5369e95eec64a32  sgr3/names.TXT
+acea95552da21c9cbc20ce60a42caf4e4cb2a6f508387c5a8e17a31cbfd01281  sgr3/piper.TXT
+45bc1bce61b57ac2465d57355f3dbab3072b16ccc9f545323283506d1c3b24b1  sgr3/pipew.TXT
+98bb54f10021785d7636135efc9801003124d1c4de0862743e1b5a4a1b6fb339  sgr3/sizes.TXT
+79b4562d31d55270162f460ed37a6e098ab7ec424f2ecd05a4a178ac803cf99f  sgr3/stdin.TXT
+7fa6f2e21ebffe03b5842bc4c62f71680416389242800820091496e9f640c4fe  sgr3/stdout.TXT
+d234ef3f02e861ed8383f37e5e2c7982f73cbe6269ce7b2b3470365051b04a5e  sgr3/wronly.TXT
 ```
