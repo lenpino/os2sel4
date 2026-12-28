@@ -178,6 +178,16 @@ enum os_status kal42_ipc_io_query(const struct gen_caller *c, os_handle_t h, uin
     return OS_OK;
 }
 
+enum os_status kal42_ipc_io_stat(const struct gen_caller *caller, os_handle_t h, uint32_t *attr, uint32_t *valid,
+                                 uint64_t *size, uint64_t *allocated, uint64_t *created, uint64_t *accessed,
+                                 uint64_t *written)
+{
+    (void)caller; (void)h;
+    *attr = *valid = 0;
+    *size = *allocated = *created = *accessed = *written = 0;
+    return OS_OK;
+}
+
 /* The transport takes the request to the demultiplexer of the console, as
  * the server loop does, and copies the window of the server into the one of
  * the task. */

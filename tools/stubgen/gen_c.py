@@ -774,6 +774,12 @@ class _Api:
             self.e("        return ret;")
             self.e("    }")
         for c in st.campos:
+            if c.tipo == "u64":   # Spec SG, R2: the 8 bytes of a u64 output
+                palabra = f"rep.w[{self.wout[c.desde]}]"
+                self.e(f"    /* {c.nombre} <- {c.desde} */")
+                self.e(f"    gen_le_put(s_{p.nombre} + {c.offset}u, (uint32_t){palabra}, 4u);")
+                self.e(f"    gen_le_put(s_{p.nombre} + {c.offset + 4}u, (uint32_t)({palabra} >> 32), 4u);")
+                continue
             self.valor_campo(p, c)
             self.e(f"    gen_le_put(s_{p.nombre} + {c.offset}u, v, {c.ancho}u);")
         self.e(f"    if (n_{p.nombre} != 0 && gen_guest_write({dirp}, s_{p.nombre}, n_{p.nombre}) != 0) {{")

@@ -50,6 +50,7 @@
 
 #include <stdint.h>
 
+#include "gen_files_const.h"
 #include "os_tipos.h"
 
 /* Name rules of a volume (D-282), in three separate parts. */
@@ -62,30 +63,45 @@
 #define FILES_ROOT 0xFFFFFFFFu
 
 /*
- * Attributes of an entry (Spec H10, H10b; D-344, 4): the bits of the
- * attribute byte of a FAT directory entry (misc/fatspec.pdf, p. 23), which
- * are also those of OS/2 (FILE_READONLY to FILE_ARCHIVED of bsedos.h). A PFS
- * without attributes gives FILES_ATTR_ARCHIVE, or FILES_ATTR_DIRECTORY.
+ * Attributes of an entry (Spec H10, H10b; D-344, 4): since Spec SG (R2;
+ * D-352), the neutral flags of idl/core/files.toml, which are not the bits of
+ * FAT nor those of OS/2. A PFS without attributes gives FILES_ATTR_ARCHIVE, or
+ * FILES_ATTR_DIRECTORY.
  */
-#define FILES_ATTR_READONLY 0x01u
-#define FILES_ATTR_HIDDEN 0x02u
-#define FILES_ATTR_SYSTEM 0x04u
-#define FILES_ATTR_DIRECTORY 0x10u
-#define FILES_ATTR_ARCHIVE 0x20u
+#define FILES_ATTR_READONLY GEN_FILES_ATTR_READ_ONLY
+#define FILES_ATTR_HIDDEN GEN_FILES_ATTR_HIDDEN
+#define FILES_ATTR_SYSTEM GEN_FILES_ATTR_SYSTEM
+#define FILES_ATTR_DIRECTORY GEN_FILES_ATTR_DIRECTORY
+#define FILES_ATTR_ARCHIVE GEN_FILES_ATTR_ARCHIVE
 
 /* Bytes of the name of an entry of an enumeration. */
 #define FILES_ENTRY_NAME_MAX 255u
 
 /*
- * One entry of a directory (Spec H10, H10b; D-344, 4). date and time are
- * those of the last write in the 16-bit encoding that FAT (p. 25) and the
- * FDATE and FTIME of OS/2 share, or 0 if the volume keeps none.
+ * The metadata of a file or a directory (Spec SG, R2; D-352). The times are
+ * nanoseconds from 1 January 1970 in the civil time of the volume
+ * (idl/core/files.toml); valid says which ones mean something
+ * (GEN_FILES_VALID_*).
+ */
+struct files_stat {
+    uint32_t attr;                /* FILES_ATTR_* */
+    uint32_t valid;               /* GEN_FILES_VALID_* */
+    uint64_t size;                /* bytes of data; 0 for a directory */
+    uint64_t allocated;           /* bytes of the space the volume gave it */
+    uint64_t created, accessed, written;
+};
+
+/*
+ * One entry of a directory (Spec H10, H10b; D-344, 4). written is the time of
+ * the last write as in struct files_stat, and valid GEN_FILES_VALID_WRITTEN,
+ * or 0 if the volume keeps none (Spec SG, R2).
  */
 struct files_entry {
     uint32_t attr;                /* FILES_ATTR_* */
     uint64_t size;                /* bytes of data; 0 for a directory */
     uint64_t allocated;           /* bytes of the space the volume gave it */
-    uint32_t date, time;
+    uint32_t valid;               /* GEN_FILES_VALID_WRITTEN or 0 */
+    uint64_t written;
     uint32_t name_len;            /* bytes of name */
     char name[FILES_ENTRY_NAME_MAX];
 };
@@ -96,6 +112,11 @@ struct files_capacidades {
     uint32_t comparacion;      /* FILES_COMPARA_* */
     uint32_t nombre_max;       /* bytes of a name; a name has no «/» and no zero byte */
     uint64_t tam_max;          /* bytes of the largest file */
+    /* 1: quitar accepts a file that has users, whose identity goes on until
+     * the last one (Spec SG, 4.3). 0: the LFS refuses it with OS_BUSY. It is a
+     * limit of the PFS and not a rule of the contract: in FAT16 and in ram the
+     * identity is the place of the entry, which a new file could take. */
+    uint32_t remove_in_use;
 };
 
 struct files_pfs {
@@ -121,9 +142,9 @@ struct files_pfs {
      * (OS_NO_MEMORY without a free entry in ram). Not called on a read-only
      * volume. */
     enum os_status (*crear)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id);
-    /* Removes the file id and its data (the undo of crear); the use of id
-     * stays, and the LFS returns it with soltar. OS_OK, or the status of the
-     * failure; ram always answers OS_OK. */
+    /* Removes the file id and its data (the undo of crear and, since Spec SG,
+     * files_remove); the use of id stays, and the LFS returns it with release.
+     * OS_OK, or the status of the failure; ram always answers OS_OK. */
     enum os_status (*quitar)(void *ctx, uint32_t id);
     uint64_t (*tam)(void *ctx, uint32_t id);
     /* Copies n bytes of the file id from pos into buf; pos + n <= tam. OS_OK,
@@ -153,6 +174,16 @@ struct files_pfs {
      * its position falls. OS_OK, or the status of the failure.
      */
     enum os_status (*list)(void *ctx, uint32_t dir, uint32_t *cursor, struct files_entry *e, uint32_t *end);
+    /* The metadata of id, a file or a directory that is not FILES_ROOT (Spec
+     * SG, R2). OS_OK, or the status of the failure. */
+    enum os_status (*stat)(void *ctx, uint32_t id, struct files_stat *s);
+    /*
+     * OS_OK if the entry of the file id can go or change its name without
+     * leaving anything of it behind (Spec SG, 4.6 and 4.7), or
+     * OS_ACCESS_DENIED, or the status of a failure. It writes nothing. The LFS
+     * asks before files_remove; null: always. The undo of crear does not ask.
+     */
+    enum os_status (*can_unlink)(void *ctx, uint32_t id);
     /* Returns one use of id (D-344, 8); null if the identities need none. */
     void (*release)(void *ctx, uint32_t id);
 };

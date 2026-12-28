@@ -325,6 +325,42 @@ static int compatible(const struct files_fs *fs, uint32_t vol, uint32_t id, uint
     return 1;
 }
 
+/*
+ * The answer to the removal of the file (vol, id) because of its users (Spec
+ * SG, 4.3): OS_BUSY with one that denies it, or with any one if the PFS cannot
+ * remove a file in use; otherwise OS_OK.
+ */
+static enum os_status users_allow_remove(const struct files_fs *fs, uint32_t vol, uint32_t id)
+{
+    int any = !fs->vol[vol].pfs.cap->remove_in_use;
+    uint32_t i;
+
+    for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
+        const struct files_abierto *o = &fs->ab[i];
+
+        if (o->usado && o->vol == vol && o->id == id && (any || (o->niega & GEN_OBJREF_MODE_DENY_REMOVE)))
+            return OS_BUSY;
+    }
+    for (i = 0; i < FILES_MAX_RETENCIONES; i++) {
+        const struct files_retencion *r = &fs->ret[i];
+
+        if (r->usado && r->vol == vol && r->id == id && (any || (r->niega & GEN_OBJREF_MODE_DENY_REMOVE)))
+            return OS_BUSY;
+    }
+    return OS_OK;
+}
+
+/*
+ * 1 if the content of an existing file cannot change: its volume is read-only
+ * (D-289, 4, provisional) or it has FILES_ATTR_READONLY (Spec SG, 4.2). The one
+ * place of that check, for the opens, the replacements, the holds and the
+ * removals.
+ */
+static int content_protected(const struct files_pfs *pfs, uint32_t attr)
+{
+    return pfs->cap->solo_lectura || (attr & FILES_ATTR_READONLY) != 0;
+}
+
 /* --- Open (D-254, D-256, D-281) ----------------------------------------------------- */
 
 #define DISPOSICIONES (GEN_OBJREF_OPEN_EXISTING | GEN_OBJREF_OPEN_REPLACE | GEN_OBJREF_OPEN_CREATE)
@@ -382,8 +418,8 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
             st = OS_ALREADY_EXISTS;
         else if (!compatible(fs, vol, id, acc, n))
             st = OS_BUSY;
-        else if (pfs->cap->solo_lectura && ((acc & GEN_OBJREF_MODE_WRITE) || (d & GEN_OBJREF_OPEN_REPLACE)))
-            st = OS_ACCESS_DENIED;   /* D-289 (4), provisional */
+        else if (((acc & GEN_OBJREF_MODE_WRITE) || (d & GEN_OBJREF_OPEN_REPLACE)) && content_protected(pfs, attr))
+            st = OS_ACCESS_DENIED;
         if (st != OS_OK)
             goto release;
         act = (d & GEN_OBJREF_OPEN_REPLACE) ? GEN_OBJREF_ACTION_REPLACED : GEN_OBJREF_ACTION_EXISTED;
@@ -495,7 +531,7 @@ enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *
     st = OS_OK;
     if (attr & FILES_ATTR_DIRECTORY)
         st = OS_ACCESS_DENIED;   /* a directory is not held (D-334, 5) */
-    else if (pfs->cap->solo_lectura && (acc & GEN_OBJREF_MODE_WRITE))
+    else if ((acc & GEN_OBJREF_MODE_WRITE) && content_protected(pfs, attr))
         st = OS_ACCESS_DENIED;
     else if (!compatible(fs, vol, id, acc, n))
         st = OS_BUSY;
@@ -593,6 +629,55 @@ enum os_status files_list(const struct files_fs *fs, const char *ruta, uint32_t 
     else
         st = pfs->list(pfs->ctx, id, cursor, e, end);
     /* The call is the only user of the identities of the search (D-344, 8). */
+    release_id(fs, vol, id);
+    return st;
+}
+
+/* --- Removal and metadata (Spec SG, R2; D-352) ----------------------------------------- */
+
+enum os_status files_remove(struct files_fs *fs, const char *ruta, uint32_t largo)
+{
+    const struct files_pfs *pfs;
+    uint32_t vol = 0, id = 0, attr = 0;
+    enum os_status st;
+
+    if (largo == 0 || largo > FILES_RUTA_MAX)
+        return OS_INVALID_ARGUMENT;
+    if ((st = lookup_object(fs, ruta, largo, &vol, &id, &attr)) != OS_OK)
+        return st;   /* unchanged (D-332, 3) */
+    pfs = &fs->vol[vol].pfs;
+    /* Every check, before anything is written. */
+    if ((attr & FILES_ATTR_DIRECTORY) || content_protected(pfs, attr))
+        st = OS_ACCESS_DENIED;
+    else if ((st = users_allow_remove(fs, vol, id)) == OS_OK && pfs->can_unlink != 0)
+        st = pfs->can_unlink(pfs->ctx, id);
+    if (st == OS_OK)
+        st = pfs->quitar(pfs->ctx, id);
+    release_id(fs, vol, id);
+    return st;
+}
+
+static enum os_status stat_id(const struct files_fs *fs, uint32_t vol, uint32_t id, struct files_stat *s)
+{
+    const struct files_pfs *pfs = &fs->vol[vol].pfs;
+
+    s->attr = FILES_ATTR_DIRECTORY;
+    s->valid = 0;
+    s->size = s->allocated = 0;
+    s->created = s->accessed = s->written = 0;
+    return id == FILES_ROOT ? OS_OK : pfs->stat(pfs->ctx, id, s);
+}
+
+enum os_status files_stat(const struct files_fs *fs, const char *ruta, uint32_t largo, struct files_stat *s)
+{
+    uint32_t vol = 0, id = 0, attr = 0;
+    enum os_status st;
+
+    if (largo == 0 || largo > FILES_RUTA_MAX)
+        return OS_INVALID_ARGUMENT;
+    if ((st = lookup_object(fs, ruta, largo, &vol, &id, &attr)) != OS_OK)
+        return st;   /* unchanged (D-332, 3) */
+    st = stat_id(fs, vol, id, s);
     release_id(fs, vol, id);
     return st;
 }
@@ -846,6 +931,14 @@ enum os_status files_consultar(const struct files_fs *fs, uint32_t pid, os_handl
     *clase = FILES_CLASE_ARCHIVO;
     *flags = 0;
     return OS_OK;
+}
+
+enum os_status files_stat_handle(const struct files_fs *fs, uint32_t pid, os_handle_t h, struct files_stat *s)
+{
+    uint32_t k = 0;
+    enum os_status st = abierto(fs, pid, h, OBJREF_QUERY, &k);
+
+    return st != OS_OK ? st : stat_id(fs, fs->ab[k].vol, fs->ab[k].id, s);
 }
 
 enum os_status files_vaciar(const struct files_fs *fs, uint32_t pid, os_handle_t h)

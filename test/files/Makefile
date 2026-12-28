@@ -34,7 +34,7 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 
 .PHONY: all run autonomia
 all: $(OUT)/test_files $(OUT)/test_compartir $(OUT)/test_volumenes $(OUT)/test_fat16 $(OUT)/test_fat16_escritura \
-	$(OUT)/test_doswrite_fat $(OUT)/test_directories $(OUT)/test_fat16_sectors \
+	$(OUT)/test_doswrite_fat $(OUT)/test_directories $(OUT)/test_remove $(OUT)/test_fat16_sectors \
 	$(OUT)/test_fat16_same_writes $(OUT)/test_fat16_state
 
 $(OUT)/test_files: test_files.c os2abrir.h $(FUENTES) $(CABECERAS) $(OS2NAME)/os2name.c
@@ -64,11 +64,19 @@ $(OUT)/test_fat16_escritura: test_fat16_escritura.c $(FUENTES) $(CABECERAS) $(LI
 
 # Spec H10, H10b: directories, enumeration and the release of identities,
 # over the FAT16 template with a tree added by the test, and over ram.
-$(OUT)/test_directories: test_directories.c $(FUENTES) $(CABECERAS) $(LIB)/fat16.c $(LIB)/fat16.h \
+$(OUT)/test_directories: test_directories.c fat_tree.h $(FUENTES) $(CABECERAS) $(LIB)/fat16.c $(LIB)/fat16.h \
 		$(BLQ)/bloques.c $(BLQ)/particion.c $(BLQ)/bloques.h $(BLQ)/particion.h $(COMP)/comprobador.c \
 		$(COMP)/comprobador.h $(H9)/plantilla/indice.txt $(H9)/plantilla/sectores.bin
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(BLQ) -I$(COMP) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_directories.c \
+		$(FUENTES) $(LIB)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c $(COMP)/comprobador.c
+
+# Spec SG, R2: files.remove, files.stat and io.stat, over the same tree.
+$(OUT)/test_remove: test_remove.c fat_tree.h $(FUENTES) $(CABECERAS) $(LIB)/fat16.c $(LIB)/fat16.h \
+		$(BLQ)/bloques.c $(BLQ)/particion.c $(BLQ)/bloques.h $(BLQ)/particion.h $(COMP)/comprobador.c \
+		$(COMP)/comprobador.h $(H9)/plantilla/indice.txt $(H9)/plantilla/sectores.bin
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -I$(BLQ) -I$(COMP) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_remove.c \
 		$(FUENTES) $(LIB)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c $(COMP)/comprobador.c
 
 # Spec SC: the sectors that each request reads and writes.
@@ -135,6 +143,7 @@ run: all autonomia
 	$(OUT)/test_fat16_escritura
 	$(OUT)/test_doswrite_fat
 	$(OUT)/test_directories
+	$(OUT)/test_remove
 	$(OUT)/test_fat16_sectors
 	$(OUT)/test_fat16_same_writes
 	$(OUT)/test_fat16_state

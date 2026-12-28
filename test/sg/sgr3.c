@@ -135,6 +135,11 @@ static void c_level5(void)
     query_h("level5", h, 5, 260);
 }
 
+/* test/sg/image/sgi.c has the entry of the program in the image sg. */
+#ifdef SG_IMAGE
+#define sonda sgr3_sonda
+#endif
+
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
     static const struct { const char *name; void (*run)(void); } t[] = {

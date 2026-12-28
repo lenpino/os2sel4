@@ -92,3 +92,12 @@ carga implícitamente (decisión 7 de S6b).
 
 `out/test-dll/DOSCALLS.DLL` (S2) sigue siendo la DLL de prueba de `stubgen`:
 solo los stubs exportados.
+
+- `fileman.c` (Spec SG, R2; D-352): `DosDelete` (259), `DosForceDelete` (110),
+  which removes in the same way because there is no list of deleted files,
+  `DosQueryPathInfo` (223) and `DosQueryFileInfo` (279), local, over the private
+  stubs `DOS_DELETE_FILE` (`0xFFEB`), `DOS_STAT_PATH` (`0xFFEC`) and
+  `DOS_STAT_FILE` (`0xFFED`). The last two bring the neutral metadata; the
+  conversion to `FILESTATUS3` is `lib/os2name/os2stat.c`, linked into the DLL.
+  Only level 1 is supported; the others give 124. A buffer of 22 or 23 bytes
+  receives only its own bytes.

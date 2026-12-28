@@ -1932,8 +1932,8 @@ static uint32_t listar(void *ctx, const char *dir, uint32_t dlen, uint32_t *curs
     *end = 1;
     if (s == 32)
         return ERROR_PATH_NOT_FOUND;   /* an image without files has no volumes */
-    st = gen_files_list(s, *cursor, dir, dlen, &next, end, &e->attr, &e->size, &e->allocated, &e->date, &e->time,
-                        nombre, sizeof nombre, &e->name_len);
+    st = gen_files_list(s, *cursor, dir, dlen, &next, end, &e->attr, &e->size, &e->allocated, &e->valid,
+                        &e->written, nombre, sizeof nombre, &e->name_len);
     if (st != OS_OK)
         return apiret_de_files(st);
     for (uint32_t i = 0; i < e->name_len && i < OS2FIND_NAME_MAX; i++)
@@ -2110,6 +2110,85 @@ uint32_t os2proc_find_close(const struct gen_caller *caller, uint32_t hdir)
     struct os2exec_proc *p = proceso(caller);
 
     return p == 0 ? ERROR_INVALID_HANDLE : os2find_close(&finds[p - x.procs], hdir);
+}
+
+/* --- File management (Spec SG, R2; D-352) ----------------------------------------------- */
+
+/*
+ * The object that the name (len bytes) of the process p names, as the neutral
+ * path of files in neutral. Its length, or 0 with the reason in *m.
+ */
+static uint32_t resolve_object(const struct os2exec_proc *p, const uint8_t *name, uint32_t len, char *neutral,
+                               enum os2name_motivo *m)
+{
+    char full[OS2PATH_FULL_MAX];
+    uint32_t flen = 0, n;
+
+    *m = os2path_resolve(&mapa, &cwds[p - x.procs], (const char *)name, len, OS2PATH_OBJECT, full, &flen);
+    if (*m != OS2NAME_OK)
+        return 0;
+    if ((n = os2path_to_neutral(&mapa, full, flen, neutral)) == 0)
+        *m = OS2NAME_RUTA;   /* not reached: the resolver gives a mapped letter */
+    return n;
+}
+
+/* DosDelete and DosForceDelete. The APIRETs are those of the column «Delete» of Spec SG, 5. */
+uint32_t os2proc_delete_file(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char neutral[OS2PATH_NEUTRAL_MAX];
+    uint32_t n, s = servidor_files();
+    enum os2name_motivo m;
+    enum os_status st;
+
+    if (p == 0 || s == 32 || os2path_is_device((const char *)name, name_len))   /* a device: inferred */
+        return ERROR_PATH_NOT_FOUND;
+    if ((n = resolve_object(p, name, name_len, neutral, &m)) == 0)
+        return m == OS2NAME_CARACTER || m == OS2NAME_LARGO ? apiret_de_motivo(m) : ERROR_PATH_NOT_FOUND;
+    st = gen_files_remove(s, (const uint8_t *)neutral, n);
+    if (st == OS_NOT_FOUND)
+        return ERROR_FILE_NOT_FOUND;
+    return st == OS_NO_VOLUME ? ERROR_PATH_NOT_FOUND : apiret_de_files(st);
+}
+
+static void put_le(uint8_t *b, uint64_t v, uint32_t bytes)
+{
+    uint32_t i;
+
+    for (i = 0; i < bytes; i++)
+        b[i] = (uint8_t)(v >> (8u * i));
+}
+
+/* DosQueryPathInfo: the column «Query» of Spec SG, 5. DOSCALLS builds the structure of the program. */
+uint32_t os2proc_stat_path(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len, uint8_t *record,
+                           uint32_t record_cap, uint32_t *record_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char neutral[OS2PATH_NEUTRAL_MAX];
+    uint32_t n, s = servidor_files(), attr = 0, valid = 0, i;
+    uint64_t v[5] = { 0, 0, 0, 0, 0 };   /* size, allocated, created, accessed and written */
+    enum os2name_motivo m;
+    enum os_status st;
+
+    *record_len = 0;
+    if (p == 0 || s == 32)
+        return ERROR_PATH_NOT_FOUND;
+    if (os2path_is_device((const char *)name, name_len))
+        return ERROR_INVALID_ACCESS;   /* observed: 12 */
+    if ((n = resolve_object(p, name, name_len, neutral, &m)) == 0)
+        return m == OS2NAME_COMODIN ? ERROR_INVALID_PATH : apiret_de_motivo(m);
+    st = gen_files_stat(s, (const uint8_t *)neutral, n, &attr, &valid, &v[0], &v[1], &v[2], &v[3], &v[4]);
+    if (st != OS_OK)
+        return st == OS_NOT_FOUND ? ERROR_FILE_NOT_FOUND : apiret_de_files(st);
+    if (record_cap < 48u)
+        return ERROR_NOT_DOS_DISK;   /* not reached: the IDL gives 48 bytes */
+    /* Written after the last IPC, which reuses the segment of record (see registros). */
+    put_le(record, attr, 4);
+    put_le(record + 4, valid, 4);
+    for (i = 0; i < 5; i++)
+        put_le(record + 8 + 8 * i, v[i], 8);
+    *record_len = 48u;
+    return 0;
 }
 
 /* --- Child processes (Spec H7, R2; D-26, D-203, D-286, D-290 to D-292) ------------------ */

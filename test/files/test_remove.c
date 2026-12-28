@@ -1,0 +1,399 @@
+/*
+ * Host tests of files.remove, files.stat and io.stat in lib/files (Spec SG,
+ * R2; D-352): the protection asked by each user (GEN_OBJREF_MODE_DENY_REMOVE),
+ * the limit of the PFS that cannot remove a file in use, the read-only
+ * attribute in every open, the entries with extended attributes or a long
+ * name, the neutral times, the order and the number of the writes of a
+ * removal, and a failure in each one of them.
+ */
+
+#include "fat_tree.h"
+
+int prueba_fallas;
+int prueba_checks;
+
+#define DREM GEN_OBJREF_MODE_DENY_REMOVE
+#define NS 1000000000ull
+
+static enum os_status rm(const char *path)
+{
+    return files_remove(&fs, path, (uint32_t)strlen(path));
+}
+
+static enum os_status stat_of(const char *path, struct files_stat *s)
+{
+    return files_stat(&fs, path, (uint32_t)strlen(path), s);
+}
+
+/* The removal of path is refused with st: nothing written and no identity kept. */
+static int refused(const char *path, enum os_status st)
+{
+    uint32_t uses = uses_total();
+    unsigned w = disk.writes;
+    enum os_status got = rm(path);
+
+    if (got == st && disk.writes == w && uses_total() == uses)
+        return 1;
+    printf("  %s: %d en lugar de %d, %u escrituras, %u usos (antes %u)\n", path, (int)got, (int)st, disk.writes - w,
+           uses_total(), uses);
+    return 0;
+}
+
+/* ---- removal */
+
+static void remove_free_file(void)
+{
+    uint64_t before = 0, after = 0;
+    uint32_t d;
+
+    prepare();
+    CHECK_EQ(pfs.libre(pfs.ctx, &before), OS_OK);
+    CHECK_EQ(rm("/disk/sub/a.txt"), OS_OK);
+    CHECK_EQ(disk.writes, 3);   /* the entry, FAT1 and FAT2: 1 + 2 s (Spec SG, 6) */
+    CHECK_EQ(sub_entry(2)[0], 0xE5);
+    CHECK_EQ(exists("/disk/SUB/A.TXT", &d), OS_NOT_FOUND);
+    CHECK_EQ(pfs.libre(pfs.ctx, &after), OS_OK);
+    CHECK_EQ(after - before, CLUSTER_BYTES);
+    CHECK_EQ(uses_total(), 0);
+    CONSISTENT();
+    /* The entry and the cluster serve a new file. */
+    CHECK_EQ(open_h(1, "/disk/SUB/A.TXT", CREATE, RW), OS_OK);
+    files_cerrar(&fs, P1, hd(1));
+    /* An empty file: one write. */
+    disk.writes = 0;
+    CHECK_EQ(rm("/disk/SUB/A.TXT"), OS_OK);
+    CHECK_EQ(disk.writes, 1);
+    CONSISTENT();
+}
+
+static void refusals(void)
+{
+    char longest[FILES_RUTA_MAX + 2];
+
+    prepare();
+    CHECK(refused("/disk", OS_ACCESS_DENIED));             /* the root */
+    CHECK(refused("/disk/SUB", OS_ACCESS_DENIED));         /* a directory */
+    CHECK(refused("/disk/SUB/INNER", OS_ACCESS_DENIED));
+    CHECK(refused("/disk/SUB/NADA.TXT", OS_NOT_FOUND));
+    CHECK(refused("/disk/NADA/A.TXT", OS_PATH_NOT_FOUND));
+    CHECK(refused("/disk/SUB/A.TXT/X", OS_PATH_NOT_FOUND));
+    CHECK(refused("/nada/A.TXT", OS_NO_VOLUME));
+    CHECK(refused("/disk/SUB/", OS_INVALID_ARGUMENT));
+    CHECK(refused("", OS_INVALID_ARGUMENT));
+    CHECK(refused("/disk/NOMBRELARGO.TXT", OS_NAME_RANGE));
+    CHECK(refused("/disk/EA DATA. SF", OS_BUSY));          /* D-330 */
+    memset(longest, 'a', sizeof longest);
+    CHECK_EQ(files_remove(&fs, longest, sizeof longest), OS_INVALID_ARGUMENT);
+}
+
+/* The users of 4.3: with the flag, always BUSY; without it, the capability of the PFS. */
+static void in_use(void)
+{
+    prepare();
+    CHECK_EQ(open_h(1, "/disk/SUB/A.TXT", OPEN, R | DREM), OS_OK);
+    CHECK(refused("/disk/SUB/A.TXT", OS_BUSY));
+    /* The flag is no part of the sharing: another open with every access goes on. */
+    CHECK_EQ(open_p(P2, 1, "/disk/SUB/A.TXT", OPEN, RW | DREM, 0), OS_OK);
+    files_cerrar(&fs, P1, hd(1));
+    CHECK(refused("/disk/SUB/A.TXT", OS_BUSY));
+    files_cerrar(&fs, P2, hd(1));
+    /* A user without the flag: the identity of FAT16 is the place of the entry. */
+    CHECK_EQ(open_h(1, "/disk/SUB/A.TXT", OPEN, R), OS_OK);
+    CHECK(refused("/disk/SUB/A.TXT", OS_BUSY));
+    files_cerrar(&fs, P1, hd(1));
+    CHECK_EQ(hold(P2, "/disk/SUB/A.TXT", R | DREM), OS_OK);
+    CHECK(refused("/disk/SUB/A.TXT", OS_BUSY));
+    files_fin_proceso(&fs, P2);
+    CHECK_EQ(hold(P2, "/disk/SUB/A.TXT", R), OS_OK);
+    CHECK(refused("/disk/SUB/A.TXT", OS_BUSY));
+    /* The user of another file does not count. */
+    CHECK_EQ(open_h(1, "/disk/H9A.TXT", OPEN, RW | DREM), OS_OK);
+    files_fin_proceso(&fs, P2);
+    CHECK_EQ(rm("/disk/SUB/A.TXT"), OS_OK);
+    files_cerrar(&fs, P1, hd(1));
+    CONSISTENT();
+}
+
+/* A PFS that can remove a file in use: ram with another table of capabilities and a removal that only counts. */
+static struct files_pfs under;
+static uint32_t removals;
+
+static enum os_status counted_remove(void *ctx, uint32_t id)
+{
+    (void)ctx;
+    (void)id;
+    removals++;
+    return OS_OK;
+}
+
+static void removable_in_use(void)
+{
+    static struct files_ram r;
+    static struct files_fs f2;
+    static uint8_t blocks[FILES_BLOQUES(65536u) * FILES_BLOQUE];
+    static uint32_t next[FILES_BLOQUES(65536u)];
+    static struct files_capacidades cap;
+    struct files_stat s;
+    uint32_t v = 0, rights, action;
+    os_objid_t obj;
+
+    files_init(&f2, current, reservations, PIDS, SLOTS);
+    files_ram_init(&r, 65536u, blocks, next);
+    files_ram_pfs(&r, &under);
+    CHECK_EQ(files_montar(&f2, "ram", 3, &under, &v), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, CREATE, RW, 0, &obj, &rights, &action), OS_OK);
+    CHECK_EQ(files_remove(&f2, "/ram/A", 6), OS_BUSY);   /* ram: the limit of the PFS */
+    CHECK_EQ(files_stat(&f2, "/ram/A", 6, &s), OS_OK);
+    CHECK_EQ(s.attr, GEN_FILES_ATTR_ARCHIVE);
+    CHECK_EQ(s.valid, 0);
+    files_cerrar(&f2, P1, hd(1));
+    CHECK_EQ(files_remove(&f2, "/ram/A", 6), OS_OK);
+    CHECK_EQ(files_remove(&f2, "/ram/A", 6), OS_NOT_FOUND);
+
+    files_init(&f2, current, reservations, PIDS, SLOTS);
+    cap = *under.cap;
+    cap.remove_in_use = 1;
+    under.cap = &cap;
+    under.quitar = counted_remove;
+    CHECK_EQ(files_montar(&f2, "ram", 3, &under, &v), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, CREATE, RW, 0, &obj, &rights, &action), OS_OK);
+    CHECK_EQ(files_remove(&f2, "/ram/A", 6), OS_OK);     /* nobody asked: the LFS lets it go */
+    CHECK_EQ(removals, 1);
+    CHECK_EQ(files_abrir(&f2, P2, hd(1), "/ram/A", 6, OPEN, R | DREM, 0, &obj, &rights, &action), OS_OK);
+    CHECK_EQ(files_remove(&f2, "/ram/A", 6), OS_BUSY);   /* one user of two asked */
+    CHECK_EQ(removals, 1);
+    files_cerrar_proceso(&f2, P1);
+    files_cerrar_proceso(&f2, P2);
+}
+
+/* ---- read-only (Spec SG, 4.2) */
+
+static void read_only(void)
+{
+    static const uint32_t access[3] = { R, W, RW };
+    static const uint32_t actions[5] = { OPEN, REPLACE, CREATE, OPEN | CREATE, REPLACE | CREATE };
+    uint32_t a, d;
+
+    prepare();
+    CHECK_EQ(open_h(3, "/disk/SUB/A.TXT", OPEN, RW), OS_OK);   /* open before the attribute */
+    sub_entry(2)[11] = 0x21;
+    forget_copies();
+    disk.writes = 0;
+    CHECK(refused("/disk/SUB/A.TXT", OS_ACCESS_DENIED));   /* the attribute, before the use */
+    for (a = 0; a < 3; a++) {
+        for (d = 0; d < 5; d++) {
+            int replace = (actions[d] & REPLACE) != 0, exists_ok = (actions[d] & (OPEN | REPLACE)) != 0;
+            enum os_status want = !exists_ok ? OS_ALREADY_EXISTS
+                                  : replace || (access[a] & W) ? OS_ACCESS_DENIED : OS_OK;
+
+            CHECK_EQ(open_h(1, "/disk/SUB/A.TXT", actions[d], access[a]), want);
+            if (want == OS_OK)
+                files_cerrar(&fs, P1, hd(1));
+        }
+    }
+    CHECK_EQ(hold(P2, "/disk/SUB/A.TXT", RW), OS_ACCESS_DENIED);
+    CHECK_EQ(hold(P2, "/disk/SUB/A.TXT", R), OS_OK);
+    files_fin_proceso(&fs, P2);
+    CHECK_EQ(disk.writes, 0);
+    CHECK(memcmp(cluster(19), "hola\n", 5) == 0);
+    CHECK_EQ(write_all(3, "HOLA"), OS_OK);   /* observed: the earlier handle still writes */
+    files_cerrar(&fs, P1, hd(3));
+    CHECK_EQ(sub_entry(2)[11], 0x21);
+    CONSISTENT();
+}
+
+/* ---- extended attributes and long names (Spec SG, 4.6 and 4.7) */
+
+static uint8_t sum_of(const uint8_t *name)
+{
+    uint8_t s = 0;
+    uint32_t i;
+
+    for (i = 0; i < 11; i++)
+        s = (uint8_t)((s & 1 ? 0x80 : 0) + (s >> 1) + name[i]);
+    return s;
+}
+
+static void put_long(uint8_t *d, uint8_t sum)
+{
+    memset(d, 0xFF, 32);
+    d[0] = 0x41;
+    d[11] = 0x0F;
+    d[12] = 0;
+    d[13] = sum;
+    put16(d + 26, 0);
+}
+
+static void not_whole(void)
+{
+    uint32_t last = ENTRIES_PER_CLUSTER - 1u, e;
+
+    prepare();
+    put16(sub_entry(2) + 0x14, 7);
+    CHECK(refused("/disk/SUB/A.TXT", OS_ACCESS_DENIED));   /* extended attributes */
+    put16(sub_entry(2) + 0x14, 0);
+    /* A file whose entry is the first of the second cluster, with its long name at the end of the first. */
+    memcpy(sub_entry(last + 1u), sub_entry(2), 32);
+    for (e = 4; e < last; e++)
+        sub_entry(e)[0] = 0xE5;
+    sub_entry(2)[0] = 0xE5;
+    put_long(sub_entry(last), sum_of(sub_entry(last + 1u)));
+    forget_copies();
+    CHECK(refused("/disk/SUB/A.TXT", OS_ACCESS_DENIED));
+    /* Reading and writing do not touch the name. */
+    CHECK_EQ(open_h(1, "/disk/SUB/A.TXT", OPEN, RW), OS_OK);
+    CHECK_EQ(write_all(1, "HOLA"), OS_OK);
+    files_cerrar(&fs, P1, hd(1));
+    /* An orphan, whose checksum is of another name, and a long entry that is free: neither refuses. */
+    sub_entry(last)[13] ^= 0x55;
+    forget_copies();
+    disk.writes = 0;
+    CHECK_EQ(rm("/disk/SUB/A.TXT"), OS_OK);
+    CHECK_EQ(disk.writes, 3);
+    prepare();
+    memcpy(sub_entry(5), sub_entry(2), 32);
+    sub_entry(2)[0] = 0xE5;
+    put_long(sub_entry(4), sum_of(sub_entry(5)));
+    sub_entry(4)[0] = 0xE5;
+    forget_copies();
+    CHECK_EQ(rm("/disk/SUB/A.TXT"), OS_OK);
+}
+
+/* ---- a failure in each write (D-334, 15) */
+
+static void failure_in_each_write(void)
+{
+    unsigned n, total;
+
+    prepare();
+    /* 300 clusters from 21 on: their chain is in two sectors of the FAT. */
+    CHECK_EQ(open_p(P1, 1, "/disk/SUB/BIG.DAT", CREATE, RW, 300u * CLUSTER_BYTES), OS_OK);
+    files_cerrar(&fs, P1, hd(1));
+    disk.writes = 0;
+    CHECK_EQ(rm("/disk/SUB/BIG.DAT"), OS_OK);
+    total = disk.writes;
+    CHECK_EQ(total, 5);   /* 1 + 2 s */
+    CONSISTENT();
+    for (n = 1; n <= total; n++) {
+        enum os_status st;
+        uint32_t d;
+
+        prepare();
+        CHECK_EQ(open_p(P1, 1, "/disk/SUB/BIG.DAT", CREATE, RW, 300u * CLUSTER_BYTES), OS_OK);
+        files_cerrar(&fs, P1, hd(1));
+        disk.writes = 0;
+        disk.fail_n = n;
+        CHECK_EQ(rm("/disk/SUB/BIG.DAT"), OS_IO_ERROR);
+        disk.fail_n = 0;
+        CHECK_EQ(uses_total(), 0);
+        /* After a new mount: at most lost clusters, and copies of the FAT that differ. */
+        mount_disk();
+        (void)comp_comprobar(disk.d + (uint64_t)BOOT * BLQ_SECTOR, DISK_SECTORS - BOOT, &report);
+        CHECK_EQ(report.total, report.cuenta[COMP_PERDIDO] + report.cuenta[COMP_COPIAS]);
+        CHECK_EQ(exists("/disk/SUB/BIG.DAT", &d), n == 1 ? OS_OK : OS_NOT_FOUND);
+        CHECK_EQ(open_h(1, "/disk/SUB/NEW.TXT", CREATE, RW), OS_OK);
+        /* CORRUPT, and nothing written, where the copies of the FAT differ (D-333). */
+        st = write_all(1, "nuevo");
+        CHECK(st == OS_OK || (st == OS_CORRUPT && report.cuenta[COMP_COPIAS] != 0));
+        files_cerrar(&fs, P1, hd(1));
+        (void)comp_comprobar(disk.d + (uint64_t)BOOT * BLQ_SECTOR, DISK_SECTORS - BOOT, &report);
+        CHECK_EQ(report.cuenta[COMP_COMPARTIDO] + report.cuenta[COMP_CADENA] + report.cuenta[COMP_TAMANO], 0);
+    }
+}
+
+/* ---- metadata */
+
+static void metadata(void)
+{
+    struct files_stat s;
+    uint8_t *d;
+
+    prepare();
+    d = sub_entry(2);
+    CHECK_EQ(stat_of("/disk", &s), OS_OK);
+    CHECK(s.attr == GEN_FILES_ATTR_DIRECTORY && s.valid == 0 && s.size == 0 && s.allocated == 0);
+    CHECK_EQ(stat_of("/disk/SUB", &s), OS_OK);
+    CHECK_EQ(s.attr, GEN_FILES_ATTR_DIRECTORY);
+    CHECK_EQ(s.size, 0);
+    CHECK_EQ(s.allocated, 0);
+    CHECK_EQ(s.valid, GEN_FILES_VALID_WRITTEN);
+    CHECK_EQ(stat_of("/disk/SUB/A.TXT", &s), OS_OK);
+    CHECK_EQ(s.attr, GEN_FILES_ATTR_ARCHIVE);
+    CHECK_EQ(s.size, 5);
+    CHECK_EQ(s.allocated, CLUSTER_BYTES);
+    CHECK_EQ(s.valid, GEN_FILES_VALID_WRITTEN);
+    CHECK_EQ(s.written, 1744891200ull * NS);
+    CHECK_EQ(s.created, 0);
+    CHECK_EQ(stat_of("/disk/SUB/NADA", &s), OS_NOT_FOUND);
+    CHECK_EQ(stat_of("/disk/SUB/A.TXT/", &s), OS_INVALID_ARGUMENT);
+    /* Every field; the attributes one by one. */
+    d[11] = 0x27;
+    d[13] = 199;              /* 1.99 s */
+    put16(d + 14, 0xBF7D);    /* 23:59:58 */
+    put16(d + 16, 0x285D);    /* 29 February 2000 */
+    put16(d + 18, 0x0021);    /* 1 January 1980 */
+    put16(d + 22, 0x0001);    /* 00:00:02 */
+    put16(d + 24, 0xFF9F);    /* 31 December 2107 */
+    forget_copies();
+    CHECK_EQ(stat_of("/disk/SUB/A.TXT", &s), OS_OK);
+    CHECK_EQ(s.attr, GEN_FILES_ATTR_READ_ONLY | GEN_FILES_ATTR_HIDDEN | GEN_FILES_ATTR_SYSTEM | GEN_FILES_ATTR_ARCHIVE);
+    CHECK_EQ(s.valid, GEN_FILES_VALID_CREATED | GEN_FILES_VALID_ACCESSED | GEN_FILES_VALID_WRITTEN);
+    CHECK_EQ(s.created, 951868798ull * NS + 1990000000ull);
+    CHECK_EQ(s.accessed, 315532800ull * NS);
+    CHECK_EQ(s.written, 4354732802ull * NS);
+    /* Dates and times that no calendar has: no flag, and the others stay. */
+    put16(d + 14, 0xC000);    /* hour 24 */
+    put16(d + 18, 0x3C5E);    /* 30 February 2010 */
+    put16(d + 24, 0x0000);
+    forget_copies();
+    CHECK_EQ(stat_of("/disk/SUB/A.TXT", &s), OS_OK);
+    CHECK_EQ(s.valid, 0);
+    CHECK_EQ(s.created | s.accessed | s.written, 0);
+    /* 2100 is not a leap year; 1 March follows the 28th. */
+    put16(d + 24, (120u << 9) | (2u << 5) | 29u);
+    put16(d + 18, (120u << 9) | (3u << 5) | 1u);
+    forget_copies();
+    CHECK_EQ(stat_of("/disk/SUB/A.TXT", &s), OS_OK);
+    CHECK_EQ(s.valid, GEN_FILES_VALID_ACCESSED);
+    CHECK_EQ(s.accessed, 4107542400ull * NS);
+    CHECK_EQ(disk.writes, 0);
+    CHECK_EQ(uses_total(), 0);
+}
+
+static void metadata_of_handle(void)
+{
+    struct files_stat s, by_path;
+
+    prepare();
+    CHECK_EQ(open_h(1, "/disk/SUB/A.TXT", OPEN, W | DREM | DW), OS_OK);
+    CHECK_EQ(files_stat_handle(&fs, os_procid_index(P1), hd(1), &s), OS_OK);   /* QUERY, with any access */
+    CHECK_EQ(stat_of("/disk/SUB/A.TXT", &by_path), OS_OK);                     /* the users do not refuse it */
+    CHECK(memcmp(&s, &by_path, sizeof s) == 0);
+    /* A file that grows shows its new size at once (Spec SG, 4.8). */
+    CHECK_EQ(files_mover(&fs, os_procid_index(P1), hd(1), 0, 2, &(int64_t){ 0 }), OS_OK);
+    CHECK_EQ(write_all(1, "mundo"), OS_OK);
+    CHECK_EQ(files_stat_handle(&fs, os_procid_index(P1), hd(1), &s), OS_OK);
+    CHECK_EQ(s.size, 10);
+    files_cerrar(&fs, P1, hd(1));
+    CHECK_EQ(files_stat_handle(&fs, os_procid_index(P1), hd(1), &s), OS_INVALID_HANDLE);
+    CHECK_EQ(files_stat_handle(&fs, os_procid_index(P2), hd(1), &s), OS_INVALID_HANDLE);
+    CONSISTENT();
+}
+
+int main(void)
+{
+    read_template();
+    PRUEBA(remove_free_file);
+    PRUEBA(refusals);
+    PRUEBA(in_use);
+    PRUEBA(removable_in_use);
+    PRUEBA(read_only);
+    PRUEBA(not_whole);
+    PRUEBA(failure_in_each_write);
+    PRUEBA(metadata);
+    PRUEBA(metadata_of_handle);
+    CHECK_EQ(identity_of("/disk/SUB/A.TXT") != 0 && uses_of(0) == 0, 1);
+    free(template_bytes);
+    free(disk.d);
+    return PRUEBA_FIN();
+}

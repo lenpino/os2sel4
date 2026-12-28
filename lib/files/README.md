@@ -219,3 +219,28 @@ December 2026); the rest of the file is not translated.
 - **Tests.** `test_fat16_state.c` compares every copy with the disk after every
   request, and covers the failures, the capacity and a chain longer than the
   cache.
+
+## Removal and metadata (Spec SG, R2; D-352)
+
+- **`files_remove`** removes a file by its path. A read-only file, a directory,
+  a file of a read-only volume, and an entry that FAT16 cannot remove whole
+  (extended attributes or a long name) give `OS_ACCESS_DENIED`. Nothing is
+  written before every check has passed.
+- **A file in use.** `MODE_DENY_REMOVE` of an open or a hold says that its user
+  needs the file to stay; the removal then gives `OS_BUSY`. The flag is asked
+  by the personality, and is no part of the sharing of the opens. Without it
+  the PFS decides with its capability `remove_in_use`, which is 0 in the
+  volumes of today: their identity is the place of the entry, which a new file
+  could take. A search is a user of neither kind.
+- **Read-only files.** `files_abrir` refuses with `OS_ACCESS_DENIED` an open
+  that writes, replaces or truncates one.
+- **Metadata.** `struct files_stat` has the neutral attributes, two 64-bit
+  sizes, and three times in nanoseconds since 1970 of the civil time of the
+  volume, without a time zone. `valid` says which times exist: 0 is a time like
+  any other. The FAT16 PFS converts the fields of the entry; a field with an
+  impossible date is not valid. `ram` and `bootfs` keep no times.
+- **Order of the writes in FAT16.** First the entry, marked as free; then
+  its chain, as in a truncation. A failure leaves lost clusters, which the host
+  checker reports, and never an entry whose clusters are free.
+- Host tests: `test/files/test_remove.c`, with a fault in every write of the
+  removal.

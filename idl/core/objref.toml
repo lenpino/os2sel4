@@ -14,6 +14,8 @@ protocol = true
 # none is an invalid mode), the access denied to the other users
 # (MODE_DENY_READ, MODE_DENY_WRITE; none denies nothing) and MODE_DEVICE (the
 # volume itself, not a file). action: what the owner did.
+# MODE_DENY_REMOVE (Spec SG, R2; D-352): while this user has the file, nobody
+# removes or renames it. It does not take part in the sharing of the opens.
 [[constant]]
 name = "OPEN_EXISTING"
 value = 0x1
@@ -38,6 +40,9 @@ value = 0x8
 [[constant]]
 name = "MODE_DEVICE"
 value = 0x10
+[[constant]]
+name = "MODE_DENY_REMOVE"
+value = 0x20
 [[constant]]
 name = "ACTION_EXISTED"
 value = 1

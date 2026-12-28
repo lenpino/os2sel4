@@ -655,6 +655,12 @@ $PCWCC -i=$SG -fo="$OBJ/sg/sgr3.o" "$SG/sgr3.c"
 link sg/SGR3.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sg/sgr3.o" "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" \
     "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk" "@$SG/sg.lnk"
 
+# The guest of the contrast image sg (test/sg/image/README.md), for os2sel4
+# only: SG.EXE, with the cases of sgr1.c and sgr3.c. A new binary only (D-293).
+$PCWCC -i=$SG -dSG_IMAGE -fo="$OBJ/sg/sgi.o" "$SG/image/sgi.c"
+link sg/SG.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sg/sgi.o" "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk" "@$SG/sg.lnk"
+
 # The guest of the line input image h10c (Spec H10, H10c; test/h10c/README.md),
 # for os2sel4 only, into out/s0/h10c/: H10C.EXE, with the helpers of
 # test/h10/h10.o and KbdCharIn of TEXT32.LIB. A new binary only (D-293).

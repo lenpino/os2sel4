@@ -497,6 +497,27 @@ uint32_t os2proc_find_close(const struct gen_caller *caller, uint32_t hdir)
     return ERROR_INVALID_HANDLE;
 }
 
+/* Spec SG, R2: this image has no files, so there is nothing to remove or to query. */
+uint32_t os2proc_delete_file(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    (void)caller;
+    (void)name;
+    (void)name_len;
+    return ERROR_FILE_NOT_FOUND;
+}
+
+uint32_t os2proc_stat_path(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len, uint8_t *record,
+                           uint32_t record_cap, uint32_t *record_len)
+{
+    (void)caller;
+    (void)name;
+    (void)name_len;
+    (void)record;
+    (void)record_cap;
+    *record_len = 0;
+    return ERROR_FILE_NOT_FOUND;
+}
+
 /* Spec H10, H10d, d2, part 2 a and c: this image gives no signal, so the
  * monitor never asks; if it did, there would be nothing to deliver. */
 uint32_t os2proc_signal_take(const struct gen_caller *caller, uint32_t *deliver, uint32_t *signal, uint32_t *entry)

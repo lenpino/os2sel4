@@ -58,3 +58,18 @@ pasa al modo neutral de `objref.open` con `os2name_modo` (conversión
   in the last component.
 - Host tests in `test/os2name/test_os2path.c`, with the cases of H10 R1
   (`DIR.TXT`) as the oracle.
+
+## Files by path and metadata (Spec SG, R2; D-352)
+
+- `OS2PATH_OBJECT` of the resolver names a file or a directory, the root
+  included, for the calls that query or change it by path. The APIRETs of each
+  call are in section 5 of `docs/specs/SG.md`. `os2path_is_device` knows `CON`
+  only.
+- `os2stat.h`, `os2stat.c`: the only place that converts the neutral
+  attributes, times and sizes to the formats of OS/2 (`FDATE`, `FTIME`, the
+  attribute bits, the 32-bit size). The searches use it in `os2`, and
+  `guest/doscalls/fileman.c` in the program.
+- Every open and hold of the personality asks for `MODE_DENY_REMOVE`, so a file
+  in use gives 32 to `DosDelete`, as in ArcaOS.
+- Host tests: `test/os2name/test_os2stat.c` and the cases of `OS2PATH_OBJECT`
+  in `test_os2path.c`.

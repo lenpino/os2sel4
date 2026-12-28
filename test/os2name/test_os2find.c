@@ -11,6 +11,7 @@
 
 #include <string.h>
 
+#include "gen_files_const.h"
 #include "os2find.h"
 #include "prueba.h"
 
@@ -54,11 +55,12 @@ static uint32_t fake_list(void *ctx, const char *dir, uint32_t dlen, uint32_t *c
     if (*end)
         return 0;
     t += *cursor;
-    e->attr = t->attr;
+    /* The table has the values of OS/2; files gives its own. */
+    e->attr = (t->attr & 0x17u) | (t->attr & 0x20u ? GEN_FILES_ATTR_ARCHIVE : 0);
     e->size = t->size;
     e->allocated = t->alloc;
-    e->date = 0x5A92;
-    e->time = 0x6000;
+    e->valid = GEN_FILES_VALID_WRITTEN;
+    e->written = 1744977600ull * 1000000000u;   /* 18 April 2025, 12:00 */
     e->name_len = (uint32_t)strlen(t->name);
     memcpy(e->name, t->name, e->name_len);
     (*cursor)++;

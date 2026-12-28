@@ -10,6 +10,7 @@ static const struct files_capacidades capacidades_ram = {
     .comparacion = FILES_COMPARA_ASCII,
     .nombre_max = FILES_NOMBRE_MAX,
     .tam_max = UINT64_MAX,
+    .remove_in_use = 0,   /* the identity is the index, which a new file takes */
 };
 
 /* --- Blocks ------------------------------------------------------------------- */
@@ -241,14 +242,27 @@ static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct fil
         e->attr = FILES_ATTR_ARCHIVE;
         e->size = a->tam;
         e->allocated = (uint64_t)a->bloques * FILES_BLOQUE;
-        e->date = 0;
-        e->time = 0;
+        e->valid = 0;
+        e->written = 0;
         e->name_len = a->largo;
         copiar((uint8_t *)e->name, (const uint8_t *)a->nombre, a->largo);
         *cursor = i + 1;
         *end = 0;
         break;
     }
+    return OS_OK;
+}
+
+/* pfs.h (Spec SG, R2): what list shows of the file; the volume keeps no time. */
+static enum os_status stat(void *ctx, uint32_t id, struct files_stat *s)
+{
+    const struct files_ram *r = ctx;
+
+    s->attr = FILES_ATTR_ARCHIVE;
+    s->valid = 0;
+    s->size = r->arch[id].tam;
+    s->allocated = (uint64_t)r->arch[id].bloques * FILES_BLOQUE;
+    s->created = s->accessed = s->written = 0;
     return OS_OK;
 }
 
@@ -289,6 +303,8 @@ void files_ram_pfs(struct files_ram *r, struct files_pfs *pfs)
     pfs->escribir = escribir;
     pfs->libre = libre;
     pfs->list = list;
+    pfs->stat = stat;
+    pfs->can_unlink = 0;   /* an entry has nothing else */
     pfs->release = 0;   /* an index stays valid while the file exists */
 }
 

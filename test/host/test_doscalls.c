@@ -804,7 +804,7 @@ static void dos_open(void)
     CHECK_EQ(ft_registros[0].msg.label, 0x0806);
     CHECK_EQ(ft_registros[0].msg.w[0], GEN_SERVER_FILES);
     CHECK_EQ(ft_registros[0].msg.w[1], GEN_OBJREF_OPEN_REPLACE | GEN_OBJREF_OPEN_CREATE);
-    CHECK_EQ(ft_registros[0].msg.w[2], GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_WRITE);
+    CHECK_EQ(ft_registros[0].msg.w[2], GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_WRITE | GEN_OBJREF_MODE_DENY_REMOVE);
     CHECK_EQ(ft_registros[0].msg.w[3], 100);
     CHECK_EQ(ft_registros[0].msg.seg_len[0], 12);
     CHECK(memcmp(ft_registros[0].datos[0], "/ram/abc.tmp", 12) == 0);

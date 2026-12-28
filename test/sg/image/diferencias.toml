@@ -1,0 +1,202 @@
+# Classified differences between ArcaOS and the image sg (Spec SG). Read by
+# scripts/sg_contrastar.py: every difference must match one rule, and every
+# rule must match at least one difference. The first rule that matches counts.
+#
+# Classes:
+#   entorno       the machine or the environment of the run, not the system
+#   ronda         a call of a later round of SG (R3 or R4), provisional today:
+#                 1; its round removes the rule
+#   preparacion   the file does not have the attributes and the date that the
+#                 probe gives, because DosSetPathInfo is of R3; the value is
+#                 checked in full
+#   reloj         ArcaOS has a clock; os2sel4 gives the date of D-325
+#   declarada     a declared difference of docs/specs/SG.md
+#   sin_oraculo   ArcaOS ended the probe before this line, so there is
+#                 nothing to compare with
+
+[[diferencia]]
+caso = "cabecera"
+campo = "cpu1_*"
+clase = "entorno"
+motivo = "CPUID of each machine."
+
+[[diferencia]]
+caso = "prep"
+campo = "top_rc"
+arcaos = "0"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "DosCreateDir is of R4. The disk of scripts/sg.py has the directory."
+
+[[diferencia]]
+caso = "prep"
+campo = "*"
+arcaos = "(falta)"
+clase = "ronda"
+motivo = "The preparation of the probe reports each DosCreateDir and DosSetPathInfo that fails, and the replacement of the read-only file that the disk already has."
+
+[[diferencia]]
+sonda = "SGR1.a"
+caso = ["a.*.rename", "a.*.move", "a.*.set"]
+campo = "*rc"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "DosMove and DosSetPathInfo are of R3."
+
+[[diferencia]]
+sonda = "SGR1.b"
+caso = "b.cleared"
+campo = "*"
+clase = "ronda"
+motivo = "DosSetPathInfo is of R3: the file keeps read-only, so its delete gives 5."
+
+[[diferencia]]
+caso = ["f.*", "n.*"]
+campo = "set_rc"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "DosSetFileInfo and DosSetPathInfo are of R3."
+
+[[diferencia]]
+sonda = "SGR3.names"
+caso = "n.*"
+campo = "rmdir_rc"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "DosDeleteDir is of R4."
+
+[[diferencia]]
+sonda = "SGR1.*"
+caso = ["a.*", "b.keep"]
+campo = "*_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.*"
+caso = ["a.*", "b.keep"]
+campo = "*_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = "i.ro_*"
+campo = "action"
+os2sel4 = "0xEEEEEEEE"
+clase = "declarada"
+motivo = "A failed DosOpen: ArcaOS writes an unrelated value; os2sel4 leaves the output as it was (as in H9b)."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = "i.ro_*"
+campo = "write_rc"
+os2sel4 = "(falta)"
+clase = "declarada"
+motivo = "A failed DosOpen: ArcaOS writes an unrelated handle, and the probe writes on it; os2sel4 leaves the output as it was."
+
+[[diferencia]]
+campo = "written_to"
+caso = "f.*"
+arcaos = "24"
+os2sel4 = "0"
+clase = "declarada"
+motivo = "A failed query: ArcaOS writes in the buffer; os2sel4 writes nothing (Spec SG, 4.9)."
+
+[[diferencia]]
+caso = ["f.cb23", "f.path_cb23"]
+campo = "written_to"
+arcaos = "24"
+os2sel4 = "23"
+clase = "declarada"
+motivo = "os2sel4 never writes past the buffer (precision 4 of the review of SG)."
+
+[[diferencia]]
+caso = ["f.cb22", "f.path_cb22"]
+campo = "written_to"
+arcaos = "24"
+os2sel4 = "22"
+clase = "declarada"
+motivo = "os2sel4 never writes past the buffer."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.root"
+campo = "data"
+os2sel4 = "\"00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00\""
+clase = "declarada"
+motivo = "The root has no entry, so it has no date; ArcaOS gives the date of an earlier query."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.level2*"
+campo = "*"
+clase = "declarada"
+motivo = "Only level 1 is supported; the others give 124."
+
+[[diferencia]]
+caso = ["f.grown_handle", "f.grown_path", "f.grown_closed"]
+campo = "data"
+os2sel4 = "\"00 00 00 00 00 00 00 00 21 00 00 00 14 00 00 00 00 08 00 00 20 00 00 00\""
+clase = "declarada"
+motivo = "os2sel4 shows a change at once, by path too; ArcaOS after the close (Spec SG, 4.8; D-323). The date is that of D-325."
+
+[[diferencia]]
+sonda = "SGR3.grown"
+caso = "f.grown"
+campo = "search_size"
+arcaos = "10"
+os2sel4 = "20"
+clase = "declarada"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR3.grown"
+caso = "f.grown"
+campo = "search_*"
+clase = "preparacion"
+motivo = "ARCHIVE and the date of D-325."
+
+[[diferencia]]
+caso = ["f.cb22", "f.path_cb22"]
+campo = "data"
+os2sel4 = "\"00 00 00 00 00 00 00 00 21 00 00 00 0A 00 00 00 00 08 00 00 20 00\""
+clase = "preparacion"
+motivo = "ARCHIVE and the date of D-325; 22 bytes."
+
+[[diferencia]]
+caso = ["f.cb23", "f.path_cb23"]
+campo = "data"
+os2sel4 = "\"00 00 00 00 00 00 00 00 21 00 00 00 0A 00 00 00 00 08 00 00 20 00 00\""
+clase = "preparacion"
+motivo = "ARCHIVE and the date of D-325; 23 bytes."
+
+[[diferencia]]
+caso = "f.*"
+campo = "data"
+os2sel4 = "\"00 00 00 00 00 00 00 00 21 00 00 00 0A 00 00 00 00 08 00 00 20 00 00 00\""
+clase = "preparacion"
+motivo = "ARCHIVE and the date of D-325."
+
+[[diferencia]]
+sonda = "SGR3.stdout"
+caso = "f.stdout_file"
+campo = "*"
+clase = "entorno"
+motivo = "In ArcaOS the standard output was a file; here it is the console, a device: 6."
+
+[[diferencia]]
+sonda = "SGR3.devnul"
+caso = "f.nul"
+campo = "*"
+clase = "declarada"
+motivo = "os2sel4 has no device NUL."
+
+[[diferencia]]
+caso = ["f.*", "fin"]
+campo = "*"
+arcaos = "(falta)"
+clase = "sin_oraculo"
+motivo = "SGR1.EXE ended in f.level4, and SGR3.EXE in f.level5 and in f.level3. The same cases by handle are in SGR3."

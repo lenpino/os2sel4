@@ -83,7 +83,8 @@ enum os2name_motivo os2name_read_raw(int (*leer)(uint32_t addr, void *buf, uint3
  * fsOpenMode, already checked by the bits table of the map, to the neutral
  * mode of objref.open (idl/core/objref.toml, D-281): access 0, 1 and 2 ->
  * read, write, both; sharing 1 to 4 -> deny both, deny write, deny read,
- * none; bit 15 (OPEN_FLAGS_DASD) -> device. Any other access or sharing gives
+ * none, always with deny remove (Spec SG, 4.3; observed in ArcaOS: a file in
+ * use is not deleted, 32); bit 15 (OPEN_FLAGS_DASD) -> device. Any other access or sharing gives
  * a mode without access, which files rejects (INVALID_ARGUMENT, 12). The
  * other bits (inheritance, cache, fail-on-error, write-through and the
  * locality) have no effect in files and are dropped.

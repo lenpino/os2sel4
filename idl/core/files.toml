@@ -61,6 +61,40 @@ name = "files"
 id = 19
 protocol = true
 
+# Spec SG, R2 (D-352): the metadata of a file or a directory.
+#
+# Attributes: neutral flags, with values of this protocol. A PFS converts the
+# ones of its volume, and a personality the ones of its API.
+[[constant]]
+name = "ATTR_READ_ONLY"
+value = 0x1
+[[constant]]
+name = "ATTR_HIDDEN"
+value = 0x2
+[[constant]]
+name = "ATTR_SYSTEM"
+value = 0x4
+[[constant]]
+name = "ATTR_ARCHIVE"
+value = 0x8
+[[constant]]
+name = "ATTR_DIRECTORY"
+value = 0x10
+# Times: a 64-bit count of nanoseconds from 1 January 1970, 00:00:00, in the
+# civil time of the volume, what a clock on the wall would show: no time zone,
+# no summer time and no leap seconds. It is not UTC. valid has one flag for
+# each time; the value of a time without its flag means nothing, and 0 with its
+# flag is 1 January 1970.
+[[constant]]
+name = "VALID_CREATED"
+value = 0x1
+[[constant]]
+name = "VALID_ACCESSED"
+value = 0x2
+[[constant]]
+name = "VALID_WRITTEN"
+value = 0x4
+
 [[op]]
 name = "hold"
 id = 1
@@ -114,11 +148,9 @@ out = [
 # after it; end = 1, and nothing else, when none is left. files keeps no state
 # between calls: the cursor is the whole search, and an entry created or
 # removed between two calls is seen or not as its position falls. attr: the
-# bits of the attribute byte of a FAT entry, which are those of OS/2 (0x01
-# read only, 0x02 hidden, 0x04 system, 0x10 directory, 0x20 archive); size
-# and allocated in bytes; date and time of the last write in the encoding of
-# FAT and of FDATE and FTIME, 0 if the volume keeps none; entry, the name as
-# the volume keeps it. No OS/2 semantics: wildcards, attributes asked for and
+# flags ATTR_*; size and allocated in bytes; written, the time of the last
+# write, and valid, VALID_WRITTEN or 0 (Spec SG, R2); entry, the name as the
+# volume keeps it. No OS/2 semantics: wildcards, attributes asked for and
 # FILEFINDBUF3 are the personality's. PATH_NOT_FOUND: the directory does not
 # exist or is a file. Callers: the personality and native clients.
 [[op]]
@@ -137,7 +169,47 @@ out = [
   { name = "attr", type = "u32" },
   { name = "size", type = "u64" },
   { name = "allocated", type = "u64" },
-  { name = "date", type = "u32" },
-  { name = "time", type = "u32" },
+  { name = "valid", type = "u32" },
+  { name = "written", type = "u64" },
   { name = "entry", type = "bytes", max = 255 },
+]
+
+# Spec SG, R2 (D-352): removes the file «name» and frees its space. Everything
+# that refuses it is checked before the first write, and then nothing changes.
+# BUSY: a user of the file has it with MODE_DENY_REMOVE, or the volume cannot
+# remove a file in use. ACCESS_DENIED: a directory, a file with
+# ATTR_READ_ONLY, a read-only volume, or an entry that the volume cannot remove
+# whole (FAT16: with extended attributes or with a long name). Callers: the
+# personality and native clients.
+[[op]]
+name = "remove"
+id = 5
+reply = true
+errors = ["INVALID_ARGUMENT", "NOT_FOUND", "PATH_NOT_FOUND", "ACCESS_DENIED", "BUSY", "NAME_RANGE", "NO_VOLUME",
+          "CORRUPT", "IO_ERROR", "INVALID_NAME", "QUOTA_EXCEEDED"]
+in = [
+  { name = "name", type = "bytes", max = 264 },
+]
+
+# Spec SG, R2 (D-352): the metadata of the file or directory «name»; the root
+# of a volume is a directory without times. size and allocated in bytes, 0 for
+# a directory. The users of the file never refuse it. Callers: the personality
+# and native clients.
+[[op]]
+name = "stat"
+id = 6
+reply = true
+errors = ["INVALID_ARGUMENT", "NOT_FOUND", "PATH_NOT_FOUND", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR",
+          "INVALID_NAME", "BUSY", "QUOTA_EXCEEDED"]
+in = [
+  { name = "name", type = "bytes", max = 264 },
+]
+out = [
+  { name = "attr",      type = "u32" },
+  { name = "valid",     type = "u32" },
+  { name = "size",      type = "u64" },
+  { name = "allocated", type = "u64" },
+  { name = "created",   type = "u64" },
+  { name = "accessed",  type = "u64" },
+  { name = "written",   type = "u64" },
 ]

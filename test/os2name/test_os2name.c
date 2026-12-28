@@ -182,15 +182,16 @@ static void lectura(void)
 static void modos(void)
 {
     const uint32_t R = GEN_OBJREF_MODE_READ, W = GEN_OBJREF_MODE_WRITE, DR = GEN_OBJREF_MODE_DENY_READ,
-                   DW = GEN_OBJREF_MODE_DENY_WRITE, DEV = GEN_OBJREF_MODE_DEVICE;
+                   DW = GEN_OBJREF_MODE_DENY_WRITE, DEV = GEN_OBJREF_MODE_DEVICE,
+                   DD = GEN_OBJREF_MODE_DENY_REMOVE;   /* always, with a valid mode (Spec SG, 4.3) */
     uint32_t s;
 
     /* Access in bits 2-0 and sharing in bits 6-4 (docs/fuentes.md, «DosOpen, fsOpenMode»). */
-    CHECK_EQ(os2name_modo(0x10u), R | DR | DW);
-    CHECK_EQ(os2name_modo(0x21u), W | DW);
-    CHECK_EQ(os2name_modo(0x32u), R | W | DR);
-    CHECK_EQ(os2name_modo(0x40u), R);
-    CHECK_EQ(os2name_modo(0x42u), R | W);
+    CHECK_EQ(os2name_modo(0x10u), R | DR | DW | DD);
+    CHECK_EQ(os2name_modo(0x21u), W | DW | DD);
+    CHECK_EQ(os2name_modo(0x32u), R | W | DR | DD);
+    CHECK_EQ(os2name_modo(0x40u), R | DD);
+    CHECK_EQ(os2name_modo(0x42u), R | W | DD);
     /* Invalid access or sharing: a mode without access, rejected by files (12). */
     CHECK_EQ(os2name_modo(0x43u), 0);
     CHECK_EQ(os2name_modo(0x47u), 0);
@@ -199,9 +200,9 @@ static void modos(void)
             CHECK_EQ(os2name_modo((s << 4) | 0x2u), 0);
     }
     /* DASD gives the device, also with an invalid mode; the other bits are dropped. */
-    CHECK_EQ(os2name_modo(0x8040u), R | DEV);
+    CHECK_EQ(os2name_modo(0x8040u), R | DEV | DD);
     CHECK_EQ(os2name_modo(0x8003u), DEV);
-    CHECK_EQ(os2name_modo(0x40u | 0x80u | 0x2000u | 0x4000u | 0x1000u | 0x300u | 0x8u | 0x10000u | 0x40000u), R);
+    CHECK_EQ(os2name_modo(0x40u | 0x80u | 0x2000u | 0x4000u | 0x1000u | 0x300u | 0x8u | 0x10000u | 0x40000u), R | DD);
 }
 
 /* --- Target of DosDupHandle (Spec H7, R3) ------------------------------------------ */

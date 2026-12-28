@@ -129,7 +129,7 @@ enum os2name_motivo os2path_resolve(const struct os2path_map *map, const struct 
         if (use == OS2PATH_FILE || use == OS2PATH_PATTERN)
             return OS2NAME_VACIO;
         if (n == 0)
-            return OS2NAME_RUTA;
+            return use == OS2PATH_OBJECT ? OS2NAME_VACIO : OS2NAME_RUTA;
         *out_len = k;
         return OS2NAME_OK;
     }
@@ -141,7 +141,7 @@ enum os2name_motivo os2path_resolve(const struct os2path_map *map, const struct 
         last = end == n;
         for (i = start; i < end; i++) {
             if (in[i] == '*' || in[i] == '?') {
-                if (use == OS2PATH_FILE)
+                if (use == OS2PATH_FILE || use == OS2PATH_OBJECT)
                     return OS2NAME_COMODIN;   /* any position, as os2name_canonico (Spec S12, R4) */
                 if (!last || use == OS2PATH_DIRECTORY)
                     return OS2NAME_RUTA;      /* inferred, not observed */
@@ -157,10 +157,15 @@ enum os2name_motivo os2path_resolve(const struct os2path_map *map, const struct 
         if (last)
             break;
     }
-    if (use != OS2PATH_DIRECTORY && k == 3)
+    if (use != OS2PATH_DIRECTORY && use != OS2PATH_OBJECT && k == 3)
         return OS2NAME_VACIO;   /* «X:\SUB\..»-like names of a pattern that end at the root */
     *out_len = k;
     return OS2NAME_OK;
+}
+
+int os2path_is_device(const char *in, uint32_t n)
+{
+    return n == 3 && upper(in[0]) == 'C' && upper(in[1]) == 'O' && upper(in[2]) == 'N';
 }
 
 uint32_t os2path_to_neutral(const struct os2path_map *map, const char *full, uint32_t len, char *out)

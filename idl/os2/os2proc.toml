@@ -599,3 +599,35 @@ errors = []
 in = [
   { name = "signal", type = "u32" },
 ]
+
+# --- File management (Spec SG, R2; D-352) ------------------------------------
+# DosDelete and DosForceDelete: os2 resolves the name of the program and
+# files removes the file. DOSCALLS gives the length of the name
+# (guest/doscalls/fileman.c). The APIRETs are those of ArcaOS (Spec SG, 5).
+[[op]]
+name = "delete_file"
+id = 31
+reply = true
+errors = ["ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED", "ERROR_NOT_DOS_DISK",
+          "ERROR_SHARING_VIOLATION", "ERROR_INVALID_NAME", "ERROR_FILENAME_EXCED_RANGE"]
+in = [
+  { name = "name", type = "bytes", max = 260 },
+]
+
+# DosQueryPathInfo: the metadata of files.stat in record, 48 bytes
+# little-endian with the layout of FILE_STAT (api/doscalls.toml), the same
+# that io.stat gives for a handle. DOSCALLS checks the level and the buffer,
+# and converts the times and the attributes (lib/os2name/os2stat).
+[[op]]
+name = "stat_path"
+id = 32
+reply = true
+errors = ["ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND", "ERROR_INVALID_ACCESS", "ERROR_INVALID_DRIVE",
+          "ERROR_NOT_DOS_DISK", "ERROR_SHARING_VIOLATION", "ERROR_INVALID_NAME", "ERROR_FILENAME_EXCED_RANGE",
+          "ERROR_INVALID_PATH"]
+in = [
+  { name = "name", type = "bytes", max = 260 },
+]
+out = [
+  { name = "record", type = "bytes", max = 48 },
+]

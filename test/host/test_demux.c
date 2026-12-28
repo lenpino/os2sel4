@@ -166,6 +166,22 @@ enum os_status kal42_ipc_io_query(const struct gen_caller *caller, os_handle_t h
     return estado_forzado;
 }
 
+enum os_status kal42_ipc_io_stat(const struct gen_caller *caller, os_handle_t h, uint32_t *attr, uint32_t *valid,
+                                 uint64_t *size, uint64_t *allocated, uint64_t *created, uint64_t *accessed,
+                                 uint64_t *written)
+{
+    registrar("io.stat", caller);
+    ult.a[0] = os_handle_v(h);
+    *attr = 0x9;
+    *valid = 0x5;
+    *size = 1;
+    *allocated = 2;
+    *created = 3;
+    *accessed = 4;
+    *written = 0x123456789ABCDEF0ull;
+    return estado_forzado;
+}
+
 enum os_status kal42_ipc_objref_add(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, os_objid_t obj,
                                     uint32_t rights)
 {

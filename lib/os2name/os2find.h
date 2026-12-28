@@ -44,11 +44,12 @@
 #define OS2FIND_ERROR_BUFFER_OVERFLOW 111u
 #define OS2FIND_ERROR_NO_MORE_SEARCH_HANDLES 113u
 
-/* An entry of files.list. */
+/* An entry of files.list, in its neutral form: os2find converts it (os2stat.h). */
 struct os2find_entry {
     uint32_t attr;
     uint64_t size, allocated;
-    uint32_t date, time;                   /* FAT format: the last write */
+    uint32_t valid;                        /* GEN_FILES_VALID_WRITTEN or 0 (Spec SG, R2) */
+    uint64_t written;                      /* the last write, neutral (idl/core/files.toml) */
     uint32_t name_len;
     char name[OS2FIND_NAME_MAX];
 };

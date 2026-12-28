@@ -60,7 +60,8 @@
 #define FILES_RUTA_MAX 264u
 
 #define FILES_ACCESO_MASCARA (GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_WRITE)
-#define FILES_NIEGA_MASCARA (GEN_OBJREF_MODE_DENY_READ | GEN_OBJREF_MODE_DENY_WRITE)
+/* GEN_OBJREF_MODE_DENY_REMOVE is no part of the sharing of the opens (Spec SG, 4.3). */
+#define FILES_NIEGA_MASCARA (GEN_OBJREF_MODE_DENY_READ | GEN_OBJREF_MODE_DENY_WRITE | GEN_OBJREF_MODE_DENY_REMOVE)
 
 /* io.query: class 1 file (idl/core/io.toml). */
 #define FILES_CLASE_ARCHIVO 1u
@@ -76,7 +77,7 @@ struct files_abierto {
     int usado;
     uint32_t vol, id;             /* the file: its volume and its id in the PFS */
     uint32_t acceso;              /* GEN_OBJREF_MODE_READ and _WRITE */
-    uint32_t niega;               /* GEN_OBJREF_MODE_DENY_READ and _DENY_WRITE */
+    uint32_t niega;               /* GEN_OBJREF_MODE_DENY_* */
     uint64_t pos;
     uint32_t refs;                /* references to it (Spec H7, R3; D-287) */
 };
@@ -133,7 +134,8 @@ enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t la
  * or: OS_INVALID_ARGUMENT (invalid disposition, mode or path), OS_NOT_SUPPORTED
  * (GEN_OBJREF_MODE_DEVICE), OS_ACCESS_DENIED (create or replace with cbfile != 0
  * and read-only access; or a create, a replace or a write access on a
- * read-only volume, D-289, 4; or a directory, Spec H10, H10b), OS_NOT_FOUND
+ * read-only volume, D-289, 4; or a write access or a replace on a file with
+ * FILES_ATTR_READONLY, Spec SG, 4.2; or a directory, Spec H10, H10b), OS_NOT_FOUND
  * (missing file without create), OS_PATH_NOT_FOUND (a component before the
  * last that does not exist or is not a directory), OS_NO_VOLUME (a volume
  * that is not mounted), OS_NAME_RANGE (a name longer
@@ -154,8 +156,8 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
  * sharing of modo (GEN_OBJREF_MODE_*). OS_OK, or: OS_INVALID_ARGUMENT
  * (invalid mode or path, or GEN_OBJREF_MODE_DEVICE), OS_NOT_FOUND (no such
  * file), OS_PATH_NOT_FOUND (as in files_abrir), OS_NO_VOLUME, OS_NAME_RANGE or the failure of the PFS (as in
- * files_abrir), OS_ACCESS_DENIED (write access on a read-only volume, or a
- * directory), OS_BUSY
+ * files_abrir), OS_ACCESS_DENIED (write access on a read-only volume or file,
+ * or a directory), OS_BUSY
  * (sharing) or OS_QUOTA_EXCEEDED (no free hold). Only files_fin_proceso frees it.
  * With OS_OK, *ret is the identifier of the hold and *archivo the identity of
  * the file within its volume (volume index in the high 32 bits, id of the PFS
@@ -202,6 +204,28 @@ enum os_status files_existe(const struct files_fs *fs, const char *ruta, uint32_
  */
 enum os_status files_list(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *cursor,
                           struct files_entry *e, uint32_t *end);
+
+/*
+ * files.remove (Spec SG, R2; D-352): removes the file of ruta and frees its
+ * space. Every check comes before the first write. OS_OK, or:
+ * OS_INVALID_ARGUMENT (invalid path); OS_NOT_FOUND, OS_PATH_NOT_FOUND,
+ * OS_NO_VOLUME, OS_NAME_RANGE or the failure of the PFS (as in files_abrir);
+ * OS_ACCESS_DENIED (a directory, the root included; a read-only volume; a file
+ * with FILES_ATTR_READONLY; or an entry that the PFS cannot remove whole);
+ * OS_BUSY (a user with GEN_OBJREF_MODE_DENY_REMOVE; or any user, if the PFS
+ * cannot remove a file in use).
+ */
+enum os_status files_remove(struct files_fs *fs, const char *ruta, uint32_t largo);
+
+/*
+ * files.stat (Spec SG, R2; D-352): the metadata of the file or directory of
+ * ruta. The root of a volume has the attribute FILES_ATTR_DIRECTORY, size 0
+ * and no times. No user of the file refuses it. The statuses of files_existe.
+ */
+enum os_status files_stat(const struct files_fs *fs, const char *ruta, uint32_t largo, struct files_stat *s);
+
+/* io.stat (Spec SG, R2): the same of the open file of (pid, h), with the right QUERY. */
+enum os_status files_stat_handle(const struct files_fs *fs, uint32_t pid, os_handle_t h, struct files_stat *s);
 
 /*
  * objref.add (Spec H7, R3; D-287): one more reference (proc, h) to the open

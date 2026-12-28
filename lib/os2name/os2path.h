@@ -56,12 +56,20 @@ struct os2path_cwd {
     char dir[OS2PATH_MAPPED_MAX][OS2PATH_DIR_MAX];
 };
 
-/* How a name is used: a file (DosOpen, DosExecPgm), a directory (DosSetCurrentDir) or a pattern (DosFindFirst). */
+/*
+ * How a name is used: a file (DosOpen, DosExecPgm), a directory
+ * (DosSetCurrentDir), a pattern (DosFindFirst), or an object of either kind
+ * (DosDelete, DosQueryPathInfo; Spec SG, R2).
+ */
 enum os2path_use {
     OS2PATH_FILE = 0,
     OS2PATH_DIRECTORY,
     OS2PATH_PATTERN,
+    OS2PATH_OBJECT,
 };
+
+/* 1 if the name in (n bytes) is that of a device: CON, the only one with an observation (D-341, 2; Spec SG, 5). */
+int os2path_is_device(const char *in, uint32_t n);
 
 /*
  * A process without a parent (D-339, 4; D-344, 2): the current drive is C:
@@ -77,7 +85,8 @@ int os2path_cwd_init(struct os2path_cwd *cwd, const struct os2path_map *map);
  * VACIO, no name for a file («», «X:», «\», «X:\»); UNIDAD, a letter without
  * a volume; RUTA, «..» above the root, a separator at the end or two together,
  * a wildcard of a pattern before its last component or in a directory, and
- * for a directory the empty name; COMODIN, a wildcard in a file name; CARACTER, a byte that no name may have
+ * for a directory the empty name; COMODIN, a wildcard in the name of a file or an
+ * object, whose empty name is VACIO and which may name the root; CARACTER, a byte that no name may have
  * («"», «<», «>», «|», «:» after the drive, or a control character); LARGO, a
  * component over CCHMAXPATHCOMP - 1, a name or a full path over CCHMAXPATH -
  * 1; DIRECTORIO, a file name whose last component is «.» or «..».

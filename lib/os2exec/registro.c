@@ -123,7 +123,8 @@ int os2exec_mod_de_hmod(const struct os2exec *x, uint32_t hmod)
 /* --- Module bytes through files (Spec H10, H10a; D-343, 1, 4, 5 and 7) ----------------- */
 
 #define RESERVA_GRANO 8u
-#define MODO_RETENCION (GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_DENY_WRITE)
+/* Spec SG, 4.3: a module in use is not removed nor renamed. */
+#define MODO_RETENCION (GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_DENY_WRITE | GEN_OBJREF_MODE_DENY_REMOVE)
 
 /* D-288: the map of an image without drives in servers.toml. */
 static const char *const volumenes_d288[OS2PATH_DRIVES] = { 0, 0, "ram", "bootfs", "disk" };

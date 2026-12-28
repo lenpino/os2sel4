@@ -124,6 +124,6 @@ uint32_t os2name_modo(uint32_t m)
     uint32_t a = m & 0x7u, s = (m >> 4) & 0x7u, r = (m & 0x8000u) ? GEN_OBJREF_MODE_DEVICE : 0;
 
     if (a <= 2u && s >= 1u && s <= 4u)
-        r |= acceso[a] | niega[s - 1u];
+        r |= acceso[a] | niega[s - 1u] | GEN_OBJREF_MODE_DENY_REMOVE;   /* Spec SG, 4.3: whatever the sharing */
     return r;
 }

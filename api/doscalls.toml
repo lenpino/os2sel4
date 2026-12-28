@@ -194,7 +194,7 @@ params = [
 # bits over 0x01 were observed) and a component over 255 characters -> 206
 # (only the path was observed: 259 works, 260 gives 206). Provisional, without
 # observation: an invalid pszFileName -> 487, as the other APIs; ulAttribute
-# is ignored; peaop2 other than null -> 87. 15 and 123 are not in the return
+# is ignored, a documented limitation (D-352, 12; Spec SG, 4.8); peaop2 other than null -> 87. 15 and 123 are not in the return
 # list of cp1.inf (toc:764) but ArcaOS gives them.
 # Spec H9, H9b R3 (D-332, precision of 12 December 2026; review of H9b R2, 1):
 # the error path of files. NAME_RANGE -> 206 (a name outside 8.3 on the FAT
@@ -568,8 +568,9 @@ source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provi
 [[export]]
 ordinal = 223
 name = "DosQueryPathInfo"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_query_path_info"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib (ordinal); «Spec SG, R1: file management calls, results»; «Spec SG, R2: formats of level 1» (signature)"
 
 [[export]]
 ordinal = 230
@@ -577,11 +578,21 @@ name = "DosGetDateTime"
 kind = "provisional"
 source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
 
+# Spec SG, R2 (D-352): 110, 223, 259 and 279 are local (guest/doscalls/fileman.c),
+# over the private stubs DOS_DELETE_FILE, DOS_STAT_PATH and DOS_STAT_FILE.
 [[export]]
 ordinal = 259
 name = "DosDelete"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_delete"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib (ordinal); «Spec SG, R1: file management calls, results»; «Spec SG, R2: formats of level 1» (signature)"
+
+[[export]]
+ordinal = 110
+name = "DosForceDelete"
+kind = "local"
+impl = "dos_delete"
+source = "fuentes.md, «Spec SG, R1: file management calls, results»; «Spec SG, R2: formats of level 1» (signature)"
 
 # Spec H10, H10b (D-344, 1 and 4): directories, drives and searches. The
 # state is in the OS/2 server (os2proc); 255, 264, 265 and 274 are local
@@ -677,8 +688,9 @@ source = "fuentes.md, «H9c R3: `DosQueryFSInfo`» (ordinal, os2386.lib); entrad
 [[export]]
 ordinal = 279
 name = "DosQueryFileInfo"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_query_file_info"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib (ordinal); «Spec SG, R1: file management calls, results»; «Spec SG, R2: formats of level 1» (signature)"
 
 [[export]]
 ordinal = 319
@@ -1070,4 +1082,60 @@ params = [
   { name = "max",    type = "u32", to = "max" },
   { name = "prec",   type = "ptr", dir = "out", size = "room", from = "records" },
   { name = "pcount", type = "ptr", dir = "out", size = 4, from = "count" },
+]
+
+# Private stubs of guest/doscalls/fileman.c (Spec SG, R2; D-352). FILE_STAT is
+# the neutral metadata of idl/core/files.toml; os2proc.stat_path gives the same
+# 48 bytes in its record.
+[[struct]]
+name = "FILE_STAT"
+size = 48
+source = "Spec SG, R2 (private protocol; not a compatibility datum)"
+fields = [
+  { name = "attr",      offset = 0,  type = "u32", from = "attr" },
+  { name = "valid",     offset = 4,  type = "u32", from = "valid" },
+  { name = "size",      offset = 8,  type = "u64", from = "size" },
+  { name = "allocated", offset = 16, type = "u64", from = "allocated" },
+  { name = "created",   offset = 24, type = "u64", from = "created" },
+  { name = "accessed",  offset = 32, type = "u64", from = "accessed" },
+  { name = "written",   offset = 40, type = "u64", from = "written" },
+]
+
+[[export]]
+ordinal = 0xFFEB
+name = "DOS_DELETE_FILE"
+kind = "private"
+op = "os2proc.delete_file"
+on_bad_pointer = "error"
+source = "Spec SG, R2 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz", type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",  type = "u32" },
+]
+
+[[export]]
+ordinal = 0xFFEC
+name = "DOS_STAT_PATH"
+kind = "private"
+op = "os2proc.stat_path"
+on_bad_pointer = "error"
+source = "Spec SG, R2 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz",   type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",    type = "u32" },
+  { name = "pstat", type = "ptr", dir = "out", size = 48, from = "record" },
+]
+
+# A device or a pipe has no metadata: 6, observed in ArcaOS (R1, 3.10).
+[[export]]
+ordinal = 0xFFED
+name = "DOS_STAT_FILE"
+kind = "private"
+op = "io.stat"
+on_bad_pointer = "error"
+source = "Spec SG, R2 (private protocol; not a compatibility datum); fuentes.md, «Spec SG, R1: file management calls, results»"
+status_map = { NOT_SUPPORTED = "ERROR_INVALID_HANDLE", IO_ERROR = "ERROR_NOT_DOS_DISK", CORRUPT = "ERROR_NOT_DOS_DISK" }
+params = [
+  { name = "hf",    type = "u32", to = "h" },
+  { name = "pstat", type = "ptr", dir = "out", struct = "FILE_STAT" },
 ]

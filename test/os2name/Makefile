@@ -15,7 +15,7 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 	-fno-tree-loop-distribute-patterns -I$(LIB) -I$(GEN)/include
 
 .PHONY: all run autonomia
-all: $(OUT)/test_os2name $(OUT)/test_os2path $(OUT)/test_os2find
+all: $(OUT)/test_os2name $(OUT)/test_os2path $(OUT)/test_os2find $(OUT)/test_os2stat
 
 $(OUT)/test_os2name: test_os2name.c $(LIB)/os2name.c $(LIB)/os2name.h
 	@mkdir -p $(OUT)
@@ -27,20 +27,30 @@ $(OUT)/test_os2path: test_os2path.c $(LIB)/os2path.c $(LIB)/os2path.h $(LIB)/os2
 	$(CC) $(CFLAGS) -o $@ test_os2path.c $(LIB)/os2path.c
 
 # Spec H10, H10b: the search handles (lib/os2name/os2find.c).
-$(OUT)/test_os2find: test_os2find.c $(LIB)/os2find.c $(LIB)/os2find.h
+$(OUT)/test_os2find: test_os2find.c $(LIB)/os2find.c $(LIB)/os2find.h $(LIB)/os2stat.c $(LIB)/os2stat.h
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -o $@ test_os2find.c $(LIB)/os2find.c
+	$(CC) $(CFLAGS) -o $@ test_os2find.c $(LIB)/os2find.c $(LIB)/os2stat.c
+
+# Spec SG, R2: the conversion to the formats of OS/2, and the calls of
+# DOSCALLS that use it (guest/doscalls/fileman.c) over simulated stubs.
+$(OUT)/test_os2stat: test_os2stat.c $(LIB)/os2stat.c $(LIB)/os2stat.h $(RAIZ)/guest/doscalls/fileman.c
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -o $@ test_os2stat.c $(LIB)/os2stat.c $(RAIZ)/guest/doscalls/fileman.c
 
 autonomia:
 	@mkdir -p $(OUT)
-	@for m in os2name os2path os2find; do \
+	@for m in os2name os2path os2stat; do \
 	  $(CC) $(AUTONOMO) -O2 -c $(LIB)/$$m.c -o $(OUT)/$$m-autonomo.o || exit 1; \
 	  u=$$(nm -u $(OUT)/$$m-autonomo.o | awk '{print $$2}'); \
 	  if [ -n "$$u" ]; then echo "autonomía ($$m.c): símbolos externos: $$u"; exit 1; fi; \
 	done; \
-	echo "autonomía (os2name.c, os2path.c, os2find.c): nm -u vacío"
+	$(CC) $(AUTONOMO) -O2 -c $(LIB)/os2find.c -o $(OUT)/os2find-autonomo.o; \
+	u=$$(nm -u $(OUT)/os2find-autonomo.o | awk '{print $$2}' | grep -v '^os2stat_'); \
+	if [ -n "$$u" ]; then echo "autonomía (os2find.c): símbolos externos: $$u"; exit 1; fi; \
+	echo "autonomía (os2name.c, os2path.c, os2stat.c, os2find.c): nm -u vacío salvo os2stat_*"
 
 run: all autonomia
 	$(OUT)/test_os2name
 	$(OUT)/test_os2path
 	$(OUT)/test_os2find
+	$(OUT)/test_os2stat

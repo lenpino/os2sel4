@@ -215,8 +215,9 @@ class Tabla:
     defecto: int | None = None  # `else_value`: core value of the rows not listed (input values, D-173)
 
 
-# Spec H6, R7 (E1): widths of the fields of a map structure.
-ANCHOS_CAMPO = {"u8": 1, "u16": 2, "u32": 4}
+# Spec H6, R7 (E1): widths of the fields of a map structure. Spec SG, R2: u64,
+# only `from` a u64 output, for the private records of DOSCALLS.
+ANCHOS_CAMPO = {"u8": 1, "u16": 2, "u32": 4, "u64": 8}
 # Spec H6, R7 (E2): closed rules of the length in the first field.
 REGLAS_LONGITUD = ("truncate", "minimum")
 
@@ -1402,9 +1403,11 @@ def _cargar_struct(t, archivo, nombres_error):
             _sin_repetir(c.values, 1, archivo, f"{cc}.values")
         if "range_error" in ct:
             c.range_error = _opcion(ct["range_error"], archivo, f"{cc}.range_error", (INTERNO,))
-            if c.values or c.tipo == "u32":
+            if c.values or c.tipo in ("u32", "u64"):
                 raise ErrorEsquema(archivo, f"{cc}.range_error", "range_error solo se admite al reducir sin tabla")
-        if c.desde is not None and c.tipo != "u32" and not c.values and c.range_error is None:
+        if c.tipo == "u64" and (c.desde is None or c.values):
+            raise ErrorEsquema(archivo, f"{cc}.type", "un campo u64 solo lleva from, sin values")
+        if c.desde is not None and c.tipo not in ("u32", "u64") and not c.values and c.range_error is None:
             raise ErrorEsquema(archivo, f"{cc}.range_error", f"reducir a {c.tipo} requiere range_error")
         st.campos.append(c)
     st.campos.sort(key=lambda c: c.offset)
@@ -1692,22 +1695,22 @@ def _enlazar(exp, op, claves, archivo, clave):
 
 def _enlazar_struct(p, op, cp, archivo, enlaces_out):
     """Spec H6, R7 (E1, E3): every field `from` and the `when` of absent are
-    u32 outputs of a core/ operation with reply; outputs are written only with
+    u32 outputs (u64 for a u64 field; Spec SG, R2) of a core/ operation with reply; outputs are written only with
     OK (D-128). A structure may use an output in several fields."""
     if not op.neutra or not op.reply:
         raise ErrorEsquema(archivo, f"{cp}.struct", "struct solo se admite con una operación de core/ con respuesta")
     usadas = []
     for c in p.struct.campos:
         if c.desde is not None:
-            usadas.append((c.desde, f"fields[{c.nombre}].from"))
+            usadas.append((c.desde, f"fields[{c.nombre}].from", "u64" if c.tipo == "u64" else "u32"))
     if p.ausente is not None:
-        usadas.append((p.ausente.cuando, "absent.when"))
-    for nombre, donde in usadas:
+        usadas.append((p.ausente.cuando, "absent.when", "u32"))
+    for nombre, donde, tipo in usadas:
         campo = op.campo_out(nombre)
         if campo is None:
             raise ErrorEsquema(archivo, f"{cp}.struct", f"{donde}: «{nombre}» no existe en {op.nombre_completo}.out")
-        if campo.tipo != "u32":
-            raise ErrorEsquema(archivo, f"{cp}.struct", f"{donde}: «{nombre}» es {campo.tipo}, no u32")
+        if campo.tipo != tipo:
+            raise ErrorEsquema(archivo, f"{cp}.struct", f"{donde}: «{nombre}» es {campo.tipo}, no {tipo}")
         if enlaces_out.get(nombre, p.nombre) != p.nombre:
             raise ErrorEsquema(archivo, f"{cp}.struct", f"«{nombre}» ya está enlazado con {enlaces_out[nombre]}")
         enlaces_out[nombre] = p.nombre

@@ -10,20 +10,26 @@
 /* Directory entry of 32 bytes (p. 23). */
 #define DIR_ENTRADA 32u
 #define DIR_ATTR 11u
+#define DIR_CRTTENTH 13u
+#define DIR_CRTTIME 14u
+#define DIR_CRTDATE 16u
+#define DIR_LSTACCDATE 18u
 #define DIR_WRTTIME 22u
 #define DIR_WRTDATE 24u
 #define DIR_FSTCLUSLO 26u
 #define DIR_FILESIZE 28u
 #define DIR_POR_SECTOR (BLQ_SECTOR / DIR_ENTRADA)
+#define ATTR_READ_ONLY 0x01u
+#define ATTR_HIDDEN 0x02u
+#define ATTR_SYSTEM 0x04u
 #define ATTR_ARCHIVE 0x20u
 #define ATTR_VOLUME_ID 0x08u
 #define ATTR_DIRECTORY 0x10u
 #define ATTR_LONG_NAME 0x0Fu        /* p. 26 */
 #define ATTR_LONG_NAME_MASK 0x3Fu   /* p. 26 */
 #define DIR_LIBRE 0xE5u             /* p. 23 */
+#define LDIR_CHKSUM 13u             /* p. 26 */
 #define DIR_KANJI 0x05u             /* p. 23: the real first byte is 0xE5 */
-/* The attribute bits an entry shows (p. 23): read-only, hidden, system, directory, archive. */
-#define VISIBLE_ATTRS 0x37u
 
 /* FAT16 entries (p. 17 and 18). */
 #define FAT16_FIN 0xFFF8u           /* this and above: end of the chain */
@@ -52,6 +58,7 @@ static const struct files_capacidades capacidades_lectura = {
     .comparacion = FILES_COMPARA_ASCII,          /* observed, H9b R1, case 2 */
     .nombre_max = 255u,
     .tam_max = UINT32_MAX,                       /* DIR_FileSize has 32 bits (p. 23) */
+    .remove_in_use = 0,                          /* the identity is the place of the entry */
 };
 
 static const struct files_capacidades capacidades_escritura = {
@@ -60,6 +67,7 @@ static const struct files_capacidades capacidades_escritura = {
     .comparacion = FILES_COMPARA_ASCII,
     .nombre_max = 255u,
     .tam_max = UINT32_MAX,
+    .remove_in_use = 0,
 };
 
 static uint32_t le16(const uint8_t *p)
@@ -82,6 +90,49 @@ static void poner32(uint8_t *p, uint32_t v)
 {
     poner16(p, v);
     poner16(p + 2, v >> 16);
+}
+
+/* --- Metadata of an entry (Spec SG, R2; D-352) ---------------------------------------------- */
+
+/* The neutral flags of DIR_Attr (p. 23); the volume label and the reserved bits show nothing. */
+static uint32_t neutral_attrs(uint32_t a)
+{
+    return (a & ATTR_READ_ONLY ? FILES_ATTR_READONLY : 0) | (a & ATTR_HIDDEN ? FILES_ATTR_HIDDEN : 0) |
+           (a & ATTR_SYSTEM ? FILES_ATTR_SYSTEM : 0) | (a & ATTR_DIRECTORY ? FILES_ATTR_DIRECTORY : 0) |
+           (a & ATTR_ARCHIVE ? FILES_ATTR_ARCHIVE : 0);
+}
+
+/*
+ * A date and a time of FAT (p. 25: day in bits 0 to 4, month in 5 to 8, years
+ * from 1980 in 9 to 15; units of 2 s in bits 0 to 4, minutes in 5 to 10,
+ * hours in 11 to 15) as nanoseconds from 1 January 1970, in *ns: the only place
+ * that reads the times of the volume. tenths adds DIR_CrtTimeTenth, units of
+ * 10 ms from 0 to 199 (p. 23). 0 if the date or the time does not exist in the
+ * calendar, or date is 0, which is a field that nobody wrote (p. 23).
+ */
+static int fat_time(uint32_t date, uint32_t time, uint32_t tenths, uint64_t *ns)
+{
+    static const uint16_t before[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    static const uint8_t length[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    uint32_t y = date >> 9, m = (date >> 5) & 0xFu, d = date & 0x1Fu, leap, days;   /* y from 1980 */
+    uint32_t s = (time & 0x1Fu) * 2u, min = (time >> 5) & 0x3Fu, h = time >> 11;
+
+    leap = y % 4u == 0 && y != 120u;   /* 1980 to 2107: 2100 is not a leap year, 2000 is */
+    if (m < 1 || m > 12 || d < 1 || d > length[m - 1] + (m == 2 ? leap : 0u) || s > 59 || min > 59 || h > 23 ||
+        tenths > 199)
+        return 0;
+    /* 3652 days from 1970 to 1980; the leap days of the years before y. */
+    days = 3652u + y * 365u + (y + 3u) / 4u - (y > 120u) + before[m - 1] + (m > 2 ? leap : 0u) + d - 1u;
+    *ns = ((uint64_t)days * 86400u + h * 3600u + min * 60u + s) * 1000000000u + (uint64_t)tenths * 10000000u;
+    return 1;
+}
+
+/* Bytes of the clusters that a file of size bytes takes. */
+static uint64_t allocated_bytes(const struct files_fat16 *f, uint32_t size)
+{
+    uint32_t c = f->sec_por_cluster * BLQ_SECTOR;
+
+    return ((uint64_t)size + c - 1u) / c * c;
 }
 
 /* --- Sectors (Spec SC, 4.3; D-351, 3) -------------------------------------------------- */
@@ -589,7 +640,7 @@ static enum os_status buscar(void *ctx, uint32_t dir, const char *n, uint32_t la
             if ((st = entry_data(f, d, &clus, &tam, &at)) != OS_OK)
                 return st;
             *id = IDENTITY(clus0, p.e + k);
-            *attr = at & VISIBLE_ATTRS;
+            *attr = neutral_attrs(at);
             return take_use(f, *id, lba, k * DIR_ENTRADA, clus, tam, at);
         }
         if ((st = dir_next(f, &p)) != OS_OK)
@@ -1265,7 +1316,8 @@ static enum os_status truncar(void *ctx, uint32_t id)
 }
 
 /*
- * Removes the file id (the undo of crear; D-334, 15): its entry free first
+ * Removes the file id (the undo of crear, and files_remove since Spec SG;
+ * D-334, 15): its entry free first
  * (p. 23): 0 in every byte if the next entry of its directory ends it, or
  * the entry is the last one of the directory, as the entry was before
  * crear; 0xE5 in byte 0 otherwise. Then its chain freed as in truncar. The
@@ -1281,7 +1333,7 @@ static enum os_status quitar(void *ctx, uint32_t id)
     enum os_status st;
 
     if (s == 0)
-        return OS_INTERNAL;   /* not reached: the LFS passes an id of crear */
+        return OS_INTERNAL;   /* not reached: the LFS passes an id of crear or buscar */
     fat_soltar(&f->fat_a);
     fat_soltar(&f->fat_b);
     if ((st = cadena_exacta(f, s, &ultimo, &k)) != OS_OK)
@@ -1351,7 +1403,7 @@ static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct fil
 {
     struct files_fat16 *f = ctx;
     struct dir_pos p;
-    uint32_t k, lba = 0, clus0 = 0, bytes_clus = f->sec_por_cluster * BLQ_SECTOR;
+    uint32_t k, lba = 0, clus0 = 0;
     enum os_status st;
 
     *end = 1;
@@ -1373,11 +1425,12 @@ static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct fil
                 return OS_OK;
             if (skipped_entry(d))
                 continue;
-            e->attr = d[DIR_ATTR] & VISIBLE_ATTRS;
-            e->size = e->attr & ATTR_DIRECTORY ? 0 : le32(d + DIR_FILESIZE);
-            e->allocated = (e->size + bytes_clus - 1) / bytes_clus * bytes_clus;
-            e->date = le16(d + DIR_WRTDATE);
-            e->time = le16(d + DIR_WRTTIME);
+            e->attr = neutral_attrs(d[DIR_ATTR]);
+            e->size = d[DIR_ATTR] & ATTR_DIRECTORY ? 0 : le32(d + DIR_FILESIZE);
+            e->allocated = allocated_bytes(f, (uint32_t)e->size);
+            e->written = 0;
+            e->valid = fat_time(le16(d + DIR_WRTDATE), le16(d + DIR_WRTTIME), 0, &e->written) ? GEN_FILES_VALID_WRITTEN
+                                                                                             : 0;
             e->name_len = visible_name(d, e->name);
             *cursor = p.e + k + 1;
             *end = 0;
@@ -1385,6 +1438,79 @@ static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct fil
         }
         st = dir_next(f, &p);
     }
+}
+
+/*
+ * pfs.h (Spec SG, R2): the entry of id, as list shows it, with the three times
+ * of the volume. The last access has a date only (p. 23): its time is 00:00:00.
+ */
+static enum os_status stat(void *ctx, uint32_t id, struct files_stat *o)
+{
+    struct files_fat16 *f = ctx;
+    const struct fat16_entrada *s = find_slot(f, id);
+    const uint8_t *d;
+    enum os_status st;
+
+    if (s == 0 || s->removed)
+        return OS_INTERNAL;   /* not reached: the LFS asks for an id that it uses */
+    if ((st = leer_sector(f, s->lba, SECTOR_META, f->sector)) != OS_OK)
+        return st;
+    d = f->sector + s->offset;
+    o->attr = neutral_attrs(d[DIR_ATTR]);
+    o->size = s->tam;
+    o->allocated = allocated_bytes(f, s->tam);
+    o->created = o->accessed = o->written = 0;
+    o->valid = fat_time(le16(d + DIR_CRTDATE), le16(d + DIR_CRTTIME), d[DIR_CRTTENTH], &o->created)
+                   ? GEN_FILES_VALID_CREATED : 0;
+    o->valid |= fat_time(le16(d + DIR_LSTACCDATE), 0, 0, &o->accessed) ? GEN_FILES_VALID_ACCESSED : 0;
+    o->valid |= fat_time(le16(d + DIR_WRTDATE), le16(d + DIR_WRTTIME), 0, &o->written) ? GEN_FILES_VALID_WRITTEN : 0;
+    return OS_OK;
+}
+
+/* The checksum of the 11 bytes of a short name, which its long-name entries hold (p. 28). */
+static uint8_t short_name_sum(const uint8_t *n)
+{
+    uint32_t i, s = 0;
+
+    for (i = 0; i < 11; i++)
+        s = (((s & 1u) << 7) + (s >> 1) + n[i]) & 0xFFu;
+    return (uint8_t)s;
+}
+
+/*
+ * pfs.h (Spec SG, 4.6 and 4.7): ACCESS_DENIED for an entry with extended
+ * attributes (its word 0x14 is not 0, D-330), or with a long name: the entry
+ * just before it is an active long-name entry with its checksum (p. 27 and 33).
+ * An orphan, whose checksum does not agree, refuses nothing. Nothing is written.
+ */
+static enum os_status can_unlink(void *ctx, uint32_t id)
+{
+    struct files_fat16 *f = ctx;
+    const struct fat16_entrada *s = file_slot(f, id);
+    struct dir_pos p;
+    uint32_t e = id & 0xFFFFu, lba = 0;
+    uint8_t sum;
+    const uint8_t *d;
+    enum os_status st;
+
+    if (s == 0)
+        return OS_INTERNAL;   /* not reached: the LFS passes a file of buscar */
+    if ((st = leer_sector(f, s->lba, SECTOR_META, f->sector)) != OS_OK)
+        return st;
+    d = f->sector + s->offset;
+    if (le16(d + 0x14u) != 0)
+        return OS_ACCESS_DENIED;
+    if (e == 0)
+        return OS_OK;
+    sum = short_name_sum(d);
+    dir_start(&p, id >> 16);
+    if ((st = dir_seek(f, &p, e - 1u)) != OS_OK || (st = dir_lba(f, &p, &lba)) != OS_OK)
+        return st == OS_NOT_FOUND ? OS_INTERNAL : st;
+    if ((st = leer_sector(f, lba, SECTOR_META, f->sector)) != OS_OK)
+        return st;
+    d = f->sector + (e - 1u) % DIR_POR_SECTOR * DIR_ENTRADA;
+    return d[0] != DIR_LIBRE && (d[DIR_ATTR] & ATTR_LONG_NAME_MASK) == ATTR_LONG_NAME && d[LDIR_CHKSUM] == sum
+               ? OS_ACCESS_DENIED : OS_OK;
 }
 
 /* Bytes of the free clusters of FAT1 (p. 18: entry 0), in *bytes, from the
@@ -1474,5 +1600,7 @@ void files_fat16_pfs(struct files_fat16 *f, uint32_t modo, struct files_pfs *pfs
     pfs->escribir = escritura ? escribir : escribir_lectura;
     pfs->libre = escritura ? libre : libre_lectura;
     pfs->list = list;
+    pfs->stat = stat;
+    pfs->can_unlink = can_unlink;
     pfs->release = release_use;
 }

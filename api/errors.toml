@@ -392,3 +392,9 @@ source = "fuentes.md, «Excepciones y señales (Spec H7b, R0)»: bseerr.h; cp1.i
 status = "PEER_CLOSED"
 apiret = "ERROR_BROKEN_PIPE"
 source = "D-296 (1) (Spec H7, R4); observado en ArcaOS: DosWrite sin lectores da 109 (sonda PIPES, caso sin_lector, docs/investigacion/s0/2026-11-29d/)"
+
+# Spec SG, R2 (D-352): a wildcard in the name of DosQueryPathInfo.
+[[error]]
+name = "ERROR_INVALID_PATH"
+value = 253
+source = "fuentes.md, «Spec SG, R2: formats of level 1»: bseerr.h; observed in ArcaOS (Spec SG, R1)"

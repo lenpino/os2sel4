@@ -1,0 +1,30 @@
+# Image sgn: the native client of file management
+
+Spec SG; D-352; D-101. `scripts/build.sh A|B sgn` builds it from
+`servers.toml`: the servers of `h10bn`, with `files` mounting the FAT16 volume
+of the disk as `disk`, read/write. The personality is `test/h9cn/h9cnper.c`
+built with the names of sgn. Production and the other images do not change.
+
+| File | Content |
+| --- | --- |
+| `sgnc.c` | The client: neutral paths and statuses, without the facade |
+| `servers.toml`, `CMakeLists.txt` | The image |
+
+## Cases (R2)
+
+- **Metadata.** `files.stat` of the root, a directory, files with attributes and
+  dates, an entry with an impossible date, missing names, a file of `bootfs` and
+  a volume that does not exist; `io.stat` of an open file, the console, a pipe
+  and a closed handle.
+- **A read-only file.** The 15 combinations of access and action.
+- **Refused removals.** The root, a directory, a read-only file, a file with
+  extended attributes, one with a long name, missing names, `bootfs`.
+- **A file in use**, in `disk` and in `ram`: with `MODE_DENY_REMOVE`, without it,
+  and after the last close.
+- **A file of 300 clusters**, whose chain uses two sectors of the FAT.
+
+`scripts/test-sgn.sh A|B` builds the disk with `scripts/sgn.py`, boots once,
+compares every line with the values that the script derives, checks that the
+rest of the directory did not change, and runs the host checker. In B it also
+compares the manifest with that of A. `scripts/ci.sh` does not include it before
+the close of the spec (R5).

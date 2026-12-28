@@ -179,7 +179,7 @@ static void rutas(void)
              OS_INVALID_ARGUMENT);   /* a zero byte in the name */
     CHECK_EQ(abrir(P1, 2, "/ram/X", ABRE, 0, 0, 0), OS_INVALID_ARGUMENT);   /* no access */
     CHECK_EQ(abrir(P1, 2, "/ram/X", ABRE | GEN_OBJREF_OPEN_REPLACE, R, 0, 0), OS_INVALID_ARGUMENT);
-    CHECK_EQ(abrir(P1, 2, "/ram/X", ABRE, R | 0x20u, 0, 0), OS_INVALID_ARGUMENT);
+    CHECK_EQ(abrir(P1, 2, "/ram/X", ABRE, R | 0x40u, 0, 0), OS_INVALID_ARGUMENT);
     CHECK_EQ(abrir(P1, 2, "/ram/X", ABRE, R | GEN_OBJREF_MODE_DEVICE, 0, 0), OS_NOT_SUPPORTED);
     CHECK_EQ(abrir(P1, 2, "/ram/X", 0, R, 0, 0), OS_ALREADY_EXISTS);
     CHECK_EQ(abrir(P1, 2, "/ram/Y", 0, R, 0, 0), OS_NOT_FOUND);
@@ -189,7 +189,7 @@ static void rutas(void)
 /* The edges of a path (264 bytes, FILES_RUTA_MAX) and of the size a PFS declares (tam_max). */
 static void bordes(void)
 {
-    static const struct files_capacidades chica = { 0, FILES_CONSERVA_ESCRITO, FILES_COMPARA_ASCII, 255, 100 };
+    static const struct files_capacidades chica = { 0, FILES_CONSERVA_ESCRITO, FILES_COMPARA_ASCII, 255, 100, 0 };
     static char ruta[300];
     struct files_pfs pfs;
     uint32_t v;
@@ -617,7 +617,7 @@ static void bootfs_enumeration(void)
     preparar();
     names[0] = 0;
     while (files_list(&fs, "/bootfs", 7, &cursor, &e, &end) == OS_OK && !end && n < 10) {
-        CHECK_EQ(e.attr, 0x21);
+        CHECK_EQ(e.attr, FILES_ATTR_READONLY | FILES_ATTR_ARCHIVE);
         CHECK_EQ(e.allocated, e.size);
         len += (size_t)snprintf(names + len, sizeof names - len, "%s%.*s", n ? " " : "", (int)e.name_len, e.name);
         n++;
