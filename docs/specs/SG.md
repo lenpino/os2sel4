@@ -1,8 +1,8 @@
 # Spec SG: file management calls
 
-- Status: **revised draft for review** (28 December 2026). The promoter
-  authorized R1 only, and it is done. No product code exists. D-352 and the
-  rounds from R2 on wait for the review.
+- Status: **second revision, for approval** (28 December 2026). The promoter
+  answered the four questions, with conditions (section 9). Only R1 is authorized.
+  No product code exists, and D-352 is not recorded.
 - Depends on: Spec SC closed (`9b9d7cc`).
 - Applicable decisions: D-04, D-96, D-101, D-162, D-186, D-201, D-255, D-288,
   D-289, D-293, D-318, D-323, D-324, D-325, D-330, D-333, D-334, D-339, D-344,
@@ -14,7 +14,8 @@
 **Summary.** The spec adds nine calls to delete, rename, query and set files and
 directories. R1 confirmed the main rule: a file in use is refused with 32. In this
 revision that rule is a request of the OS/2 personality, not a fixed property of
-the neutral service. Section 9 has the four questions of the review.
+the neutral service. This second revision applies the conditions of the promoter. The
+move of a file between directories stays in the spec only if a test in ArcaOS allows it.
 
 **Marks.** [DOC] IBM or format documentation; [OBS] observed in ArcaOS or read in
 the code; [INF] inferred; [UNK] not known.
@@ -24,7 +25,7 @@ the code; [INF] inferred; [UNK] not known.
 | Precision of the review | Where | Result |
 | --- | --- | --- |
 | 1. Files in use and the PFS documentation | 4.3 | Each user asks for the protection; the neutral service only applies it |
-| 2. Integrity of the move between directories | 4.6 | A mark on the volume and a recovery when it is mounted; question 1 |
+| 2. Integrity of the move between directories | 4.6 | A mark on the volume and a deterministic recovery, with a gate in ArcaOS |
 | 3. Current directories and native clients | 4.4 | A neutral hold on the directory, which `files` applies to every client |
 | 4. Attributes, sizes and dates | 4.2 | 64-bit sizes and times, and attributes with their own values |
 | 5. Long-name entries | 4.7 | The operations that would leave them alone are refused |
@@ -109,7 +110,7 @@ does it), directories on `C:`, extended attributes (levels 2 and 3 and `peaop2`)
 the clock and `DosSetFileSize`.
 
 **Also out.** Level 5, `DosCopy`, `DosQueryFSInfo`, `DELDIR`, `UNDELETE`, the
-commands of H10SH, and `ulAttribute` of `DosOpen` (question 4). There is no general
+commands of H10SH, and `ulAttribute` of `DosOpen` (4.8). There is no general
 change of the File Services.
 
 ## 4. Design
@@ -159,8 +160,15 @@ No operation has drive letters, OS/2 values or FAT formats.
   PFS answers `NOT_SUPPORTED` for one that it cannot store.
 - **Read-only** means that the content is not changed and the file is not removed.
   It applies to every client. A client that wants to do it clears the attribute.
-- **`files.list`** changes its FAT date and time for the time of the last write
-  (question 3). Two formats in one contract would be worse than this small change.
+  `files` checks it in one place, before any open with write access and before any
+  replacement or truncation in an open, whatever its access. No path of `DosOpen` avoids
+  it. A handle that was open before the attribute was set can still write [OBS].
+- **`files.list`** gives the time of the last write in the same form, and loses its FAT
+  date and time. There is one internal representation of a date.
+- **Conversion at the borders.** The personality converts to `FDATE` and `FTIME` where
+  it builds a structure of OS/2, in the searches and in the queries. The FAT16 PFS
+  converts where it reads or writes an entry. The personality has one conversion module
+  for both uses, and no code between the two borders knows a historical format.
 - **Rights.** `io.stat` needs `QUERY`, and `io.set_stat` needs `WRITE`, with any
   sharing mode. A device and a pipe answer `NOT_SUPPORTED`.
 - **Message of `rename`** [OBS]. `stubgen` accepts the operation with two paths of
@@ -212,15 +220,25 @@ No operation has drive letters, OS/2 values or FAT formats.
 ### 4.5 A search and its directory
 
 The search of D-344 (4) keeps a path. After a rename it would stop, and if another
-directory took the name, it would list the wrong files. ArcaOS follows the directory.
+directory took the name, it would list the wrong files. **Rule: a search belongs to the
+directory object, and never passes to another one.**
 
 - The search takes a hold on its directory **without** the flag, so it protects
   nothing. `files.list` uses the hold in place of the path.
-- A rename does not disturb it. A removal ends it: the hold stays without a
-  directory, the next step gives the end of the list, and `os2` returns 18.
+- A rename does not disturb it: the search goes on with the same directory.
+- A removal ends it. In the same request that removes the directory, `files` marks every
+  hold on it as «without directory». That state is final. The next step gives the end of
+  the list, and `os2` returns 18.
+- **A new directory with the same name, or in the same cluster,** is never reached. The
+  ended hold has no identity to compare, and the walk by path is not used again.
 - `DosFindClose` and the end of the process release the hold.
 
-This is question 2. It replaces a part of D-344 (4).
+R1 confirms these results in ArcaOS [OBS] (`J.TXT`): after the removal, 18, also when a
+new directory with the same name and files exists; after a rename with a new directory in
+the old name, the search goes on with the original one.
+
+This is the idea of a vnode, an object that its users hold, without that infrastructure.
+It replaces a part of D-344 (4).
 
 ### 4.6 Changes on the FAT volume
 
@@ -236,36 +254,70 @@ that reaches a free cluster.
 | Set attributes or time | One write of the entry |
 
 **Move of a file to another directory.** Two sectors change, and no order of two
-writes is safe alone. If the old entry goes first, an interruption loses the file.
-If the new entry goes first, two names reach one chain. Later, the delete of one
-name frees the clusters of the other, and the next file writes over them. The host
-checker sees it too late. There are three options:
+writes is safe alone. If the old entry goes first, an interruption loses the file. If
+the new entry goes first, two names reach one chain, and a later delete of one name
+frees the clusters of the other. The approved solution is a mark on the volume and a
+recovery in the mount. It is not a journal: it covers one move, and adds no structure to
+the disk.
 
-| Option | After an interruption | Cost |
+**The mark** is the bit 0x8000 of `FAT[1]`, which FAT16 defines for a volume that was not
+closed well (`misc/fatspec.pdf`, p. 18) [DOC].
+
+**Which entry is the new one.** The new entry is a copy of the old one, except for its
+name and `DIR_CrtTimeTenth`. That byte is the fraction of the creation time, from 0 to 199
+(p. 23) [DOC]. The new entry has the value of the old one plus 1, and 199 or more passes to 0. So,
+in a pair, one entry is always the successor of the other, and never the reverse. The
+recovery reads the order, and guesses nothing. The byte stays after the move: it changes
+the creation time by 10 ms, and FAT volumes of OS/2 do not use that time [OBS].
+
+| Step | Write, durable before the next one | An interruption after it leaves |
 | --- | --- | --- |
-| **A. Mark and recover** (recommended) | One name stays, and the data are whole | Four writes; a recovery in the mount |
-| B. Leave this move out of SG | Cannot happen | `DosMove` to another directory returns 1, a declared difference |
-| C. Two names, and only the host checker | The volume can be corrupted | None; not recommended |
+| 1 | The mark, in FAT1 | A consistent volume, with the mark |
+| 2 | The new entry | A pair, with the mark |
+| 3 | The old entry, free | The move done, with the mark |
+| 4 | The mark cleared, in FAT1 | The move done |
 
-Option A uses the mark that FAT16 defines for a volume that was not closed well: a
-bit of `FAT[1]` (`misc/fatspec.pdf`, p. 18) [DOC]. Other systems know it as the
-request to check the disk.
+- **Persistence.** Each write is confirmed by the device before the next one starts, as
+  D-323 already requires. Step 2 does not start if step 1 fails.
+- **The mark is cleared** only when the three previous writes are confirmed. If step 4
+  fails, the mark stays.
+- **A failure of step 2 or 3 in the session.** A write that failed can still have reached
+  the disk. So the PFS reads both entries again. With the pair, it frees the new one; with
+  only one entry, it changes nothing. Then it clears the mark, and returns the result of
+  what is on the disk. If one of these reads or writes fails, the mark stays, and the
+  volume accepts no more writes in the session. Reading goes on.
 
-1. Set the mark in FAT1. 2. Write the new entry. 3. Free the old one. 4. Clear the
-   mark. Only a mark that this move set is cleared.
+**Recovery in the mount**, only if the volume has the mark:
 
-- **Failure of a write in the session.** `files` tries to free the new entry. If that
-  fails too, the volume accepts no more changes until the next mount. If only step 4
-  fails, the move is complete and the mark stays.
-- **Mount with the mark.** The PFS reads the directories and looks for two entries
-  with the same first cluster. If it finds one pair, equal in size, time and
-  attributes, it frees one entry and clears the mark. The request had no answer, so
-  either name is a correct result. If it finds none, it mounts as today and leaves
-  the mark. With any other state, it mounts the volume read-only.
-- **Cost of the recovery.** 8 KiB of memory for one bit per cluster, and one read of
-  every directory, only with the mark.
-- [UNK] What ArcaOS does with a volume that has the mark. R3b tests it before the
-  code is accepted.
+1. The PFS walks every directory and every chain, and notes each cluster in a table of
+   one bit per cluster (8 KiB). It writes nothing in this step.
+2. **No cluster is shared and every chain is valid:** it clears the mark.
+3. **There is exactly one pair of file entries,** with the same first cluster, size,
+   attributes and times, and one is the successor of the other: it frees the new entry,
+   and then clears the mark. The result is always the state before the move. The program
+   never had an answer to that request.
+4. **Any other state, or a failure of the device:** it keeps the mark and mounts the
+   volume read-only. The log says why.
+
+An interruption of the recovery leaves the mark, and the next mount does the same work
+with the same result.
+
+**What this does not cover.** If ArcaOS uses the disk between the interruption and the
+next mount in os2sel4, it finds the pair. If it changes one of the two entries, the pair
+is no longer equal, and the recovery ends in read-only. It does not repair by itself.
+
+**Gate of interoperability.** R3b does not start until a session in ArcaOS with a disk in
+that state (`arcaos3.md` of R1) shows the following:
+
+- ArcaOS gives access to a volume with the mark, or it asks for `CHKDSK` and gives access
+  after it.
+- A file whose move ended is a normal file for ArcaOS and for its `CHKDSK`.
+- Nothing that ArcaOS does to that disk makes the recovery free a wrong entry.
+
+**Exit.** The move leaves the spec if the gate fails, or if R3b needs a new structure on
+the disk, a service outside `fat16.c`, or changes in the LFS contract. Then `DosMove` to
+another directory returns 1, a declared difference, and the rest of the spec does not
+change.
 
 **Other rules.**
 
@@ -301,6 +353,14 @@ checksum does not agree. No operation makes a new orphan.
   the entry, only if ARCHIVE is clear.
 - **`DosSetFileInfo`** also sets ARCHIVE, as in ArcaOS. DOSCALLS adds it: it is a rule
   of OS/2. `DosSetPathInfo` sets exactly what it receives.
+- **Attributes of an existing file.** A replacement or a truncation keeps read-only, hidden
+  and system, and sets ARCHIVE. A read-only file is never replaced (4.2).
+- **Limitation of `ulAttribute`.** `DosOpen` still ignores it. A new file is created
+  without the attributes of the call. The replacement of a hidden or system file works
+  and keeps its attributes, while ArcaOS returns 5 if the call does not give the same
+  attribute [OBS]. It is a declared difference. R2 writes the limitation in the row of
+  `DosOpen` in the documentation, and it is a later improvement of the compatibility of
+  `DosOpen`.
 - **Date.** There is no clock yet. A file that is created, truncated or grows gets the
   fixed date of D-325. A write inside the size does not change the date.
 - **Declared differences.** (1) The date is the fixed one, and not the current one.
@@ -368,7 +428,7 @@ FAT sectors that hold the chain. The end mark of a directory can add one write.
 | --- | --- |
 | Delete an empty file; a file with data | 1; 1 + 2 `s` |
 | Rename in place; set attributes or time | 1 |
-| Move a file to another directory (option A) | 4 |
+| Move a file to another directory | 4 |
 | Make a directory | Sectors of one cluster + 3 |
 | First write inside the size, with ARCHIVE clear | 1 more |
 
@@ -399,8 +459,8 @@ Each round ends with `scripts/ci.sh` green, and stops for review.
   `DosQueryFileInfo`; the flag of 4.3; the read-only attribute; the neutral times.
 - **R3. Rename in place and set.** `DosMove` in one directory, `DosSetPathInfo`,
   `DosSetFileInfo`, and ARCHIVE.
-- **R3b. Move of a file to another directory**, only if question 1 chooses A. It is
-  apart, so that it can be left out without changes to the rest.
+- **R3b. Move of a file to another directory**, only after the gate of 4.6. It is apart,
+  so that it can be left out without changes to the rest.
 - **R4. Directories.** `DosCreateDir`, `DosDeleteDir`, rename of a directory, the holds
   of 4.4, the search of 4.5, and the growth of a subdirectory.
 - **R5. Close.** The contrast with ArcaOS, the measurement, and `scripts/ci.sh --run`.
@@ -415,8 +475,16 @@ promoter as a proposal. It is not done inside this spec.
 **Tests.**
 
 - **Host.** Each case of 4.3 to 4.8, a failure injected in each write, and the host
-  checker after each one. For R3b, a mount after each failure, and then a delete and
-  a new file.
+  checker after each one.
+- **Host, R3b.** An interruption after each write of the move and of the recovery, two
+  mounts with the same result, and then a delete and a new file. Volumes that must end in
+  read-only: two pairs, a pair without successor, a pair with a different size, a chain
+  shared in the middle, and a failure of the device in the recovery.
+- **Search.** The directory is removed and made again with the same name, and in the same
+  cluster; it is renamed and another one takes its name. No entry of the new directory
+  appears.
+- **Read-only.** Every combination of access and of open action on a read-only file: none
+  changes a byte.
 - **A test PFS** that can remove an object in use proves that the limit of FAT16 is
   not in the LFS.
 - **Native client**, in A and B, without the personality. It cannot remove a file or a
@@ -429,31 +497,30 @@ promoter as a proposal. It is not done inside this spec.
 
 1. The OS/2 program gives the same results in ArcaOS and in B, except the differences
    that this spec declares.
-2. After any injected failure and a new mount, no two entries share a chain, and no
-   entry reaches a free cluster.
+2. After any injected failure and a new mount, no two entries share a chain, or the
+   volume is read-only. No entry reaches a free cluster.
 3. The host checker finds no error after the tests without failures.
 4. A refused operation writes nothing. No operation by path removes, renames or sets a
    file against a protection of one of its users. `DosSetFileInfo` is not an
    exception: it acts through an open handle with write access.
 5. No operation leaves a long-name entry without its file.
 6. The native client passes in A and B.
-7. The previous baselines are identical, except `mkdir_rc` of H10b, a difference that
+7. No search lists an entry of a directory that is not its own, and no open changes a
+   read-only file.
+8. The previous baselines are identical, except `mkdir_rc` of H10b, a difference that
    ends because `DosCreateDir` now works.
 
-## 9. Questions for the review
+## 9. Answers of the promoter (28 December 2026)
 
-1. **How is a file moved to another directory?** Recommended: A, the mark and the
-   recovery (4.6). It keeps a common operation and never leaves two names. B is
-   simpler, and it is the right choice if this spec must be smaller.
-2. **Does a search follow its directory?** Recommended: yes (4.5). The holds of 4.4 do
-   most of the work. Without it, a search can list the files of another directory
-   after a rename, with no error.
-3. **Does `files.list` change to the neutral time?** Recommended: yes, in R2. The change
-   is one operation and its conversion in `os2`. If not, the contract keeps two
-   formats of date.
-4. **Does `ulAttribute` of `DosOpen` stay out?** Recommended: yes. ArcaOS uses it to
-   create hidden files and to replace them (R1, 3.7). Without it, a program can create
-   the file and then set the attribute. It fits in the next group of file calls.
+| Question | Answer | Conditions, and where they are |
+| --- | --- | --- |
+| 1. Move between directories | The mark and the check in the mount | Persistent mark, cleared at the end, deterministic recovery, no writes if it is not safe, interoperability with ArcaOS; no journal, and defer it if it is too complex: 4.6 |
+| 2. Search and directory | The search keeps the original directory | Identity and not name; never another directory: 4.5 |
+| 3. Date of `files.list` | One 64-bit representation | Conversion at the border with the ABI, for searches and queries: 4.2 |
+| 4. `ulAttribute` of `DosOpen` | Out of this spec | Limitation documented, existing attributes kept, read-only never avoided: 4.2 and 4.8 |
+
+No question is open. Two things are missing: the approval of this text and of D-352, and
+the two short sessions in ArcaOS (`arcaos2.md` before R2, `arcaos3.md` before R3b).
 
 The other questions of the first draft are answered by the review: directories move
 only in place, `C:` has no directories, a full subdirectory grows, files with extended
@@ -471,17 +538,23 @@ attributes are refused, and the clock and `DosSetFileSize` are left out.
 > every open and in every hold of the loader. What happens without it is a capability
 > of the PFS; FAT16 and `ram` cannot remove an object in use. (3) A directory can be
 > held. A current directory is a hold of its process; `files` protects it and its
-> ancestors without knowing the reason. (4) A search holds its directory without
-> protection and follows it. (5) The read-only attribute refuses the removal and the
-> open for writing. (6) A move of a file between directories is covered by the mark of
-> `FAT[1]`; the mount repairs an interrupted move, or mounts read-only. (7) An entry
+> ancestors without knowing the reason. (4) A search belongs to the
+> directory object: it holds it without protection, follows it after a rename, ends if it
+> is removed, and never passes to another directory. (5) The read-only attribute refuses
+> the removal, and every open that writes, replaces or truncates. (6) A move of a file between directories is
+> covered by the mark of `FAT[1]`, persistent before the first change and cleared after
+> the last one. The mount returns an interrupted move to its previous state by a
+> deterministic rule, or mounts read-only. It is not a journal. It depends on the test of
+> interoperability with ArcaOS; without it, the move between directories is not
+> supported. (7) An entry
 > with extended attributes is not removed or moved to another directory; one with a
 > long name is not removed, renamed or moved. (8) A directory is renamed only inside
 > its parent; the move to another parent is provisional and not supported. (9) A full
 > subdirectory grows by one cluster of zeros. (10) `ram` has no directories,
-> attributes or times.
-
-Points 4 and 6 depend on questions 2 and 1.
+> attributes or times. (11) The times have one internal form, and the historical formats
+> exist only at the border with the OS/2 ABI and in the PFS. (12) `ulAttribute` of
+> `DosOpen` stays ignored, as a documented limitation; a replacement keeps the attributes
+> of the file.
 
 **Relation with OS/2 PPC (D-186)**, from the IBM documentation only:
 
