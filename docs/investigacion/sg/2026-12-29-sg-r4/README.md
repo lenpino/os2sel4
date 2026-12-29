@@ -7,27 +7,26 @@ review.** R3b stays out, and R5 is not started.
 
 | Test | Result |
 | --- | --- |
-| `test-sgn.sh A` and `B` | 151 lines, all expected; A = B; host checker, 0 findings |
 | `test-sg.sh B` | 1864 data equal to ArcaOS; 0 without a rule, 0 rules without use |
+| `test-sgn.sh A` and `B` | 151 lines, all expected; A = B; host checker, 0 findings |
 | `test-h10b.sh B`, `test-h10mx.sh B` | every difference classified |
-| `test-s4.sh B`, `test-s10p.sh B`, `test-h10dc.sh B` | pass |
-| `scripts/ci.sh`: host tests, builds of A and B | pass |
-| `scripts/ci.sh`: analysis | 0 new (`fanalyzer` and `cppcheck`); second run, apart |
-| `scripts/ci.sh`: architecture | 0 new, 23 exceptions; run apart |
+| `test-h9c.sh B`, `test-h9cn.sh A` and `B` | pass |
+| `scripts/ci.sh` | `ci: OK` in one run: the five steps, with no new finding of the analysis |
 
-**The five steps pass, but not in one run of `ci.sh`.** The complete run ended with `ci: FALLA`: its analysis gave 33 findings in five files that did
-not compile. It reads every `out/build-*`, and that machine had six images that `ci.sh` does not
-build (`h9cm`, `i8`, `h10am`, `h10amd`, `h10bi`, `h10ds`) with generated headers older than R4.
-They were built again, with no change of the code; the 33 findings were gone, and the two last steps ran
-apart.
-`test-h10dc.sh` gave one warning of a late wait of the time server (I-8).
+The runs are of the iMac of the promoter, all of the commit `87be866`, which has the corrections
+of section 7. The runs before the corrections gave the same results, and the manifest of `sg`
+is byte for byte the same.
 
-The runs are of the iMac of the promoter. `ci.sh`, `test-s4.sh`, `test-s10p.sh` and `test-h10dc.sh`
-are of the commit `5c5282c`; the others are of `d8cd197`. Between the two, only the test programs of
-`s4`, `s10p` and `h10dc` change: the first run of `ci.sh` stopped because `s4` did not link, without
-the two new operations of `os2proc`. The manifest of `sg` and
+**Two failures of `ci.sh` before that run.** The first: `s4` did not link, because the test
+programs of `s4`, `s10p` and `h10dc` did not have the two new operations of `os2proc`
+(corrected in `5c5282c`; the three tests pass there). The second: the analysis reads every
+`out/build-*`, and that machine had six images that `ci.sh` does not build (`h9cm`, `i8`, `h10am`,
+`h10amd`, `h10bi`, `h10ds`), with generated headers older than R4. They were built again, with no
+change of the code.
+
+The manifest of `sg` and
 its contrast are not versioned: they are in that machine, in
-`out/corridas/sg/2026-12-29T103012-B/`.
+`out/corridas/sg/2026-12-29T124306-B/`.
 
 | File | Lines | SHA-256 |
 | --- | --- | --- |
@@ -165,9 +164,15 @@ change, and no other part of File Services does. It is one commit, which can be 
 alone. Without it, a directory made between two parts of a `DosWrite` left that write partial.
 
 **2.3. The limit of «only lost clusters».** The rule of 4.6 holds: no entry reaches a free
-cluster. But a failure between the two copies of the FAT, in any change of a chain, leaves
-them different. Then `files` refuses to take a cluster whose two copies differ (D-334, 13):
-after a new mount, making a directory or writing a new file can give `CORRUPT`,
-until an external tool repairs the disk. The review saw it with the removal of a directory whose
-write of FAT2 failed. The files that exist can be read, and deleted if their own chain is equal in both
-copies. It is the limit that D-334 accepts, older than R4.
+cluster. But a failure between the two copies of the FAT leaves them different.
+
+- **While clusters are freed** (a removal or a truncation): a cluster is free in FAT1 and not in
+  FAT2, and `files` refuses to take it (D-334, 13). After a new mount, making a directory or
+  writing a new file gives `CORRUPT` when it is the turn of that cluster, until an external tool
+  repairs the disk. A file whose own chain is equal in both copies can still be deleted.
+- **While clusters are taken** (a new directory, or one that grows): FAT1 has the
+  cluster in use, so it is not taken again, and the next requests work. The cluster is lost, or
+  belongs to the directory.
+
+It is the limit that D-334 accepts, older than R4. The program of the review shows both cases.
+With the corrections, that program finds no violation in 24 000 random requests with failures.
