@@ -427,6 +427,23 @@ uint32_t os2proc_set_path(const struct gen_caller *caller, const uint8_t *name, 
     return ERROR_FILE_NOT_FOUND;
 }
 
+/* Spec SG, R4: nor a directory to make or to remove. */
+uint32_t os2proc_create_dir(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    (void)caller;
+    (void)name;
+    (void)name_len;
+    return ERROR_FILE_NOT_FOUND;
+}
+
+uint32_t os2proc_delete_dir(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    (void)caller;
+    (void)name;
+    (void)name_len;
+    return ERROR_FILE_NOT_FOUND;
+}
+
 /* Spec H10, H10d, d2, part 2 a and c: this image gives no signal, so the
  * monitor never asks; if it did, there would be nothing to deliver. */
 uint32_t os2proc_signal_take(const struct gen_caller *caller, uint32_t *deliver, uint32_t *signal, uint32_t *entry)
