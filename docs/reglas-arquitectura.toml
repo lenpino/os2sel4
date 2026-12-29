@@ -159,6 +159,11 @@ allowed = ["roottask", "servers/memory"]
   symbols = ["seL4_Untyped_Retype"]
   reason = "Sonda de R1 de H9, root task de la imagen h9 (D-326)."
 
+  [[rule.exception]]
+  file = "test/ahci/arch/x86_64/sonda.c"
+  symbols = ["seL4_Untyped_Retype"]
+  reason = "AHCI probe, root task of the image ahci (Spec SB; D-354)."
+
 [[rule]]
 id = "A5"
 kind = "symbols"

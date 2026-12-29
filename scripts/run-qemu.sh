@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Boots configuration A in QEMU and waits for the smoke line (Spec S1, R6).
 #
-# Usage: scripts/run-qemu.sh [--tcg] [--gdb] [--qmp SOCKET] [--imagen NAME] [--disco FILE]
+# Usage: scripts/run-qemu.sh [--tcg] [--gdb] [--qmp SOCKET] [--imagen NAME] [--disco FILE [--ahci]]
 #   (no options)    macOS, Homebrew QEMU with -accel hvf; 20 s limit.
 #   --tcg           in the container, without acceleration; 120 s limit.
 #                   From macOS it re-runs itself there automatically.
@@ -22,6 +22,9 @@
 #                   is no disk, as before. With --tcg FILE must be inside the
 #                   repository (the only directory mounted in the container);
 #                   otherwise the combination is refused.
+#   --ahci          with --disco: attaches the disk to an AHCI controller
+#                   (ich9-ahci, port 0) instead of the IDE channel (Spec SB,
+#                   4.1). The machine type and the cache mode do not change.
 #
 # On macOS QEMU is taken from QEMU_X86 (by default,
 # $(brew --prefix qemu)/bin/qemu-system-x86_64). The one in PATH is never used.
@@ -38,6 +41,7 @@ GDB=0
 QMP=""
 IMAGEN=""
 DISCO=""
+AHCI=0
 ARGS=("$@")
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -49,11 +53,13 @@ while [ $# -gt 0 ]; do
             [[ "$2" =~ ^[a-z0-9]+$ ]] || die "nombre de imagen inválido «$2»"
             IMAGEN=$2; shift ;;
         --disco) [ $# -ge 2 ] || die "--disco requiere la ruta de la imagen"; DISCO=$2; shift ;;
+        --ahci) AHCI=1 ;;
         *) die "opción desconocida «$1»" ;;
     esac
     shift
 done
 [ -z "$DISCO" ] || [ -n "$IMAGEN" ] || die "--disco solo se usa con --imagen"
+[ "$AHCI" = 0 ] || [ -n "$DISCO" ] || die "--ahci solo se usa con --disco"
 [ -z "$DISCO" ] || [ -f "$DISCO" ] || die "no existe la imagen de disco «${DISCO}»"
 # With --tcg from macOS the script runs again in the container, where only
 # the repository is visible (mounted at /os2sel4): an image inside it is
@@ -104,7 +110,10 @@ COM1_LOG="$IMG/com1.log"
 
 QEMU_ARGS=("${ACCEL[@]}" -m 512 -nographic -no-reboot
     -kernel "$IMG/kernel.elf32" -append "$KERNEL_CMDLINE" -initrd "$IMG/roottask.elf")
-if [ -n "$DISCO" ]; then
+if [ "$AHCI" = 1 ]; then
+    QEMU_ARGS+=(-drive "file=$DISCO,format=raw,if=none,id=d0" -device ich9-ahci,id=ahci0
+        -device ide-hd,drive=d0,bus=ahci0.0)
+elif [ -n "$DISCO" ]; then
     QEMU_ARGS+=(-drive "file=$DISCO,format=raw,if=ide,index=0,media=disk")
 fi
 if [ -n "$QMP" ]; then

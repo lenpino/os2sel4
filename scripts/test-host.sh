@@ -118,6 +118,9 @@ make -s -C "$ROOT/test/bloques" run
 echo "== backend ATA PIO (test/ata, Spec H9, H9a R3): dispositivo simulado, ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/ata" run
 
+echo "== direcciones de DMA de la sonda AHCI (test/ahci/host, Spec SB, 4.4): límites, alineación y desbordes con ASan y UBSan"
+make -s -C "$ROOT/test/ahci/host" run
+
 echo "== SHA-256 del manifiesto de H9b (test/h9b, Spec H9, H9b R1): vectores de FIPS 180-4, archivos conocidos, ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/h9b" run
 

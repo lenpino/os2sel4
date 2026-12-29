@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B i8 [carga|reposo] | A|B h8|h8v|h8t|h9|h9a|h9bn|h9cn|h9cm|h10bn|h10cn|h10dn | B h8i|h9b|h9c|h10a|h10am|h10amd|h10b|h10bi|h10c|h10mx|h10dc|h10de|h10ds|h10t|h10
+# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B i8 [carga|reposo] | A|B ahci|h8|h8v|h8t|h9|h9a|h9bn|h9cn|h9cm|h10bn|h10cn|h10dn | B h8i|h9b|h9c|h10a|h10am|h10amd|h10b|h10bi|h10c|h10mx|h10dc|h10de|h10ds|h10t|h10
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -107,6 +107,11 @@
 #               sector on COM2 (test/h9/); generated code in out/gen/;
 #               images in out/<config>-h9/. It needs a disk image
 #               (scripts/test-h9.sh)
+#   ahci        the probe of Spec SB (section 4) as the root task, with no
+#               servers: finds and prepares an AHCI controller (test/ahci/);
+#               generated code in out/gen/; images in out/<config>-ahci/. It
+#               needs a disk on AHCI (scripts/test-ahci.sh). Not in
+#               scripts/ci.sh
 #   h9a         image of Spec H9, «H9a», R3: the production servers with
 #               files over the ATA PIO backend, the integrated test of
 #               test/h9a/h9a.c and the minimal personality h9aper; generated
@@ -276,6 +281,7 @@ case "$IMAGE" in
     h6s) SUFFIX="-h6s"; GEN="$ROOT/out/gen-h6s" ;;
     h8) SUFFIX="-h8"; GEN="$ROOT/out/gen" ;;
     h9) SUFFIX="-h9"; GEN="$ROOT/out/gen" ;;
+    ahci) SUFFIX="-ahci"; GEN="$ROOT/out/gen" ;;
     h9a) SUFFIX="-h9a"; GEN="$ROOT/out/gen-h9a" ;;
     h9b) SUFFIX="-h9b"; GEN="$ROOT/out/gen-h9b"
         [ "$CONFIG" = B ] || die "la imagen h9b solo existe en B (el monitor necesita VT-x)" ;;
