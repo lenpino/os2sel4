@@ -16,7 +16,8 @@ built with the names of sgn. Production and the other images do not change.
   dates, an entry with an impossible date, missing names, a file of `bootfs` and
   a volume that does not exist; `io.stat` of an open file, the console, a pipe
   and a closed handle.
-- **A read-only file.** The 15 combinations of access and action.
+- **A read-only file.** The 15 combinations of access and action. **A normal file**
+  opened to read: a replacement is refused (I-16).
 - **Refused removals.** The root, a directory, a read-only file, a file with
   extended attributes, one with a long name, missing names, `bootfs`.
 - **A file in use**, in `disk` and in `ram`: with `MODE_DENY_REMOVE`, without it,

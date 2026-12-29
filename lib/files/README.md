@@ -234,6 +234,8 @@ December 2026); the rest of the file is not translated.
   could take. A search is a user of neither kind.
 - **Read-only files.** `files_abrir` refuses with `OS_ACCESS_DENIED` an open
   that writes, replaces or truncates one.
+- **A replacement needs write access** (I-16). With read access only, an
+  existing file gives `OS_ACCESS_DENIED` and is not changed, as in ArcaOS.
 - **Metadata.** `struct files_stat` has the neutral attributes, two 64-bit
   sizes, and three times in nanoseconds since 1970 of the civil time of the
   volume, without a time zone. `valid` says which times exist: 0 is a time like

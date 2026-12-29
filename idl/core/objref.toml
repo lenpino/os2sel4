@@ -100,7 +100,8 @@ in = [
 # Spec H9, H9c R2 (D-334, 1, 2, 5 and 9): INVALID_NAME, a name the FAT
 # volume does not accept; DIRECTORY_FULL, no free entry for a new file;
 # ACCESS_DENIED also for a name that is a directory of a FAT volume, and for
-# the replacement of a FAT file with extended attributes.
+# the replacement of a FAT file with extended attributes, or of any existing
+# file with MODE_READ only (I-16).
 [[op]]
 name = "open"
 id = 4

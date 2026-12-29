@@ -419,6 +419,8 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
             st = OS_BUSY;
         else if (((acc & GEN_OBJREF_MODE_WRITE) || (d & GEN_OBJREF_OPEN_REPLACE)) && content_protected(pfs, attr))
             st = OS_ACCESS_DENIED;
+        else if ((d & GEN_OBJREF_OPEN_REPLACE) && acc == GEN_OBJREF_MODE_READ)
+            st = OS_ACCESS_DENIED;   /* a replacement empties the file: it needs write access (I-16; observed) */
         if (st != OS_OK)
             goto release;
         act = (d & GEN_OBJREF_OPEN_REPLACE) ? GEN_OBJREF_ACTION_REPLACED : GEN_OBJREF_ACTION_EXISTED;

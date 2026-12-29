@@ -412,6 +412,7 @@ A device in the cases [UNK] gives 3, as `DosDeleteDir` [INF].
 | Set by a handle without write access | 5 |
 | Handle of a device or pipe, closed or wrong | 6 |
 | Open for writing, or replacement, of a read-only file | 5 |
+| Replacement of an existing file by an open with read-only access (I-16) | 5 |
 | Read-only volume (`D:`); entry with a long name or with extended attributes | 5 |
 | Directory, attributes or time on `C:` | 1, provisional |
 | Failure of the device or corrupt volume | 26, as in `DosOpen` |

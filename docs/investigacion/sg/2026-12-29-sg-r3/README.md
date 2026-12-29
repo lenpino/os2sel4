@@ -1,8 +1,8 @@
 # Spec SG, R3: results
 
 `DosMove` inside one directory, `DosSetPathInfo` and `DosSetFileInfo` work in B, and
-the neutral operations in A and B. **For the promoter:** approve R3, and decide what to
-do with one old defect of `DosOpen` that the contrast found (section 2). The move
+the neutral operations in A and B. **For the promoter:** approve R3. The
+contrast also found an old defect of `DosOpen` (section 2). The move
 between directories (R3b) stays out, and R4 is not started.
 
 | Test | Result |
@@ -34,7 +34,7 @@ which are of R4. The other 1343 are results of R2 and R3 and the state of the fi
 - **Baselines.** ARCHIVE changed no existing write: `test_fat16_same_writes` has the same
   hashes, and `h10b` the same differences.
 
-## 2. Open question: `DosOpen` replaces a file with read-only access
+## 2. Found in R3: `DosOpen` replaced a file with read-only access
 
 The case `i.normal_replace_read` opens a normal file with
 `OPEN_ACTION_REPLACE_IF_EXISTS` and `OPEN_ACCESS_READONLY`, with `cbFile` = 0.
@@ -44,12 +44,16 @@ The case `i.normal_replace_read` opens a normal file with
 
 It is a semantic difference, and it loses data. It is older than SG: `lib/files/files.c`
 refuses this open only if `cbFile` is not 0, which is what IBM documents
-(`cp1.inf`, `toc:759`). R2 did not run the case, and no document declares it. R3 does not
-change it, because `DosOpen` is not part of the round. Its class in the contrast is
-`pendiente`.
+(`cp1.inf`, `toc:759`). R2 did not run the case, and no document declares it. R3 did
+not change it, because `DosOpen` is not part of the round.
 
 The probe did not try the same open for a file that does not exist, so what ArcaOS does
 there is not known.
+
+**Corrected after this round.** The promoter chose on 29 December 2026 to correct it
+before R4. The correction is I-16 of `docs/incidencias.md`, in a commit of its own. The
+rules of this case left `diferencias.toml`, so `contraste.txt`, which is of the run
+before the correction, still has them.
 
 ## 3. New differences with ArcaOS
 

@@ -203,6 +203,46 @@ static void read_only(void)
     CONSISTENT();
 }
 
+/* ---- a normal file: a replacement needs write access (I-16; ArcaOS, i.normal_replace_read) */
+
+static void replace_needs_write(void)
+{
+    static const char *const names[2] = { "/disk/SUB/A.TXT", "/ram/A.TXT" };
+    static const uint32_t actions[2] = { REPLACE, REPLACE | CREATE };
+    uint8_t before[32];
+    uint32_t v, d;
+
+    prepare();
+    CHECK_EQ(open_h(1, names[1], CREATE, RW), OS_OK);
+    CHECK_EQ(write_all(1, "hola\n"), OS_OK);
+    files_cerrar(&fs, P1, hd(1));
+    memcpy(before, sub_entry(2), 32);
+    disk.writes = 0;
+    for (v = 0; v < 2; v++) {
+        struct files_stat s;
+
+        for (d = 0; d < 2; d++)
+            CHECK_EQ(open_h(1, names[v], actions[d], R), OS_ACCESS_DENIED);
+        CHECK_EQ(uses_total(), 0);
+        CHECK_EQ(files_stat(&fs, names[v], (uint32_t)strlen(names[v]), &s), OS_OK);
+        CHECK_EQ(s.size, 5);
+    }
+    CHECK_EQ(disk.writes, 0);
+    CHECK(memcmp(before, sub_entry(2), 32) == 0);
+    /* A user that does not share the file is found first. */
+    CHECK_EQ(open_h(2, names[0], OPEN, RW | GEN_OBJREF_MODE_DENY_READ), OS_OK);
+    CHECK_EQ(open_h(1, names[0], REPLACE, R), OS_BUSY);
+    files_cerrar(&fs, P1, hd(2));
+    /* With write access it still replaces, and a new file does not need it. */
+    for (d = 0; d < 2; d++) {
+        CHECK_EQ(open_h(1, names[0], actions[d], d ? RW : W), OS_OK);
+        files_cerrar(&fs, P1, hd(1));
+    }
+    CHECK_EQ(open_h(1, "/disk/SUB/NEW.TXT", REPLACE | CREATE, R), OS_OK);
+    files_cerrar(&fs, P1, hd(1));
+    CONSISTENT();
+}
+
 /* ---- extended attributes and long names (Spec SG, 4.6 and 4.7) */
 
 static uint8_t sum_of(const uint8_t *name)
@@ -444,6 +484,7 @@ int main(void)
     PRUEBA(in_use);
     PRUEBA(removable_in_use);
     PRUEBA(read_only);
+    PRUEBA(replace_needs_write);
     PRUEBA(not_whole);
     PRUEBA(failure_in_each_access);
     PRUEBA(metadata);

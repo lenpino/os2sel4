@@ -308,6 +308,9 @@ int main(void)
         for (i = 0; i < 3; i++)
             for (k = 0; k < 5; k++)
                 try_open("/disk/SUB/RO.TXT", actions[k], access[i]);
+        for (k = 0; k < 5; k++)
+            if (actions[k] != (OPEN | CREATE))
+                try_open("/disk/SUB/DATES.TXT", actions[k], R);   /* a normal file: a replacement needs W (I-16) */
         for (i = 0; i < sizeof kept / sizeof kept[0]; i++)
             remove_it(kept[i], "none");
         life("/disk/SUB/LIFE.TXT");

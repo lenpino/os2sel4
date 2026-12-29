@@ -623,11 +623,11 @@ static void bordes_de_apertura(void)
     CHECK_EQ(files_abrir(&fs, P1, hd(5), largo, 5 + FILES_NOMBRE_MAX + 1,
                          GEN_OBJREF_OPEN_EXISTING | GEN_OBJREF_OPEN_CREATE, GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_WRITE,
                          0, &obj, &der, &acc), OS_NAME_RANGE);
-    /* Replace with read-only access: only cbFile = 0 is admitted; 1 already gives ACCESS_DENIED. */
+    /* Replace an existing file with read-only access: ACCESS_DENIED with any cbFile (I-16; ArcaOS). */
     CHECK_EQ(abrir(P1, 5, "Y", FILES_SI_EXISTE_REEMPLAZA, FILES_NIEGA_NADA | FILES_ACCESO_LECTURA, 1, 0),
              OS_ACCESS_DENIED);
-    CHECK_EQ(abrir(P1, 5, "Y", FILES_SI_EXISTE_REEMPLAZA, FILES_NIEGA_NADA | FILES_ACCESO_LECTURA, 0, &acc), OS_OK);
-    CHECK_EQ(acc, FILES_REEMPLAZADO);
+    CHECK_EQ(abrir(P1, 5, "Y", FILES_SI_EXISTE_REEMPLAZA, FILES_NIEGA_NADA | FILES_ACCESO_LECTURA, 0, 0),
+             OS_ACCESS_DENIED);
     /* Create with read-only access and cbFile: ACCESS_DENIED (cp1.inf, toc:759), nothing created. */
     CHECK_EQ(abrir(P1, 6, "NUEVO", CREA, FILES_NIEGA_NADA | FILES_ACCESO_LECTURA, 100, 0), OS_ACCESS_DENIED);
     CHECK_EQ(abrir(P1, 6, "NUEVO", FILES_SI_EXISTE_ABRE, RW, 0, 0), OS_NOT_FOUND);

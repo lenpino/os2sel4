@@ -647,3 +647,21 @@ A defect of the tools: a false failure, not a defect of os2sel4.
   is the one that ran in ArcaOS (D-350, 1). No ArcaOS test is asked for them.
 - **What to do:** a later version of the interpreter, outside H10.
 - **Status:** open.
+
+## I-16. `DosOpen` empties a file that it opens with read-only access
+
+- **Finding:** `OPEN_ACTION_REPLACE_IF_EXISTS` with `OPEN_ACCESS_READONLY` and
+  `cbFile` = 0, on a file that exists, gave 0 and left the file empty. ArcaOS gives 5
+  and keeps the file (`SGR1.EXE`, `i.normal_replace_read`, 28 December 2026).
+- **Appearance:** 28 December 2026, first run of the contrast of R3 of Spec SG
+  (`docs/investigacion/sg/2026-12-29-sg-r3/README.md`, section 2).
+- **Cause:** `lib/files/files.c` refused the open only if `cbFile` was not 0, which is
+  what IBM documents (`cp1.inf`, `toc:759`). A test of `test_files.c` fixed the other
+  case as valid, without an observation.
+- **Correction:** the promoter chose on 29 December 2026 to correct it before R4 of SG.
+  `files` gives `ACCESS_DENIED`, in every volume, after the check of the sharing.
+  Tests: `test_remove.c` (`replace_needs_write`), `test_files.c`, `sgn` and `sg`.
+- **Not known:** what ArcaOS gives if the file does not exist and the call creates it,
+  and which error comes first if the file is also in use. os2sel4 creates the file, as
+  before, and gives 32.
+- **Status:** corrected.

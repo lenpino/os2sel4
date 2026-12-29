@@ -165,6 +165,8 @@ def esperadas(tam_cliente):
             st = ("ALREADY_EXISTS" if a == CREATE
                   else "ACCESS_DENIED" if a & REPLACE or acceso & MODE_W else "OK")
             out.append(f'SGN open name="/disk/SUB/RO.TXT" disp={a} mode=0x{acceso:x} st={st}')
+    for a, st in ((OPEN, "OK"), (REPLACE, "ACCESS_DENIED"), (CREATE, "ALREADY_EXISTS"), (REPLACE | CREATE, "ACCESS_DENIED")):
+        out.append(f'SGN open name="/disk/SUB/DATES.TXT" disp={a} mode=0x{MODE_R:x} st={st}')
     for name, st in (("/disk", "ACCESS_DENIED"), ("/disk/SUB", "ACCESS_DENIED"), ("/disk/SUB/RO.TXT", "ACCESS_DENIED"),
                      ("/disk/SUB/EA.TXT", "ACCESS_DENIED"), ("/disk/SUB/LONGNA~1.TXT", "ACCESS_DENIED"),
                      ("/disk/SUB/NO.TXT", "NOT_FOUND"), ("/disk/NO/A.TXT", "PATH_NOT_FOUND"),

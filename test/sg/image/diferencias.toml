@@ -11,7 +11,7 @@
 #   reloj         ArcaOS has a clock; os2sel4 gives the date of D-325
 #   declarada     a declared difference: its reason says where
 #   pendiente     a gap of DosOpen that is older than SG: F7 of
-#                 docs/specs/H9.md, and the replacement with read-only access
+#                 docs/specs/H9.md
 #   sin_oraculo   ArcaOS ended the probe before this line, or its session has
 #                 one line more, so there is nothing to compare with. The value
 #                 of os2sel4 is fixed here
@@ -707,69 +707,6 @@ campo = "after_time"
 os2sel4 = "0x0000"
 clase = "reloj"
 motivo = "As the date."
-
-[[diferencia]]
-sonda = "SGR1.i"
-caso = "i.normal_replace_read"
-campo = "open_rc"
-arcaos = "5"
-os2sel4 = "0"
-clase = "pendiente"
-motivo = "DosOpen of os2sel4 replaces a file with read-only access and leaves it empty; ArcaOS gives 5 and keeps it. It is older than SG, and no spec declares it: open question for the promoter in the report of R3."
-
-[[diferencia]]
-sonda = "SGR1.i"
-caso = "i.normal_replace_read"
-campo = "action"
-arcaos = "0x0000588D"
-os2sel4 = "0x00000003"
-clase = "pendiente"
-motivo = "As open_rc."
-
-[[diferencia]]
-sonda = "SGR1.i"
-caso = "i.normal_replace_read"
-campo = "after_attr"
-arcaos = "0x0000"
-os2sel4 = "0x0020"
-clase = "pendiente"
-motivo = "As open_rc."
-
-[[diferencia]]
-sonda = "SGR1.i"
-caso = "i.normal_replace_read"
-campo = "after_size"
-arcaos = "10"
-os2sel4 = "0"
-clase = "pendiente"
-motivo = "As open_rc."
-
-[[diferencia]]
-sonda = "SGR1.i"
-caso = "i.normal_replace_read"
-campo = "after_old_date"
-arcaos = "1"
-os2sel4 = "0"
-clase = "pendiente"
-motivo = "As open_rc."
-
-[[diferencia]]
-sonda = "SGR1.i"
-caso = "i.normal_replace_read"
-campo = "after_date"
-arcaos = "0x1ECF"
-os2sel4 = "0x0021"
-clase = "pendiente"
-motivo = "As open_rc."
-
-[[diferencia]]
-sonda = "SGR1.i"
-caso = "i.normal_replace_read"
-campo = "after_time"
-arcaos = "0x528F"
-os2sel4 = "0x0000"
-clase = "pendiente"
-motivo = "As open_rc."
 
 # --- Without oracle ---
 
