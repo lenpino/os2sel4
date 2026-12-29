@@ -6,7 +6,7 @@
 # Usage: scripts/test-h10bn.sh A|B
 # Requires the image of scripts/build.sh A|B h10bn and the probes of R1 in
 # out/s0/h10/ (scripts/s0-build.sh), which the disk of scripts/h10b.py
-# holds. Run A before B, so that B compares both manifests. Run by
+# (disco-nativo) holds. Run A before B, so that B compares both manifests. Run by
 # scripts/ci.sh --run in A and B since the maintenance after H10b (an
 # explicit exception, Spec H10, closing of H10b).
 

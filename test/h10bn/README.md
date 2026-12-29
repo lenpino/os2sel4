@@ -15,8 +15,9 @@ and `NATIVE_PREFIX`), so its binary in `h9cn` does not change.
 
 ## Cases
 
-The disk is the one of `scripts/h10b.py`: the H9 template with `\H10R1`,
-the probes of R1 and the directories of its cases. One boot:
+The disk is the one of `scripts/h10b.py disco-nativo`: the H9 template with
+`\H10R1`, the probes of R1 and the directories of its cases, which the client
+does not create. One boot:
 
 - **Enumeration.** The client lists `/disk`, `/disk/H10R1`, `/disk/H10R1/A`,
   `/disk/H10R1/A/SUB`, `/disk/H10C` and `/disk/H10C/SUB`. A file, a missing
