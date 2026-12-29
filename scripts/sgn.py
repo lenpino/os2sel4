@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Disk and checks of the native client of Spec SG, R2 (D-352; test/sgn/README.md).
+"""Disk and checks of the native client of Spec SG, R2 and R3 (D-352; test/sgn/README.md).
 
 Usage:
   sgn.py disco SALIDA
@@ -33,6 +33,8 @@ BIG = 300 * CLUSTER   # its chain is in two sectors of the FAT
 # Neutral attributes and validity (idl/core/files.toml).
 RO, HID, SYS, ARC, DIR = 1, 2, 4, 8, 0x10
 CREATED, ACCESSED, WRITTEN = 1, 2, 4
+TIMES, ATTRS = CREATED | ACCESSED | WRITTEN, 8   # the mask of set_stat
+ODD = 951868799987654321                       # 29 February 2000, 23:59:59.987654321
 MODE_R, MODE_W = 1, 2
 OPEN, REPLACE, CREATE = 1, 2, 4
 
@@ -103,6 +105,48 @@ def stat(name, st="OK", attr=0, valid=0, size=0, allocated=0, created=0, accesse
             f"created={created} accessed={accessed} written={written}")
 
 
+def cambia(name, st, mask=ATTRS, attr=0, written=0, what="set"):
+    return f'SGN {what} name="{name}" mask=0x{mask:x} attr=0x{attr:x} written={written} st={st}'
+
+
+def renombra(name, to, st, users="none"):
+    return f'SGN rename name="{name}" to="{to}" users={users} st={st}'
+
+
+def cambios():
+    """The lines of R3: rename and set."""
+    sub, ro = "/disk/SUB", "/disk/SUB/RO.TXT"
+    out = [renombra(*x) for x in (
+        ("/disk", "/disk/X", "ACCESS_DENIED"), (sub, "/disk/SUB2", "NOT_SUPPORTED"),
+        (sub + "/EA.TXT", sub + "/EA2.TXT", "ACCESS_DENIED"), (sub + "/LONGNA~1.TXT", sub + "/X", "ACCESS_DENIED"),
+        (sub + "/NO.TXT", sub + "/X", "NOT_FOUND"), ("/disk/NO/A.TXT", "/disk/NO/B.TXT", "PATH_NOT_FOUND"),
+        (ro, "/disk/NO/B.TXT", "PATH_NOT_FOUND"), (ro, sub + "/EA.TXT", "ALREADY_EXISTS"),
+        (ro, "/disk/RO.TXT", "NOT_SUPPORTED"), (ro, "/ram/RO.TXT", "NOT_SUPPORTED"), (ro, sub + "/A|B", "INVALID_NAME"),
+        ("/bootfs/sgnc", "/bootfs/x", "ACCESS_DENIED"), (ro, sub + "/ro.txt", "OK"), (ro, sub + "/RO2.TXT", "OK"),
+        (sub + "/RO2.TXT", ro, "OK"))]
+    out += [cambia("/disk", "ACCESS_DENIED"), cambia("/bootfs/sgnc", "ACCESS_DENIED"), cambia("/none/A.TXT", "NO_VOLUME"),
+            cambia(sub + "/NO.TXT", "NOT_FOUND"), cambia("/disk/NO/A.TXT", "PATH_NOT_FOUND"),
+            cambia(ro, "INVALID_ARGUMENT", attr=DIR), cambia(ro, "INVALID_ARGUMENT", attr=0x40),
+            cambia(ro, "INVALID_ARGUMENT", mask=0x10), cambia(ro, "INVALID_ARGUMENT"),
+            cambia(ro, "INVALID_ARGUMENT", mask=WRITTEN), cambia(ro, "OK", mask=0), cambia(sub, "OK", attr=HID),
+            stat(sub, attr=DIR | HID, valid=WRITTEN, written=ns(1980, 1, 1)), cambia(sub, "OK", attr=DIR)]
+    # FAT16 rounds down: the creation to 10 ms, the write to 2 s, the access to one day.
+    t = dict(valid=TIMES, created=ODD // 10**7 * 10**7, accessed=ns(2000, 2, 29), written=ns(2000, 2, 29, 23, 59, 58))
+    for dir_, si, s in ((sub, "OK", dict(size=10, allocated=CLUSTER, **t)),
+                        ("/ram", "NOT_SUPPORTED", dict(size=10, allocated=4096))):
+        a, b = dir_ + "/LIFE.TXT", dir_ + "/OTHER.TXT"
+
+        def attr(x):
+            return x if si == "OK" else ARC   # ram keeps no attributes: always ARCHIVE
+        out += [renombra(a, b, "BUSY", "deny"), cambia(a, "BUSY"),
+                cambia(a, si, ATTRS | TIMES, HID | RO, ODD, "hset"), stat(a, attr=attr(HID | RO), what="hstat", **s),
+                cambia(a, si, what="hset"), renombra(a, b, "OK", "free"), stat(b, attr=ARC, what="hstat", **s),
+                cambia(b, si, attr=SYS), cambia(b, "ACCESS_DENIED", what="hset"), renombra(b, a, "OK"),
+                stat(b, "NOT_FOUND"), stat(a, attr=attr(SYS), **s), f'SGN remove name="{a}" users=none st=OK']
+    return out + [cambia("console", "NOT_SUPPORTED", what="hset"), cambia("pipe", "NOT_SUPPORTED", what="hset"),
+                  cambia("closed", "INVALID_HANDLE", what="hset")]
+
+
 def esperadas(tam_cliente):
     d325 = ns(1980, 1, 1)
     out = ["SGN inicio",
@@ -134,6 +178,7 @@ def esperadas(tam_cliente):
     out += ['SGN remove name="/disk/SUB/BIG.DAT" users=none st=OK',
             stat("console", "NOT_SUPPORTED", what="hstat"), stat("pipe", "NOT_SUPPORTED", what="hstat"),
             stat("closed", "INVALID_HANDLE", what="hstat")]
+    out += cambios()
     return out + [f"SGN fin lineas={len(out) + 1}"]
 
 

@@ -1,4 +1,4 @@
-# Servers of the native image sgn (Spec SG, R2; D-352; D-101; A and B): those of
+# Servers of the native image sgn (Spec SG, R2 and R3; D-352; D-101; A and B): those of
 # h10bn, with the native client sgnc (test/sgn/README.md). idl/servers.toml does
 # not change.
 

@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Contrast of the image sg with ArcaOS (Spec SG; test/sg/image/README.md).
 
-The oracle is the output of SGR1.EXE (groups a, b, f, and the cases i.ro_* of
-group i) and of SGR3.EXE in ArcaOS (docs/investigacion/sg/2026-12-28-sg-r1/
-arcaos/). The manifest is the COM1 of the image, where SG.EXE writes the lines
-of the same cases. A run goes from a line «cabecera» to the next one; the runs
-of the manifest are compared with those of the oracle, in order. The items
-(case, field, value) of a run are aligned as in scripts/h10b_contrastar.py, and
-each difference must match one rule of test/sg/image/diferencias.toml, whose
-key sonda is «SGR1.<group>» or «SGR3.<case>».
+The oracle is the output of SGR1.EXE (groups a, b and e to i) and of SGR3.EXE
+in ArcaOS (docs/investigacion/sg/2026-12-28-sg-r1/arcaos/). SGR1.EXE ended in
+the middle of group f; SGR2.EXE, the second session, ran some of the remaining
+cases, and the oracle of f has them after its own. The manifest is the COM1 of
+the image, where SG.EXE writes the lines of the same cases. A run goes from a
+line «cabecera» to the next one; the runs of the manifest are compared with
+those of the oracle, in order. The items (case, field, value) of a run are
+aligned as in scripts/h10b_contrastar.py, and each difference must match one
+rule of test/sg/image/diferencias.toml, whose key sonda is «SGR1.<group>» or
+«SGR3.<case>». A rule whose os2sel4 is a list stands for one rule per value.
 
 Usage: sg_contrastar.py MANIFIESTO [--reglas F]
 Prints each difference, then the number of items by run and by class. Exits
@@ -30,10 +32,11 @@ from h10b_contrastar import CAMPO, regla_de  # noqa: E402
 RAIZ = Path(__file__).resolve().parent.parent
 ORACULO = RAIZ / "docs/investigacion/sg/2026-12-28-sg-r1/arcaos"
 REGLAS = RAIZ / "test/sg/image/diferencias.toml"
-SGR1 = "abfi"
+SGR1 = "abefghi"
 SGR3 = ("level99", "sizes", "grown", "closed", "wronly", "devcon", "devnul", "stdout", "stdin", "piper", "pipew",
         "names", "level5")
-LINEA = re.compile(r"^S0 (SGR?[13]?)\.(\S+) (.*)$")
+# The probe writes «x» or «xy» on the handle 0 that a failed DosOpen leaves: here, the console.
+LINEA = re.compile(r"^x?y?S0 (SGR?[123]?)\.(\S+) (.*)$")
 
 
 def corridas(texto):
@@ -59,7 +62,9 @@ def oraculo():
         (r,), _ = corridas(ruta.read_bytes().decode("latin-1"))
         return r
     out = [(f"SGR1.{g}", leer(ORACULO / f"{g.upper()}.TXT")) for g in SGR1]
-    out[-1] = (out[-1][0], [x for x in out[-1][1] if not x[0].startswith("i.") or x[0].startswith("i.ro_")])
+    for sonda, items in out:
+        if sonda == "SGR1.f":
+            items += [x for x in leer(ORACULO / "sgr2" / "K.TXT") if x[0].startswith("f.")]
     return out + [(f"SGR3.{c}", leer(ORACULO / "sgr3" / f"{c}.TXT")) for c in SGR3]
 
 
@@ -77,12 +82,20 @@ def diferencias(a, b):
             yield y[0], y[1], "(falta)", y[2]
 
 
+def leer_reglas(ruta):
+    out = []
+    for r in tomllib.loads(Path(ruta).read_text(encoding="utf-8")).get("diferencia", []):
+        v = r.get("os2sel4")
+        out += [{**r, "os2sel4": x} for x in v] if isinstance(v, list) else [r]
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("manifiesto")
     ap.add_argument("--reglas", default=str(REGLAS))
     args = ap.parse_args()
-    reglas = tomllib.loads(Path(args.reglas).read_text(encoding="utf-8")).get("diferencia", [])
+    reglas = leer_reglas(args.reglas)
     b, propias = corridas(Path(args.manifiesto).read_bytes().decode("latin-1"))
     a = oraculo()
     fallas, usadas, clases = 0, set(), Counter()
@@ -111,7 +124,7 @@ def main():
     for i, r in enumerate(reglas):
         if i not in usadas:
             fallas += 1
-            print(f"FALLA  regla {i + 1} ({r.get('sonda', '*')} {r['caso']} {r['campo']}) no se aplica")
+            print(f"FALLA  regla {i + 1} ({r.get('sonda', '*')} {r['caso']} {r['campo']} {r.get('os2sel4', '')}) no se aplica")
     print(f"total  {dict(clases)}; sin clasificar, reglas sin uso o faltas: {fallas}")
     return 1 if fallas else 0
 

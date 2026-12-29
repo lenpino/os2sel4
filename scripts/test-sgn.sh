@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The native client of Spec SG (R2; D-352; D-101): remove and stat through
+# The native client of Spec SG (R2 and R3; D-352; D-101): remove, stat, rename and set through
 # files and io, without the facade, in A and B (test/sgn/README.md).
 #
 # Usage: scripts/test-sgn.sh A|B

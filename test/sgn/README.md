@@ -23,6 +23,19 @@ built with the names of sgn. Production and the other images do not change.
   and after the last close.
 - **A file of 300 clusters**, whose chain uses two sectors of the FAT.
 
+## Cases (R3)
+
+- **Rename.** The root, a directory, extended attributes, a long name, missing
+  names, an existing target, another directory, another volume, a name that is
+  not valid, `bootfs`, the same name in another case, and a read-only file there
+  and back.
+- **Set.** The root, `bootfs`, a volume that does not exist, missing names, the
+  attributes, masks, modes and dates that are not valid, and a directory.
+- **A file in use**, in `disk` and in `ram`: renamed and changed with
+  `MODE_DENY_REMOVE`, without it, and after the last close; a write inside the
+  size, which sets ARCHIVE and keeps the date; the set through a handle with
+  and without write access, the console, a pipe and a closed handle.
+
 `scripts/test-sgn.sh A|B` builds the disk with `scripts/sgn.py`, boots once,
 compares every line with the values that the script derives, checks that the
 rest of the directory did not change, and runs the host checker. In B it also

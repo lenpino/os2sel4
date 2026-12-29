@@ -5,21 +5,25 @@
  * scripts/sg_contrastar.py compares them with the output of ArcaOS
  * (docs/investigacion/sg/2026-12-28-sg-r1/arcaos/).
  *
- * SGR1.EXE and SGR3.EXE do not load in os2sel4 before R3 and R4, because they
- * import DosMove and DosDeleteDir. Here both give 1, as a provisional entry.
- * DosCreateDir, DosSetPathInfo and DosSetFileInfo are provisional entries, so
- * the disk of scripts/sg.py already has the directories and the files with
- * attributes. Each round removes what it makes unnecessary.
+ * SGR1.EXE and SGR3.EXE do not load in os2sel4 before R4, because they import
+ * DosDeleteDir. Here it gives 1, as a provisional entry. DosCreateDir is a
+ * provisional entry too, so the disk of scripts/sg.py already has the
+ * directories. R4 removes both.
  *
- *   SG             the groups a, b and f of sgr1.c and the cases i.ro_*, then
+ *   SG             one process per group of sgr1.c, as in ArcaOS (RUN.CMD), then
  *                  one process per case of sgr3.c
- *   SG kid ...     the second process of group a
+ *   SG <letter>    one group of sgr1.c
+ *   SG kid ...     the second process of groups a and e
  *   SG <case>      one case of sgr3.c
+ *
+ * One process per group matters: a DosOpen that fails leaves 0 in the handle,
+ * and the probes then write on it and close it. It is the standard input of
+ * the process, so a group would change the handles of the next one
+ * (docs/investigacion/sg/2026-12-28-sg-r2/review.md, 1.2 and 1.3).
  */
 
 #include "sg.h"
 
-#define DosMove(from, to) ((void)(from), (void)(to), 1u)
 #define DosDeleteDir(name) ((void)(name), 1u)
 
 #include "../sgr3.c"
@@ -41,62 +45,51 @@ static void group(char g, void (*run)(void))
     s0_dec("fin", "ok", 1);
 }
 
-/* open_attr() of sgr1.c over RO.TXT, which the disk has read-only. */
-static void ro(const char *caso, ULONG attr, ULONG flags, ULONG mode)
-{
-    const char *c = cn("i.", caso);
-    ULONG h, action, got = NADA;
-    s0_dec(c, "open_rc", open_h(p("RO.TXT"), attr, flags, mode, &h, &action));
-    s0_hex(c, "action", action);
-    if (h != NADA) {
-        if ((mode & 7u) != OPEN_ACCESS_READONLY)
-            s0_dec(c, "write_rc", DosWrite(h, "xy", 2, &got));
-        DosClose(h);
-    }
-    state(c, "after", p("RO.TXT"));
-}
+static const struct {
+    char g;
+    void (*run)(void);
+} groups[] = {{'a', group_a}, {'b', group_b}, {'e', group_e}, {'f', group_f},
+              {'g', group_g}, {'h', group_h}, {'i', group_i}};
 
-static void group_ro(void)
+/* One process of this program, to its end. This one opens and closes nothing. */
+static void run_self(const char *args)
 {
-    const ULONG ex = OPEN_ACTION_OPEN_IF_EXISTS, re = OPEN_ACTION_REPLACE_IF_EXISTS;
-    const ULONG r = OPEN_R_DENYNONE, w = OPEN_ACCESS_WRITEONLY | OPEN_SHARE_DENYNONE, rw = OPEN_RW_DENYNONE;
-    ro("ro_read", 0, ex, r);
-    ro("ro_write", 0, ex, w);
-    ro("ro_rw", 0, ex, rw);
-    ro("ro_replace_read", 0, re, r);
-    ro("ro_replace_write", 0, re, w);
-    ro("ro_replace_rw", 0, re, rw);
-    ro("ro_replace_ro", FILE_READONLY, re, rw);
-    ro("ro_fail_if_exists", 0, OPEN_ACTION_CREATE_IF_NEW, rw);
+    static char fail[PC_FAIL];
+    RESULTCODES r;
+    APIRET rc = pc_exec(EXEC_SYNC, SELF, args, &r, fail, sizeof fail);
+    if (rc != 0) {
+        s0_nombre("SG");
+        s0_dec(args, "exec_rc", rc);
+    }
 }
 
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
     static const char *const cases[] = {"level99", "sizes", "grown", "closed", "wronly", "devcon", "devnul",
                                         "stdout", "stdin", "piper", "pipew", "names", "level5"};
-    static char w[16], fail[PC_FAIL];
+    static char w[16];
     const char *a = s0_args(e->linea);
-    RESULTCODES r;
-    APIRET rc;
     ULONG i;
 
     h10_word(&a, w, sizeof w);
+    self = SELF;
     if (s0_es(w, "kid"))
         return kid_main(a);
+    if (w[0] != 0 && w[1] == 0) {
+        for (i = 0; i < sizeof groups / sizeof groups[0]; i++)
+            if (groups[i].g == w[0])
+                group(w[0], groups[i].run);
+        return 0;
+    }
     if (w[0] != 0)
         return sgr3_sonda(e);
-    self = SELF;
-    group('a', group_a);
-    group('b', group_b);
-    group('f', group_f);
-    group('i', group_ro);
-    for (i = 0; i < sizeof cases / sizeof cases[0]; i++) {
-        rc = pc_exec(EXEC_SYNC, SELF, cases[i], &r, fail, sizeof fail);
-        if (rc != 0) {
-            s0_nombre("SG");
-            s0_dec(cases[i], "exec_rc", rc);
-        }
+    for (i = 0; i < sizeof groups / sizeof groups[0]; i++) {
+        w[0] = groups[i].g;
+        w[1] = 0;
+        run_self(w);
     }
+    for (i = 0; i < sizeof cases / sizeof cases[0]; i++)
+        run_self(cases[i]);
     s0_nombre("SG");
     s0_dec("fin", "ok", 1);
     return 0;

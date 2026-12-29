@@ -107,7 +107,7 @@ RESUMEN="$CORRIDA/resumen.txt"
     else
         echo "ok     ningún estado no declarado en COM2"
     fi
-    grep -a '^S0 SG' "$CORRIDA/com1.log" > "$CORRIDA/manifiesto.txt" || true
+    grep -aE '^x?y?S0 SG' "$CORRIDA/com1.log" > "$CORRIDA/manifiesto.txt" || true
     python3 -I "$ROOT/scripts/sg_contrastar.py" "$CORRIDA/manifiesto.txt" > "$CORRIDA/contraste.txt" || echo "rc=1"
     grep -E '^(ok|FALLA|total)' "$CORRIDA/contraste.txt" || true
 } > "$RESUMEN"

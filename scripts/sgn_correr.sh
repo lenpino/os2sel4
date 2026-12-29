@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The native client of Spec SG (R2; D-352; D-101): one boot of
+# The native client of Spec SG (R2 and R3; D-352; D-101): one boot of
 # the image sgn over the disk of scripts/sgn.py, in A (QEMU) or B (VMware
 # Fusion), then the checks of scripts/sgn.py. Called by
 # scripts/test-sgn.sh.
