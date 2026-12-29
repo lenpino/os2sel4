@@ -130,6 +130,9 @@ scripts/compare-baseline.py out/baseline-<name> out/ci/serial
 ```
 
 `scripts/ci.sh` runs before every commit that closes a requirement.
+Before it starts, it checks the conditions of a valid run
+(`scripts/preflight.toml`) and stops with code 3 if one does not hold;
+`scripts/ci.sh --previa` only checks.
 `scripts/ci.sh --run` runs when a spec closes. The output of each step goes
 to `out/ci/`. With `--run`, the COM1 and COM2 of every test go to
 `out/ci/serial/`, and `scripts/compare-baseline.py` compares them with a
