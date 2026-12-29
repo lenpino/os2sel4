@@ -12,13 +12,14 @@ review.** R3b stays out, and R5 is not started.
 | `test-h10b.sh B`, `test-h10mx.sh B` | every difference classified |
 | `test-s4.sh B`, `test-s10p.sh B`, `test-h10dc.sh B` | pass |
 | `scripts/ci.sh`: host tests, builds of A and B | pass |
-| `scripts/ci.sh`: analysis | running again (below) |
+| `scripts/ci.sh`: analysis | 0 new (`fanalyzer` and `cppcheck`); second run, apart |
 | `scripts/ci.sh`: architecture | 0 new, 23 exceptions; run apart |
 
-**`ci.sh` did not end green in one run.** Its analysis gave 33 findings in five files that did
+**The five steps pass, but not in one run of `ci.sh`.** The complete run ended with `ci: FALLA`: its analysis gave 33 findings in five files that did
 not compile. It reads every `out/build-*`, and that machine had six images that `ci.sh` does not
 build (`h9cm`, `i8`, `h10am`, `h10amd`, `h10bi`, `h10ds`) with generated headers older than R4.
-They were built again, with no change of the code, and the steps that were missing ran apart.
+They were built again, with no change of the code; the 33 findings were gone, and the two last steps ran
+apart.
 `test-h10dc.sh` gave one warning of a late wait of the time server (I-8).
 
 The runs are of the iMac of the promoter. `ci.sh`, `test-s4.sh`, `test-s10p.sh` and `test-h10dc.sh`
