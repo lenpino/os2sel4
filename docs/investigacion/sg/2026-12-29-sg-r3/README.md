@@ -1,8 +1,10 @@
 # Spec SG, R3: results
 
 `DosMove` inside one directory, `DosSetPathInfo` and `DosSetFileInfo` work in B, and
-the neutral operations in A and B. **For the promoter:** approve R3. The
-contrast also found an old defect of `DosOpen` (section 2). The move
+the neutral operations in A and B. The contrast
+also found an old defect of `DosOpen` (section 2). **Approved by the promoter on 29
+December 2026**, after an independent review. The corrections that followed are in
+section 7. The move
 between directories (R3b) stays out, and R4 is not started.
 
 | Test | Result |
@@ -127,4 +129,37 @@ code. The private research was not consulted.
 - The groups c, d and j, and the rename of directories: R4.
 - `SG.EXE` does not test a set at the end of a page. The pointer is checked by the code
   that `stubgen` generates, and the sizes by `test_os2stat.c`.
-- `scripts/ci.sh --run`: R5.
+- `scripts/ci.sh --run` was not run for the round itself. It was run after the
+  corrections (section 7).
+
+## 7. Corrections after the round
+
+The independent review found no defect that blocks R3. Four corrections followed on 29
+December 2026, each in a commit of its own.
+
+| Correction | Commit | Where |
+| --- | --- | --- |
+| A replacement with read-only access is refused | `941583d` (its test: `80f8e6d`) | I-16 |
+| ARCHIVE after a failed change of attributes (found by the review) | `56a4a46` | replaced by the next one |
+| The copy of a directory entry is read again after its write failed | `5e4182f` | I-17 |
+| A replacement can refuse hidden and system files | `e7b13d8` | D-352 (12), Spec SG, 4.8 |
+
+**Which decisions use the copy of the attributes** (question of the promoter). The check of
+read-only does not: it uses what the lookup by name reads. Two do: whether ARCHIVE must
+be written, and whether an identity is a directory, which no change of attributes alters.
+The size and the first cluster, of the same copy, were affected (I-17).
+
+**Results on the iMac, all of `e7b13d8`:**
+
+| Test | Result |
+| --- | --- |
+| `test-sg.sh B` | 1644 data equal to ArcaOS; 0 without a rule, 0 rules without use |
+| `test-sgn.sh A` and `B` | 114 lines, all expected; A = B |
+| `scripts/ci.sh --run` | `ci: OK` in one run of 66 minutes: the five steps, 18 tests in A and 44 in B |
+
+`ci.sh` gave four warnings of a late wait of the time server in B (I-8), of 0.45 to 0.5
+seconds. They fail no test, and their cause was not investigated. `sg` and `sgn` are not in
+the lists of `ci.sh`: they ran apart.
+
+A refused replacement of a hidden or system file gives 5 and keeps the size, the attributes, the
+date and the time, as in ArcaOS. In the host test, no byte of the disk changes.
