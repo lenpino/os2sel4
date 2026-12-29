@@ -60,6 +60,56 @@ os2sel4 = "0x0000"
 clase = "reloj"
 motivo = "As the date."
 
+# --- Groups c and d: make and remove a directory ---
+
+[[diferencia]]
+sonda = "SGR1.c"
+caso = "c.new"
+campo = "entry_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A directory or a file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.c"
+caso = "c.new"
+campo = "entry_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+[[diferencia]]
+sonda = "SGR1.d"
+caso = "d.readonly"
+campo = "before_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A directory or a file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.d"
+caso = "d.readonly"
+campo = "before_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+[[diferencia]]
+sonda = "SGR1.d"
+caso = "d.cur_self"
+campo = "after_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A directory or a file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.d"
+caso = "d.cur_self"
+campo = "after_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
 # --- Group e: rename ---
 
 [[diferencia]]
@@ -167,6 +217,254 @@ os2sel4 = "0x0000"
 clase = "reloj"
 motivo = "As the date."
 
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_rename"
+campo = "file_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A directory or a file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_rename"
+campo = "file_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "rc"
+arcaos = "0"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "The move of a directory to another one is of R3b, deferred."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_find_rc"
+arcaos = "0"
+os2sel4 = "3"
+clase = "ronda"
+motivo = "The directory did not move: the path of its file does not exist in the target."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_attr"
+arcaos = "0x0020"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_size"
+arcaos = "10"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_old_date"
+arcaos = "0"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_date"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_time"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n5"
+arcaos = "\"HID2.TXT\""
+os2sel4 = "\"REN.TXT\""
+clase = "ronda"
+motivo = "REN.TXT, RO2.TXT and R2 are still here, because their move to another directory is of R3b. The other entries follow in the same order."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr5"
+arcaos = "0x0002"
+os2sel4 = "0x0000"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n6"
+arcaos = "\"B.TXT\""
+os2sel4 = "\"RO2.TXT\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr6"
+arcaos = "0x0020"
+os2sel4 = "0x0001"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n7"
+arcaos = "\"A.TXT\""
+os2sel4 = "\"HID2.TXT\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr7"
+arcaos = "0x0020"
+os2sel4 = "0x0002"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n8"
+arcaos = "\"U1\""
+os2sel4 = "\"B.TXT\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr8"
+arcaos = "0x0010"
+os2sel4 = "0x0020"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n9"
+arcaos = "\"V1\""
+os2sel4 = "\"A.TXT\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr9"
+arcaos = "0x0010"
+os2sel4 = "0x0020"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n10"
+arcaos = "\"W1\""
+os2sel4 = "\"R2\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr10"
+arcaos = "0x0010"
+os2sel4 = "0x0012"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n11"
+arcaos = "\"X1\""
+os2sel4 = "\"U1\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n12"
+arcaos = "(falta)"
+os2sel4 = "\"V1\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr12"
+arcaos = "(falta)"
+os2sel4 = "0x0010"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n13"
+arcaos = "(falta)"
+os2sel4 = "\"W1\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr13"
+arcaos = "(falta)"
+os2sel4 = "0x0010"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n14"
+arcaos = "(falta)"
+os2sel4 = "\"X1\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr14"
+arcaos = "(falta)"
+os2sel4 = "0x0010"
+clase = "ronda"
+motivo = "As the previous rule."
+
 # --- Group f and SGR3.EXE: query ---
 
 [[diferencia]]
@@ -255,9 +553,34 @@ motivo = "SGR2.EXE has this line and the image does not: it runs the cases of SG
 [[diferencia]]
 sonda = "SGR1.f"
 caso = ["f.level2", "f.level2_cb27", "f.handle_level2", "f.full", "f.full_*"]
-campo = "*"
+campo = "rc"
+os2sel4 = "124"
 clase = "declarada"
 motivo = "Only level 1 is supported (Spec SG, 3); the others give 124."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.level2", "f.level2_cb27", "f.handle_level2", "f.full", "f.full_*"]
+campo = "written_to"
+os2sel4 = "0"
+clase = "declarada"
+motivo = "As the previous rule: nothing is written."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.level2", "f.level2_cb27", "f.handle_level2"]
+campo = "data"
+os2sel4 = "(falta)"
+clase = "declarada"
+motivo = "As the previous rule: there is nothing to show."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.full", "f.full_*"]
+campo = "text"
+os2sel4 = "(falta)"
+clase = "declarada"
+motivo = "As the previous rule: there is nothing to show."
 
 [[diferencia]]
 sonda = "SGR3.grown"
@@ -518,6 +841,33 @@ motivo = "A replaced file: 1 January 1980 (D-325)."
 sonda = "SGR1.i"
 caso = ["i.hidden_replace_hidden", "i.system_replace_system"]
 campo = "after_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+# --- Group z: the full root ---
+
+[[diferencia]]
+sonda = "SGR1.z"
+caso = "z"
+campo = "move_in_rc"
+arcaos = "82"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "The move to another directory is of R3b. It gives 1 before the target is looked at."
+
+[[diferencia]]
+sonda = "SGR1.z"
+caso = "z"
+campo = "source_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A directory or a file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.z"
+caso = "z"
+campo = "source_time"
 os2sel4 = "0x0000"
 clase = "reloj"
 motivo = "As the date."
