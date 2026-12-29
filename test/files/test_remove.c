@@ -209,10 +209,17 @@ static void replace_needs_write(void)
 {
     static const char *const names[2] = { "/disk/SUB/A.TXT", "/ram/A.TXT" };
     static const uint32_t actions[2] = { REPLACE, REPLACE | CREATE };
+    static uint8_t blocks[FILES_BLOQUES(65536u) * FILES_BLOQUE];
+    static uint32_t next[FILES_BLOQUES(65536u)];
+    static struct files_ram r;
+    struct files_pfs ram;
     uint8_t before[32];
     uint32_t v, d;
 
     prepare();
+    files_ram_init(&r, 65536u, blocks, next);
+    files_ram_pfs(&r, &ram);
+    CHECK_EQ(files_montar(&fs, "ram", 3, &ram, &v), OS_OK);
     CHECK_EQ(open_h(1, names[1], CREATE, RW), OS_OK);
     CHECK_EQ(write_all(1, "hola\n"), OS_OK);
     files_cerrar(&fs, P1, hd(1));
