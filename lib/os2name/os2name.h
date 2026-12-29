@@ -91,6 +91,14 @@ enum os2name_motivo os2name_read_raw(int (*leer)(uint32_t addr, void *buf, uint3
  */
 uint32_t os2name_modo(uint32_t fs_open_mode);
 
+/*
+ * ulAttribute of DosOpen to refuse_attrs of objref.open (Spec SG, 4.8; D-352,
+ * 12): FILE_HIDDEN and FILE_SYSTEM, each one unless the call gives it. Observed
+ * in ArcaOS with one attribute at a time; a file with both needs both [INF].
+ * Any other bit is ignored, as before.
+ */
+uint32_t os2name_replace_refusal(uint32_t attribute);
+
 /* Lowest free index for objects.dup (idl/core/objects.toml). */
 #define OS2NAME_DUP_NUEVO 0xFFFFFFFFu
 

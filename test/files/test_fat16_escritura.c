@@ -386,7 +386,7 @@ static enum os_status abrir_p(os_procid_t p, uint32_t h, const char *ruta, uint3
 {
     os_objid_t obj;
     uint32_t der, acc = 0;
-    enum os_status st = files_abrir(&fs, p, hd(h), ruta, (uint32_t)strlen(ruta), d, modo, cb, &obj, &der, &acc);
+    enum os_status st = files_abrir(&fs, p, hd(h), ruta, (uint32_t)strlen(ruta), d, modo, cb, 0, &obj, &der, &acc);
 
     if (accion)
         *accion = acc;
@@ -2338,8 +2338,8 @@ static void unit_ram(void)
     CHECK_EQ(rp.unit, 1);
     files_init(&f2, vigente, reserva, PIDS, RANURAS);
     CHECK_EQ(files_montar(&f2, "ram", 3, &rp, &v), OS_OK);
-    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, NUEVO, RW, 0, &obj, &der, &acc), OS_OK);
-    CHECK_EQ(files_abrir(&f2, P2, hd(1), "/ram/B", 6, NUEVO, RW, 0, &obj, &der, &acc), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, NUEVO, RW, 0, 0, &obj, &der, &acc), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P2, hd(1), "/ram/B", 6, NUEVO, RW, 0, 0, &obj, &der, &acc), OS_OK);
     /* A reserves 4000 bytes, its first chunk takes 1000. */
     CHECK_EQ(files_escribir(&f2, os_procid_index(P1), 0, hd(1), datos, 1000, 4000, 0, &e), OS_OK);
     CHECK_EQ(f2.vol[v].reservado, 3000);

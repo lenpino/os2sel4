@@ -86,7 +86,7 @@ static enum os_status open_as(const char *name, uint32_t disp, uint32_t mode, os
     uint32_t action = 0;
 
     *h = os_handle(0);
-    return gen_objects_open(GEN_SERVER_FILES, disp, mode, os_size(0), 0, name, length(name), h, &action);
+    return gen_objects_open(GEN_SERVER_FILES, disp, mode, os_size(0), 0, 0, name, length(name), h, &action);
 }
 
 /* An open that is closed at once: only its status. */

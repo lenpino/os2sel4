@@ -142,7 +142,7 @@ static void removable_in_use(void)
     files_ram_init(&r, 65536u, blocks, next);
     files_ram_pfs(&r, &under);
     CHECK_EQ(files_montar(&f2, "ram", 3, &under, &v), OS_OK);
-    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, CREATE, RW, 0, &obj, &rights, &action), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, CREATE, RW, 0, 0, &obj, &rights, &action), OS_OK);
     CHECK_EQ(files_remove(&f2, "/ram/A", 6), OS_BUSY);   /* ram: the limit of the PFS */
     CHECK_EQ(files_stat(&f2, "/ram/A", 6, &s), OS_OK);
     CHECK_EQ(s.attr, GEN_FILES_ATTR_ARCHIVE);
@@ -157,10 +157,10 @@ static void removable_in_use(void)
     under.cap = &cap;
     under.quitar = counted_remove;
     CHECK_EQ(files_montar(&f2, "ram", 3, &under, &v), OS_OK);
-    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, CREATE, RW, 0, &obj, &rights, &action), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, CREATE, RW, 0, 0, &obj, &rights, &action), OS_OK);
     CHECK_EQ(files_remove(&f2, "/ram/A", 6), OS_OK);     /* nobody asked: the LFS lets it go */
     CHECK_EQ(removals, 1);
-    CHECK_EQ(files_abrir(&f2, P2, hd(1), "/ram/A", 6, OPEN, R | DREM, 0, &obj, &rights, &action), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P2, hd(1), "/ram/A", 6, OPEN, R | DREM, 0, 0, &obj, &rights, &action), OS_OK);
     CHECK_EQ(files_remove(&f2, "/ram/A", 6), OS_BUSY);   /* one user of two asked */
     CHECK_EQ(removals, 1);
     files_cerrar_proceso(&f2, P1);
@@ -248,6 +248,65 @@ static void replace_needs_write(void)
     CHECK_EQ(open_h(1, "/disk/SUB/NEW.TXT", REPLACE | CREATE, R), OS_OK);
     files_cerrar(&fs, P1, hd(1));
     CONSISTENT();
+}
+
+/* ---- a replacement with a condition on the attributes (Spec SG, 4.8; D-352, 12) */
+
+static void replace_with_condition(void)
+{
+    static const char *const path = "/disk/SUB/A.TXT";
+    static const uint32_t sets[4] = { 0, FILES_ATTR_HIDDEN, FILES_ATTR_SYSTEM, FILES_ATTR_HIDDEN | FILES_ATTR_SYSTEM };
+    static const uint8_t fat[4] = { 0, 0x02, 0x04, 0x06 };
+    static uint8_t *whole;
+    const size_t bytes = (size_t)DISK_SECTORS * BLQ_SECTOR;
+    uint32_t a, r, d;
+
+    whole = ASIGNADO((uint8_t *)malloc(bytes));
+    for (a = 0; a < 4; a++) {
+        for (r = 0; r < 4; r++) {
+            for (d = 0; d < 2; d++) {
+                uint32_t disp = d ? REPLACE | CREATE : REPLACE;
+                enum os_status want = (sets[a] & sets[r]) != 0 ? OS_ACCESS_DENIED : OS_OK;
+
+                prepare();
+                sub_entry(2)[11] = fat[a];   /* without ARCHIVE, so that a change of it is seen */
+                memset(sub_entry(2) + 14, 0x21, 12);   /* its own dates */
+                put16(sub_entry(2) + 20, 0);
+                forget_copies();
+                memcpy(whole, disk.d, bytes);
+                disk.writes = 0;
+                CHECK_EQ(open_refusing(1, path, disp, RW, sets[r]), want);
+                if (want != OS_OK) {
+                    /* Refused: not one byte of the disk changes, and no use is left. */
+                    CHECK_EQ(disk.writes, 0);
+                    CHECK(memcmp(whole, disk.d, bytes) == 0);
+                    CHECK_EQ(uses_total(), 0);
+                    continue;
+                }
+                CHECK_EQ(sub_entry(2)[11], fat[a] | 0x20);   /* replaced: the attributes stay */
+                CHECK_EQ(sub_entry(2)[28], 0);
+                files_cerrar(&fs, P1, hd(1));
+                CONSISTENT();
+            }
+        }
+    }
+    /* The condition is only on a replacement: an open of the same file, or a new file, has none. */
+    prepare();
+    sub_entry(2)[11] = 0x26;
+    forget_copies();
+    CHECK_EQ(open_refusing(1, path, OPEN, RW, sets[3]), OS_OK);
+    CHECK_EQ(open_refusing(2, "/disk/SUB/NEW.TXT", REPLACE | CREATE, RW, sets[3]), OS_OK);
+    files_cerrar(&fs, P1, hd(2));
+    /* The sharing comes first. */
+    files_cerrar(&fs, P1, hd(1));
+    CHECK_EQ(open_h(1, path, OPEN, RW | GEN_OBJREF_MODE_DENY_WRITE), OS_OK);
+    CHECK_EQ(open_refusing(2, path, REPLACE, RW, sets[3]), OS_BUSY);
+    files_cerrar(&fs, P1, hd(1));
+    /* A value that is not an attribute. */
+    CHECK_EQ(open_refusing(1, path, OPEN, RW, FILES_ATTR_ALL + 1u), OS_INVALID_ARGUMENT);
+    CHECK_EQ(uses_total(), 0);
+    CONSISTENT();
+    free(whole);
 }
 
 /* ---- I-17: a failed write of the entry leaves the copy of the size and the first cluster in doubt */
@@ -538,6 +597,7 @@ int main(void)
     PRUEBA(removable_in_use);
     PRUEBA(read_only);
     PRUEBA(replace_needs_write);
+    PRUEBA(replace_with_condition);
     PRUEBA(entry_in_doubt);
     PRUEBA(not_whole);
     PRUEBA(failure_in_each_access);

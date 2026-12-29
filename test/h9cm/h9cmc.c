@@ -96,7 +96,7 @@ static os_handle_t open_call(const char *id, const char *path, uint32_t disposit
 
     while (path[n])
         n++;
-    require(id, gen_objects_open(GEN_SERVER_FILES, disposition, RW, os_size(0), 0, path, n, &h, &action), 0, 0);
+    require(id, gen_objects_open(GEN_SERVER_FILES, disposition, RW, os_size(0), 0, 0, path, n, &h, &action), 0, 0);
     calls++;
     samples++;
     return h;

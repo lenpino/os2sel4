@@ -136,8 +136,9 @@ enum os_status kal42_ipc_objref_drop_all(const struct gen_caller *caller, os_pro
 }
 
 enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_t proc, os_handle_t h,
-                                     uint32_t disposition, uint32_t mode, os_size_t cbfile, const uint8_t *name,
-                                     uint32_t name_len, os_objid_t *obj, uint32_t *rights, uint32_t *action)
+                                     uint32_t disposition, uint32_t mode, os_size_t cbfile, uint32_t refuse_attrs,
+                                     const uint8_t *name, uint32_t name_len, os_objid_t *obj, uint32_t *rights,
+                                     uint32_t *action)
 {
     (void)caller;
     (void)proc;
@@ -145,6 +146,7 @@ enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_
     (void)disposition;
     (void)mode;
     (void)cbfile;
+    (void)refuse_attrs;
     (void)name;
     (void)name_len;
     (void)obj;

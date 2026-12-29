@@ -252,7 +252,7 @@ class Contenido(unittest.TestCase):
             "stats": (5, [], [("used", "u32"), ("procs", "u32")]),
             # Spec S12, R2 (D-256): the open delegated to the owner.
             "open": (6, [("owner", "u32"), ("disposition", "u32"), ("mode", "u32"), ("cbfile", "size"),
-                         ("attrs", "u32"), ("name", "bytes")], [("h", "handle"), ("action", "u32")]),
+                         ("refuse_attrs", "u32"), ("attrs", "u32"), ("name", "bytes")], [("h", "handle"), ("action", "u32")]),
             # Spec H7, R3 (D-287, D-294).
             "set_attrs": (7, [("index", "u32"), ("mask", "u32"), ("value", "u32")], []),
             "dup": (8, [("index", "u32"), ("target", "u32"), ("clear", "u32")], [("h", "handle")]),
@@ -295,7 +295,7 @@ class Contenido(unittest.TestCase):
             "drop": (2, [("proc", "procid"), ("h", "handle")], []),
             "drop_all": (3, [("proc", "procid")], []),
             "open": (4, [("proc", "procid"), ("h", "handle"), ("disposition", "u32"), ("mode", "u32"), ("cbfile", "size"),
-                         ("name", "bytes")], [("obj", "objid"), ("rights", "u32"), ("action", "u32")]),
+                         ("refuse_attrs", "u32"), ("name", "bytes")], [("obj", "objid"), ("rights", "u32"), ("action", "u32")]),
             # Spec H7, R4 (D-295, 1).
             "create_pair": (5, [("proc", "procid"), ("h_r", "handle"), ("h_w", "handle"), ("size", "size")],
                             [("obj", "objid"), ("rights_r", "u32"), ("rights_w", "u32")]),

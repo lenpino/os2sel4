@@ -146,10 +146,17 @@ enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t la
  * OS_QUOTA_EXCEEDED (no free open object). The statuses of crear, truncar
  * and crecer of the PFS are returned unchanged (D-333, 5). A failed open
  * leaves no object and no reference.
+ *
+ * refuse_attrs (Spec SG, 4.8; D-352, 12): a set of FILES_ATTR_*. The
+ * replacement of an existing file that has one of them gives OS_ACCESS_DENIED,
+ * after the check of the sharing and before anything is written: its data
+ * and its metadata stay. It has no effect if nothing is replaced. The caller
+ * chooses the attributes: files gives them no meaning here.
+ * OS_INVALID_ARGUMENT for a value that is not a FILES_ATTR_*.
  */
 enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h, const char *ruta, uint32_t largo,
-                           uint32_t disposicion, uint32_t modo, uint64_t cbfile, os_objid_t *obj, uint32_t *derechos,
-                           uint32_t *accion);
+                           uint32_t disposicion, uint32_t modo, uint64_t cbfile, uint32_t refuse_attrs,
+                           os_objid_t *obj, uint32_t *derechos, uint32_t *accion);
 
 /*
  * files.hold (D-289): proc holds the file of ruta with the access and the

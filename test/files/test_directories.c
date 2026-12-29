@@ -228,7 +228,7 @@ static void identities_shared(void)
         os_objid_t obj;
         uint32_t rights, action;
 
-        CHECK_EQ(files_abrir(&fs, P1, hd(4), "/disk/SUB/A.TXT", 15, OPEN, R, 0, &obj, &rights, &action), OS_OK);
+        CHECK_EQ(files_abrir(&fs, P1, hd(4), "/disk/SUB/A.TXT", 15, OPEN, R, 0, 0, &obj, &rights, &action), OS_OK);
         CHECK_EQ(uses_of(id), 4);
         CHECK_EQ(files_agregar(&fs, P2, hd(1), obj, rights), OS_OK);
         CHECK_EQ(uses_of(id), 4);
@@ -431,8 +431,8 @@ static void enumeration_ram(void)
     CHECK_EQ(files_montar(&f2, "ram", 3, &rp, &v), OS_OK);
     CHECK_EQ(list_all(&f2, "/ram", out, sizeof out), OS_OK);
     CHECK(strcmp(out, "") == 0);
-    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/Uno.Txt", 12, CREATE, RW, 0, &obj, &rights, &action), OS_OK);
-    CHECK_EQ(files_abrir(&f2, P1, hd(2), "/ram/DOS", 8, CREATE, RW, 0, &obj, &rights, &action), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/Uno.Txt", 12, CREATE, RW, 0, 0, &obj, &rights, &action), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P1, hd(2), "/ram/DOS", 8, CREATE, RW, 0, 0, &obj, &rights, &action), OS_OK);
     CHECK_EQ(list_all(&f2, "/ram", out, sizeof out), OS_OK);
     CHECK(strcmp(out, "Uno.Txt:08 DOS:08") == 0);   /* the name as written (D-282) */
     CHECK_EQ(list_all(&f2, "/ram/DOS", out, sizeof out), OS_PATH_NOT_FOUND);

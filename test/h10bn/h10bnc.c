@@ -239,7 +239,8 @@ static enum os_status abrir(const char *ruta, uint32_t disp, uint32_t modo, os_h
     uint32_t accion = NADA;
 
     *h = os_handle(0);
-    return gen_objects_open(GEN_SERVER_FILES, disp, os2name_modo(modo), os_size(0), 0, ruta, largo_de(ruta), h, &accion);
+    return gen_objects_open(GEN_SERVER_FILES, disp, os2name_modo(modo), os_size(0), 0, 0, ruta, largo_de(ruta), h,
+                            &accion);
 }
 
 static void abre(const char *ruta, uint32_t disp, uint32_t modo)

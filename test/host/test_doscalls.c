@@ -13,6 +13,7 @@
 #include "gen_dispatch.h"
 #include "gen_errors.h"
 #include "gen_guest.h"
+#include "gen_files_const.h"
 #include "gen_objref_const.h"
 #include "os2name.h"
 #include "prueba.h"
@@ -141,6 +142,7 @@ bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out)
     *out = os2name_modo(fs_open_mode);
     return true;
 }
+bool gen_monitor_replace_refusal(uint32_t a, gen_word_t *out) { *out = os2name_replace_refusal(a); return true; }
 
 /* Spec H7, R3: the conversion of the target of DosDupHandle, as in the monitor. */
 bool gen_monitor_dup_target(uint32_t destino, gen_word_t *out)
@@ -767,10 +769,12 @@ static void privadas(void)
 #define PHF SALIDA
 #define PACC (SALIDA + 4)
 
+static uint32_t open_attribute = 0x27;   /* ulAttribute */
+
 static uint32_t abrir(const char *nombre, uint32_t flags, uint32_t modo, uint32_t peaop2)
 {
     memcpy(fg_ptr(NOMBRE), nombre, strlen(nombre) + 1);
-    return LLAMAR(273, NOMBRE, PHF, PACC, 100, 0x27, flags, modo, peaop2);
+    return LLAMAR(273, NOMBRE, PHF, PACC, 100, open_attribute, flags, modo, peaop2);
 }
 
 static void dos_open(void)
@@ -811,6 +815,20 @@ static void dos_open(void)
     CHECK_EQ(fg_leer32(PHF), 7);
     CHECK_EQ(fg_leer32(PACC), 2);
     CHECK_EQ(n_internos, 0);
+    /* ulAttribute: the attributes that refuse the replacement (D-352, 12); any value is accepted. */
+    CHECK_EQ(ft_registros[0].msg.w[4], 0);   /* 0x27 names hidden and system */
+    for (i = 0; i < 4; i++) {
+        static const uint32_t given[4] = { 0, 0x02, 0x04, 0xFFFFFFF9u };
+        static const uint32_t refused[4] = { GEN_FILES_ATTR_HIDDEN | GEN_FILES_ATTR_SYSTEM, GEN_FILES_ATTR_SYSTEM,
+                                             GEN_FILES_ATTR_HIDDEN, GEN_FILES_ATTR_HIDDEN | GEN_FILES_ATTR_SYSTEM };
+
+        preparar();
+        RESPUESTA(OS_OK, 0x500000007ull, 2);
+        open_attribute = given[i];
+        CHECK_EQ(abrir("X", 0x12, 0x2042, 0), 0);
+        CHECK_EQ(ft_registros[0].msg.w[4], refused[i]);
+    }
+    open_attribute = 0x27;
 
     /* 87 before the name: fsOpenFlags, fsOpenMode and peaop2 (the name is invalid too).
      * 87 is not in the on_error list of phf: phf untouched. */

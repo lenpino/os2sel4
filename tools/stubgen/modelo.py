@@ -438,11 +438,15 @@ class Conversion:
 # monitor.open_mode (Spec H7, R1; D-281): fsOpenMode of DosOpen, already
 # checked by its bits table, -> the neutral open mode of objref.open
 # (lib/os2name). It is the only conversion that follows a table.
+# monitor.replace_refusal (Spec SG, R3; D-352, 12): ulAttribute of DosOpen -> the
+# attributes of files.toml that refuse a replacement (lib/os2name).
 # monitor.exec_block (Spec H7, R2; D-290, D-291): pName of DosExecPgm, with
 # pArg and pEnv in convert_with, -> the block of the Spec H7 («Bloque de
 # DosExecPgm»), written whole into the window of the call.
 CONVERSIONES = {
     "monitor.open_mode": Conversion("monitor.open_mode", "u32", "u32", "gen_monitor_open_mode"),
+    # Spec SG, R3 (D-352, 12): ulAttribute of DosOpen -> the attributes that refuse a replacement.
+    "monitor.replace_refusal": Conversion("monitor.replace_refusal", "u32", "u32", "gen_monitor_replace_refusal"),
     # Spec H7, R3 (D-287, 4): the target of DosDupHandle read from its inout ptr.
     "monitor.dup_target": Conversion("monitor.dup_target", "u32", "u32", "gen_monitor_dup_target"),
     # Spec H7, R4 (D-295, 5): cb of DosCreatePipe -> the capacity in bytes.

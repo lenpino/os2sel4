@@ -384,7 +384,7 @@ static int modo_valido(uint32_t m)
  */
 static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t h, uint32_t vol, uint32_t dir,
                                const char *nombre, uint32_t nlargo, uint32_t d, uint32_t modo, uint64_t cbfile,
-                               os_objid_t *obj, uint32_t *derechos, uint32_t *accion)
+                               uint32_t refuse_attrs, os_objid_t *obj, uint32_t *derechos, uint32_t *accion)
 {
     uint32_t acc = modo & FILES_ACCESO_MASCARA, n = modo & FILES_NIEGA_MASCARA, i, id = 0, attr = 0;
     uint32_t o = FILES_MAX_ABIERTOS, act;
@@ -419,6 +419,8 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
             st = OS_BUSY;
         else if (((acc & GEN_OBJREF_MODE_WRITE) || (d & GEN_OBJREF_OPEN_REPLACE)) && content_protected(pfs, attr))
             st = OS_ACCESS_DENIED;
+        else if ((d & GEN_OBJREF_OPEN_REPLACE) && (attr & refuse_attrs))
+            st = OS_ACCESS_DENIED;   /* the condition of the caller, on the attributes that buscar just read */
         else if ((d & GEN_OBJREF_OPEN_REPLACE) && acc == GEN_OBJREF_MODE_READ)
             st = OS_ACCESS_DENIED;   /* a replacement empties the file: it needs write access (I-16; observed) */
         if (st != OS_OK)
@@ -491,14 +493,15 @@ release:
 }
 
 enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h, const char *ruta, uint32_t largo,
-                           uint32_t d, uint32_t modo, uint64_t cbfile, os_objid_t *obj, uint32_t *derechos,
-                           uint32_t *accion)
+                           uint32_t d, uint32_t modo, uint64_t cbfile, uint32_t refuse_attrs, os_objid_t *obj,
+                           uint32_t *derechos, uint32_t *accion)
 {
     uint32_t acc = modo & FILES_ACCESO_MASCARA, vol = 0, dir = FILES_ROOT, nlargo = 0;
     const char *nombre = 0;
     enum os_status st;
 
-    if (!disposicion_valida(d) || !modo_valido(modo) || largo == 0 || largo > FILES_RUTA_MAX)
+    if (!disposicion_valida(d) || !modo_valido(modo) || (refuse_attrs & ~FILES_ATTR_ALL) != 0 ||
+        largo == 0 || largo > FILES_RUTA_MAX)
         return OS_INVALID_ARGUMENT;
     /* Observed in ArcaOS: DASD with a file name gives 3, after the modes. */
     if (modo & GEN_OBJREF_MODE_DEVICE)
@@ -510,7 +513,8 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
     if ((st = walk(fs, ruta, largo, &vol, &dir, &nombre, &nlargo)) != OS_OK)
         return st;
     st = nlargo == 0 ? OS_INVALID_ARGUMENT   /* the root is no file */
-                     : open_in(fs, proc, h, vol, dir, nombre, nlargo, d, modo, cbfile, obj, derechos, accion);
+                     : open_in(fs, proc, h, vol, dir, nombre, nlargo, d, modo, cbfile, refuse_attrs, obj, derechos,
+                               accion);
     release_id(fs, vol, dir);
     return st;
 }

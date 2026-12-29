@@ -356,11 +356,14 @@ checksum does not agree. No operation makes a new orphan.
   of OS/2. `DosSetPathInfo` sets exactly what it receives.
 - **Attributes of an existing file.** A replacement or a truncation keeps read-only, hidden
   and system, and sets ARCHIVE. A read-only file is never replaced (4.2).
-- **Limitation of `ulAttribute`.** `DosOpen` still ignores it. A new file is created
-  without the attributes of the call. The replacement of a hidden or system file works
-  and keeps its attributes, while ArcaOS returns 5 if the call does not give the same
-  attribute [OBS]. It is a declared difference. R2 writes the limitation in the row of
-  `DosOpen` in the documentation, and it is a later improvement of the compatibility of
+- **`ulAttribute` in a replacement** (approved on 29 December 2026). `DosOpen` returns 5
+  for the replacement of a hidden or system file if the call does not give the same
+  attribute, as ArcaOS [OBS]; the file keeps its data and its metadata. `objref.open`
+  has a neutral condition for it, `refuse_attrs`: the attributes that refuse the
+  replacement, chosen by the caller. `files` checks it and replaces in one request, so
+  nothing comes in between. A file with both attributes needs both in the call [INF].
+- **Limitation of `ulAttribute`.** A new file is created without the attributes of the
+  call. It is a declared difference, and a later improvement of the compatibility of
   `DosOpen`.
 - **Date.** There is no clock yet. A file that is created, truncated or grows gets the
   fixed date of D-325. A write inside the size does not change the date.
@@ -413,6 +416,7 @@ A device in the cases [UNK] gives 3, as `DosDeleteDir` [INF].
 | Handle of a device or pipe, closed or wrong | 6 |
 | Open for writing, or replacement, of a read-only file | 5 |
 | Replacement of an existing file by an open with read-only access (I-16) | 5 |
+| Replacement of a hidden or system file without the attribute in the call | 5 |
 | Read-only volume (`D:`); entry with a long name or with extended attributes | 5 |
 | Directory, attributes or time on `C:` | 1, provisional |
 | Failure of the device or corrupt volume | 26, as in `DosOpen` |
@@ -532,7 +536,7 @@ promoter as a proposal. It is not done inside this spec.
 | 1. Move between directories | A mark and a check in the mount, or defer it if it is too complex | Deferred: 4.6 |
 | 2. Search and directory | The search keeps the original directory, and never passes to another | 4.5 |
 | 3. Date of `files.list` | One 64-bit form; conversion at the border with the ABI | 4.2 |
-| 4. `ulAttribute` of `DosOpen` | Out of this spec, as a documented limitation | 4.2, 4.8 |
+| 4. `ulAttribute` of `DosOpen` | Out of this spec for a new file, as a documented limitation; checked in a replacement (29 December 2026) | 4.2, 4.8 |
 
 **Third review: precisions before D-352.**
 
@@ -575,8 +579,12 @@ attributes are refused, and the clock and `DosSetFileSize` are left out.
 > attributes or times. (11) The times have one internal form, civil time without zone,
 > with a separate validity, and the historical formats
 > exist only at the border with the OS/2 ABI and in the PFS. (12) `ulAttribute` of
-> `DosOpen` stays ignored, as a documented limitation; a replacement keeps the attributes
-> of the file. (13) «Writes nothing» is a guarantee of the operations refused by a check, and
+> `DosOpen` counts only for a replacement: a hidden or system file that the call does not
+> name as such is not replaced, and keeps its data and metadata. `files` has it as a
+> neutral condition of the open, a set of attributes that refuses the replacement, chosen
+> by the caller and checked in the same request that replaces. A new file does not get the
+> attributes of the call, a documented limitation; a replacement keeps the attributes
+> of the file (changed on 29 December 2026). (13) «Writes nothing» is a guarantee of the operations refused by a check, and
 > not of an error of the device during a change.
 
 **Relation with OS/2 PPC (D-186)**, from the IBM documentation only:

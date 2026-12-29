@@ -72,5 +72,5 @@ static inline enum os_status abrir_os2(struct files_fs *fs, os_procid_t p, os_ha
         return OS_INVALID_ARGUMENT;
     if (os2name_canonico(nombre, (uint32_t)strlen(nombre), ruta, &largo) != OS2NAME_OK)
         return OS_INVALID_ARGUMENT;
-    return files_abrir(fs, p, h, ruta, largo, os2abrir_disposicion(flags), os2name_modo(modo), cb, obj, der, acc);
+    return files_abrir(fs, p, h, ruta, largo, os2abrir_disposicion(flags), os2name_modo(modo), cb, 0, obj, der, acc);
 }

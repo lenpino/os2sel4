@@ -1354,6 +1354,12 @@ bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out);
 bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out);
 
 /*
+ * Conversion monitor.replace_refusal (Spec SG, R3; D-352, 12): ulAttribute of
+ * DosOpen to refuse_attrs of objref.open. false: internal error.
+ */
+bool gen_monitor_replace_refusal(uint32_t attribute, gen_word_t *out);
+
+/*
  * Conversión monitor.dup_target (Spec H7, R3; D-287, 4): el destino de
  * DosDupHandle leído de *pHfile; 0xFFFF y 0xFFFFFFFF piden un handle nuevo
  * (0xFFFFFFFF de objects.dup). false: error interno.

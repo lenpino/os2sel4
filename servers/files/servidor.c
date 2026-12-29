@@ -176,8 +176,9 @@ static void volcar_al_cerrar(os_procid_t proc, int todos, os_handle_t h)
 /* --- objref (objects only) --------------------------------------------------------- */
 
 enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_t proc, os_handle_t h,
-                                     uint32_t disposition, uint32_t mode, os_size_t cbfile, const uint8_t *name,
-                                     uint32_t name_len, os_objid_t *obj, uint32_t *rights, uint32_t *action)
+                                     uint32_t disposition, uint32_t mode, os_size_t cbfile, uint32_t refuse_attrs,
+                                     const uint8_t *name, uint32_t name_len, os_objid_t *obj, uint32_t *rights,
+                                     uint32_t *action)
 {
     enum os_status st;
 #ifdef OS2_FILES_MEDIDA
@@ -186,8 +187,8 @@ enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_
 
     if (!es_objects(caller))
         return OS_ACCESS_DENIED;
-    st = files_abrir(&fs, proc, h, (const char *)name, name_len, disposition, mode, os_size_v(cbfile), obj, rights,
-                     action);
+    st = files_abrir(&fs, proc, h, (const char *)name, name_len, disposition, mode, os_size_v(cbfile),
+                     refuse_attrs, obj, rights, action);
 #ifdef OS2_FILES_MEDIDA
     if (files_disco_ruta(name, name_len))
         files_disco_medir(MEDIDA_OPEN, clock_arch_counter() - t);

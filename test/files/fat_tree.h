@@ -340,12 +340,20 @@ static os_handle_t hd(uint32_t i)
     return os_handle_make(i, 1);
 }
 
+static inline enum os_status open_refusing(uint32_t h, const char *path, uint32_t disp, uint32_t mode, uint32_t refuse)
+{
+    os_objid_t obj;
+    uint32_t rights, action;
+
+    return files_abrir(&fs, P1, hd(h), path, (uint32_t)strlen(path), disp, mode, 0, refuse, &obj, &rights, &action);
+}
+
 static inline enum os_status open_p(os_procid_t p, uint32_t h, const char *path, uint32_t disp, uint32_t mode, uint64_t cb)
 {
     os_objid_t obj;
     uint32_t rights, action;
 
-    return files_abrir(&fs, p, hd(h), path, (uint32_t)strlen(path), disp, mode, cb, &obj, &rights, &action);
+    return files_abrir(&fs, p, hd(h), path, (uint32_t)strlen(path), disp, mode, cb, 0, &obj, &rights, &action);
 }
 
 static inline enum os_status open_h(uint32_t h, const char *path, uint32_t disp, uint32_t mode)

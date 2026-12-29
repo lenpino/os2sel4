@@ -360,7 +360,7 @@ static void other_volumes(void)
     CHECK_EQ(files_montar(&f2, "ram", 3, &ram, &v), OS_OK);
     files_fat16_pfs(&fat, FAT16_MODO_LECTURA, &disk_ro);
     CHECK_EQ(files_montar(&f2, "disk", 4, &disk_ro, &v), OS_OK);
-    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, CREATE, RW, 0, &obj, &rights, &action), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, CREATE, RW, 0, 0, &obj, &rights, &action), OS_OK);
     CHECK_EQ(files_escribir(&f2, os_procid_index(P1), 0, hd(1), (const uint8_t *)"abc", 3, 3, 0, &n), OS_OK);
     CHECK_EQ(files_rename(&f2, "/ram/A", 6, "/ram/Second name", 16), OS_OK);   /* open, without the flag */
     CHECK_EQ(files_existe(&f2, "/ram/A", 6, &d), OS_NOT_FOUND);

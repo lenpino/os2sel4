@@ -67,7 +67,13 @@ Every one has a rule in `test/sg/image/diferencias.toml`. None is approved here.
 | 31 February in a set | kept | 3 March, or 2 March in a leap year | 4.8 |
 | Date after a write | the current one, after the close | 1 January 1980 if the file grows; unchanged if not | 4.8 |
 | ARCHIVE, size and date of an open file | shown after the close | shown at once | 4.8 |
-| Replacement of a hidden or system file without the attribute in the call | 5, and the file keeps its 10 bytes | 0: the content is lost (the probe leaves 2 bytes), and the attributes stay | 4.8 |
+
+**Corrected after this round: hidden and system files.** `DosOpen` replaced one of them
+without the attribute in the call, and its content was lost: the probe left 2 of 10 bytes,
+where ArcaOS gives 5. The promoter chose on 29 December 2026 to correct it (D-352, 12).
+`objref.open` has the condition `refuse_attrs`, and `contraste.txt`, of the run before
+the correction, still has the difference. Not known: what ArcaOS does with a file that has
+both attributes, and which error comes first if the file is also in use.
 
 **Not listed by name in the spec, or inferred:**
 

@@ -126,7 +126,7 @@ static void caso(const char *id, const char *ruta, uint32_t acceso, uint32_t tro
     if (m == OS2NAME_OK) {
         st_open = gen_objects_open(GEN_SERVER_FILES, GEN_OBJREF_OPEN_EXISTING,
                                    os2name_modo(OPEN_FLAGS_FAIL_ON_ERROR | OPEN_SHARE_DENYNONE | acceso),
-                                   os_size(0), 0, canon, largo, &h, &accion);
+                                   os_size(0), 0, 0, canon, largo, &h, &accion);
         if (st_open == OS_OK) {
             while (trozo != 0) {
                 os_size_t n = os_size(0);

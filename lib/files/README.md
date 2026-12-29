@@ -238,6 +238,11 @@ December 2026); the rest of the file is not translated.
   that writes, replaces or truncates one.
 - **A replacement needs write access** (I-16). With read access only, an
   existing file gives `OS_ACCESS_DENIED` and is not changed, as in ArcaOS.
+- **A replacement can have a condition** (D-352, 12). `refuse_attrs` of the open is a set
+  of attributes: an existing file that has one of them is not replaced
+  (`OS_ACCESS_DENIED`), and keeps its data and metadata. The caller chooses the set, and
+  `files` gives it no meaning. The check and the replacement are one request of a server
+  with one loop, on the attributes that the lookup just read.
 - **Metadata.** `struct files_stat` has the neutral attributes, two 64-bit
   sizes, and three times in nanoseconds since 1970 of the civil time of the
   volume, without a time zone. `valid` says which times exist: 0 is a time like

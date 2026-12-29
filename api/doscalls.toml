@@ -194,7 +194,9 @@ params = [
 # bits over 0x01 were observed) and a component over 255 characters -> 206
 # (only the path was observed: 259 works, 260 gives 206). Provisional, without
 # observation: an invalid pszFileName -> 487, as the other APIs; ulAttribute
-# is ignored, a documented limitation (D-352, 12; Spec SG, 4.8); peaop2 other than null -> 87. 15 and 123 are not in the return
+# only counts for a replacement: a hidden or system file that the call does not
+# name as such gives 5 (observed; D-352, 12; Spec SG, 4.8), and a new file still does
+# not get the attributes, a documented limitation; peaop2 other than null -> 87. 15 and 123 are not in the return
 # list of cp1.inf (toc:764) but ArcaOS gives them.
 # Spec H9, H9b R3 (D-332, precision of 12 December 2026; review of H9b R2, 1):
 # the error path of files. NAME_RANGE -> 206 (a name outside 8.3 on the FAT
@@ -225,7 +227,7 @@ params = [
   { name = "phf",         type = "ptr", dir = "out", size = 4, from = "h", on_error = { value = 0, status = [5, 12, 110] } },
   { name = "pulAction",   type = "ptr", dir = "out", size = 4, from = "action" },
   { name = "cbFile",      type = "u32", to = "cbfile" },
-  { name = "ulAttribute", type = "u32" },
+  { name = "ulAttribute", type = "u32", to = "refuse_attrs", convert = "monitor.replace_refusal" },
   { name = "fsOpenFlags", type = "u32", to = "disposition", values = { tabla = [[0x01, 0x1], [0x02, 0x2], [0x10, 0x4], [0x11, 0x5], [0x12, 0x6]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «DosOpen, fsOpenFlags» (cp1.inf toc:761) y «Errores de DosOpen»: otro valor -> 87 (observado con bits sueltos; 0x00 inferido). Destino: la disposición neutral de idl/core/objref.toml (D-281): OPEN_EXISTING 0x1, OPEN_REPLACE 0x2, OPEN_CREATE 0x4" } },
   { name = "fsOpenMode",  type = "u32", to = "mode", also_to = "attrs", convert = "monitor.open_mode", bits = { tabla = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9], [12, 12], [13, 13], [14, 14], [15, 15], [16, 16], [18, 18]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: los bits 10, 11, 17 y 19 a 31 dan 87 (observado); monitor.open_mode (lib/os2name) traduce los demás al modo neutral de idl/core/objref.toml (D-281)" } },
   { name = "peaop2",      type = "u32", values = { tabla = [[0, 0]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: peaop2 distinto de nulo -> 87, provisional (revisión de la detención de R4)" } },

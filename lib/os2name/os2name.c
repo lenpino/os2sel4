@@ -3,6 +3,7 @@
 #include "os2name.h"
 
 #include "gen_doscalls_const.h"
+#include "gen_files_const.h"
 #include "gen_objref_const.h"
 
 static int separador(char c)
@@ -113,6 +114,12 @@ uint32_t os2name_tam_pipe(uint32_t cb)
     if (t == 0)
         return GEN_DOSCALLS_PIPE_DEFAULT_SIZE;
     return t < GEN_DOSCALLS_PIPE_MAX_SIZE ? t : GEN_DOSCALLS_PIPE_MAX_SIZE;
+}
+
+uint32_t os2name_replace_refusal(uint32_t attribute)
+{
+    return (attribute & 0x2u ? 0u : GEN_FILES_ATTR_HIDDEN) |   /* FILE_HIDDEN */
+           (attribute & 0x4u ? 0u : GEN_FILES_ATTR_SYSTEM);    /* FILE_SYSTEM */
 }
 
 uint32_t os2name_modo(uint32_t m)
