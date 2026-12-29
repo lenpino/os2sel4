@@ -34,7 +34,7 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 
 .PHONY: all run autonomia
 all: $(OUT)/test_files $(OUT)/test_compartir $(OUT)/test_volumenes $(OUT)/test_fat16 $(OUT)/test_fat16_escritura \
-	$(OUT)/test_doswrite_fat $(OUT)/test_directories $(OUT)/test_remove $(OUT)/test_fat16_sectors \
+	$(OUT)/test_doswrite_fat $(OUT)/test_directories $(OUT)/test_remove $(OUT)/test_change $(OUT)/test_fat16_sectors \
 	$(OUT)/test_fat16_same_writes $(OUT)/test_fat16_state
 
 $(OUT)/test_files: test_files.c os2abrir.h $(FUENTES) $(CABECERAS) $(OS2NAME)/os2name.c
@@ -77,6 +77,14 @@ $(OUT)/test_remove: test_remove.c fat_tree.h $(FUENTES) $(CABECERAS) $(LIB)/fat1
 		$(COMP)/comprobador.h $(H9)/plantilla/indice.txt $(H9)/plantilla/sectores.bin
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(BLQ) -I$(COMP) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_remove.c \
+		$(FUENTES) $(LIB)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c $(COMP)/comprobador.c
+
+# Spec SG, R3: files.rename, files.set_stat, io.set_stat and ARCHIVE, over the same tree.
+$(OUT)/test_change: test_change.c fat_tree.h $(FUENTES) $(CABECERAS) $(LIB)/fat16.c $(LIB)/fat16.h \
+		$(BLQ)/bloques.c $(BLQ)/particion.c $(BLQ)/bloques.h $(BLQ)/particion.h $(COMP)/comprobador.c \
+		$(COMP)/comprobador.h $(H9)/plantilla/indice.txt $(H9)/plantilla/sectores.bin
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -I$(BLQ) -I$(COMP) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_change.c \
 		$(FUENTES) $(LIB)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c $(COMP)/comprobador.c
 
 # Spec SC: the sectors that each request reads and writes.
@@ -144,6 +152,7 @@ run: all autonomia
 	$(OUT)/test_doswrite_fat
 	$(OUT)/test_directories
 	$(OUT)/test_remove
+	$(OUT)/test_change
 	$(OUT)/test_fat16_sectors
 	$(OUT)/test_fat16_same_writes
 	$(OUT)/test_fat16_state

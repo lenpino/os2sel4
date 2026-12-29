@@ -319,6 +319,18 @@ enum os_status kal42_ipc_files_remove(const struct gen_caller *caller, const uin
     return st;
 }
 
+/* Spec SG, R3: the rename inside a directory. */
+enum os_status kal42_ipc_files_rename(const struct gen_caller *caller, const uint8_t *from, uint32_t from_len,
+                                      const uint8_t *to, uint32_t to_len)
+{
+    enum os_status st;
+
+    (void)caller;
+    st = files_rename(&fs, (const char *)from, from_len, (const char *)to, to_len);
+    DISCO_FALLAS();
+    return st;
+}
+
 /* The outputs of files.stat and io.stat; with a failure they are 0. */
 static enum os_status stat_out(enum os_status st, const struct files_stat *s, uint32_t *attr, uint32_t *valid,
                                uint64_t *size, uint64_t *allocated, uint64_t *created, uint64_t *accessed,
@@ -347,6 +359,27 @@ enum os_status kal42_ipc_files_stat(const struct gen_caller *caller, const uint8
     st = files_stat(&fs, (const char *)name, name_len, &s);
     DISCO_FALLAS();
     return stat_out(st, &s, attr, valid, size, allocated, created, accessed, written);
+}
+
+/* The change that files.set_stat and io.set_stat ask for (Spec SG, R3). */
+static struct files_stat change(uint32_t attr, uint64_t created, uint64_t accessed, uint64_t written)
+{
+    struct files_stat s = { .attr = attr, .created = created, .accessed = accessed, .written = written };
+
+    return s;
+}
+
+enum os_status kal42_ipc_files_set_stat(const struct gen_caller *caller, uint32_t mode, uint32_t mask, uint32_t attr,
+                                        uint64_t created, uint64_t accessed, uint64_t written, const uint8_t *name,
+                                        uint32_t name_len)
+{
+    const struct files_stat s = change(attr, created, accessed, written);
+    enum os_status st;
+
+    (void)caller;
+    st = files_set_stat(&fs, (const char *)name, name_len, mode, mask, &s);
+    DISCO_FALLAS();
+    return st;
 }
 
 /* Spec H7, R3 (D-287): one more reference to an open object, for dup and inherit. */
@@ -465,6 +498,16 @@ enum os_status kal42_ipc_io_stat(const struct gen_caller *caller, os_handle_t h,
 
     DISCO_FALLAS();
     return stat_out(st, &s, attr, valid, size, allocated, created, accessed, written);
+}
+
+enum os_status kal42_ipc_io_set_stat(const struct gen_caller *caller, os_handle_t h, uint32_t mask, uint32_t attr,
+                                     uint64_t created, uint64_t accessed, uint64_t written)
+{
+    const struct files_stat s = change(attr, created, accessed, written);
+    enum os_status st = es_proceso(caller) ? files_set_stat_handle(&fs, caller->pid, h, mask, &s) : OS_INVALID_HANDLE;
+
+    DISCO_FALLAS();
+    return st;
 }
 
 /* --- xfer and proclife (D-223, D-255, 3) ----------------------------------------------- */

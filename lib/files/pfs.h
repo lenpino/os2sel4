@@ -73,6 +73,7 @@
 #define FILES_ATTR_SYSTEM GEN_FILES_ATTR_SYSTEM
 #define FILES_ATTR_DIRECTORY GEN_FILES_ATTR_DIRECTORY
 #define FILES_ATTR_ARCHIVE GEN_FILES_ATTR_ARCHIVE
+#define FILES_ATTR_ALL (FILES_ATTR_READONLY | FILES_ATTR_HIDDEN | FILES_ATTR_SYSTEM | FILES_ATTR_DIRECTORY | FILES_ATTR_ARCHIVE)
 
 /* Bytes of the name of an entry of an enumeration. */
 #define FILES_ENTRY_NAME_MAX 255u
@@ -181,9 +182,27 @@ struct files_pfs {
      * OS_OK if the entry of the file id can go or change its name without
      * leaving anything of it behind (Spec SG, 4.6 and 4.7), or
      * OS_ACCESS_DENIED, or the status of a failure. It writes nothing. The LFS
-     * asks before files_remove; null: always. The undo of crear does not ask.
+     * asks before files_remove and files_rename; null: always. The undo of crear does not ask.
      */
     enum os_status (*can_unlink)(void *ctx, uint32_t id);
+    /*
+     * Gives the file id the name n, in its own directory (Spec SG, R3; 4.6).
+     * The caller checked that no other entry has that name and that can_unlink
+     * allows it. The identity, the data and the metadata stay, and one write
+     * changes the volume. OS_OK, or the status of the failure. Null on a
+     * read-only volume.
+     */
+    enum os_status (*rename)(void *ctx, uint32_t id, const char *n, uint32_t largo);
+    /*
+     * Changes the metadata of id, a file or a directory that is not
+     * FILES_ROOT (Spec SG, R3): the fields of s that mask names
+     * (GEN_FILES_VALID_* for the times, GEN_FILES_SET_ATTRIBUTES), each
+     * rounded down to what the volume keeps; the kind of the entry, file or
+     * directory, never changes. OS_OK; OS_INVALID_ARGUMENT for a time that the
+     * volume cannot hold, with nothing written; or the status of the failure.
+     * Null if the volume keeps no metadata, or is read-only.
+     */
+    enum os_status (*set_stat)(void *ctx, uint32_t id, uint32_t mask, const struct files_stat *s);
     /* Returns one use of id (D-344, 8); null if the identities need none. */
     void (*release)(void *ctx, uint32_t id);
 };

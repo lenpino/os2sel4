@@ -1,7 +1,7 @@
 /*
  * The FAT16 volume of the host tests of directories and of file management
  * (Spec H10, H10b; Spec SG, R2): the template of test/fixtures/h9/plantilla/ in
- * RAM, as in test_fat16_escritura.c, whose n-th write can fail, with a tree
+ * RAM, as in test_fat16_escritura.c, whose n-th write or read can fail, with a tree
  * added by hand from the rules of the FAT specification (misc/fatspec.pdf,
  * p. 23 and 25), mounted in an LFS:
  *
@@ -57,12 +57,15 @@
 static const os_procid_t P1 = { 0x100000001ull };
 static const os_procid_t P2 = { 0x100000002ull };
 
-/* ---- disk in RAM; the n-th write can fail */
+/* ---- disk in RAM; the n-th write or read can fail */
 
 struct ram_disk {
     uint8_t *d;
     unsigned writes;
     unsigned fail_n;   /* the fail_n-th write fails (1 is the first); 0: none */
+    int done;          /* 1: the write that fails was done all the same */
+    unsigned reads;
+    unsigned fail_read;   /* the fail_read-th read fails; 0: none */
 };
 
 static struct ram_disk disk;
@@ -80,6 +83,11 @@ static enum blq_resultado disk_read(void *ctx, uint64_t lba, uint32_t n, uint8_t
     struct ram_disk *r = ctx;
     enum blq_resultado res = blq_rango(DISK_SECTORS, BLQ_OP_LEER, lba, n, diag);
 
+    r->reads++;
+    if (r->fail_read != 0 && r->reads == r->fail_read) {
+        blq_diagnosticar(diag, BLQ_ERROR_DISPOSITIVO, BLQ_OP_LEER, lba, n, BLQ_FASE_DISPOSITIVO, 0x51, 0x10, 1);
+        return BLQ_ERROR_DISPOSITIVO;
+    }
     if (res == BLQ_OK)
         memcpy(buf, r->d + lba * BLQ_SECTOR, (size_t)n * BLQ_SECTOR);
     return res;
@@ -93,6 +101,8 @@ static enum blq_resultado disk_write(void *ctx, uint64_t lba, uint32_t n, const 
 
     r->writes++;
     if (r->fail_n != 0 && r->writes == r->fail_n) {
+        if (r->done && blq_rango(DISK_SECTORS, BLQ_OP_ESCRIBIR, lba, n, diag) == BLQ_OK)
+            memcpy(r->d + lba * BLQ_SECTOR, buf, (size_t)n * BLQ_SECTOR);
         blq_diagnosticar(diag, BLQ_ERROR_DISPOSITIVO, BLQ_OP_ESCRIBIR, lba, n, BLQ_FASE_DISPOSITIVO, 0x51, 0x10, 1);
         return BLQ_ERROR_DISPOSITIVO;
     }
@@ -211,6 +221,20 @@ static uint32_t first_free_root_entry(void)
     return e;
 }
 
+/*
+ * How the device fails (Spec SG, R3): the n-th write is not done, the n-th write is done
+ * but its answer is an error, or the n-th read fails.
+ */
+enum fault { WRITE_LOST, WRITE_DONE, READ_FAILS, FAULTS };
+
+static inline void set_fault(enum fault how, unsigned n)
+{
+    disk.writes = disk.reads = 0;
+    disk.fail_n = how == READ_FAILS ? 0 : n;
+    disk.done = how == WRITE_DONE;
+    disk.fail_read = how == READ_FAILS ? n : 0;
+}
+
 /* The tree of the header, on a fresh copy of the template. */
 static inline void build_tree(void)
 {
@@ -219,8 +243,7 @@ static inline void build_tree(void)
     if (disk.d == NULL)
         disk.d = ASIGNADO((uint8_t *)malloc((size_t)DISK_SECTORS * BLQ_SECTOR));
     memcpy(disk.d, template_bytes, (size_t)DISK_SECTORS * BLQ_SECTOR);
-    disk.writes = 0;
-    disk.fail_n = 0;
+    set_fault(WRITE_LOST, 0);
     e = first_free_root_entry();
     put_entry(root_entry(e), "SUB        ", 0x10, 17, 0);
     fat_both(17, 18);

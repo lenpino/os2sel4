@@ -398,3 +398,9 @@ source = "D-296 (1) (Spec H7, R4); observado en ArcaOS: DosWrite sin lectores da
 name = "ERROR_INVALID_PATH"
 value = 253
 source = "fuentes.md, «Spec SG, R2: formats of level 1»: bseerr.h; observed in ArcaOS (Spec SG, R1)"
+
+# Spec SG, R3 (D-352): DosMove to another drive.
+[[error]]
+name = "ERROR_NOT_SAME_DEVICE"
+value = 17
+source = "fuentes.md, «Spec SG, R3: rename and set»: bseerr.h; observed in ArcaOS (Spec SG, R1)"

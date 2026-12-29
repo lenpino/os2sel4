@@ -4,7 +4,8 @@
  * the limit of the PFS that cannot remove a file in use, the read-only
  * attribute in every open, the entries with extended attributes or a long
  * name, the neutral times, the order and the number of the writes of a
- * removal, and a failure in each one of them.
+ * removal, and a failure of the device in each write, done or not, and in
+ * each read, with the entry at the end of its directory or not.
  */
 
 #include "fat_tree.h"
@@ -259,45 +260,100 @@ static void not_whole(void)
     CHECK_EQ(rm("/disk/SUB/A.TXT"), OS_OK);
 }
 
-/* ---- a failure in each write (D-334, 15) */
+/* ---- a failure of the device in each write and in each read (D-334, 15; R2-review, 2.2) */
 
-static void failure_in_each_write(void)
+#define BIG_CLUSTERS 300u   /* from cluster 21 on: their chain is in two sectors of the FAT */
+
+/* Where the removed file is: its entry ends the directory; another entry follows; and its chain also jumps. */
+enum place { LAST, FOLLOWED, SCATTERED, PLACES };
+
+static void place_big(enum place where)
 {
-    unsigned n, total;
+    uint32_t i;
 
     prepare();
-    /* 300 clusters from 21 on: their chain is in two sectors of the FAT. */
-    CHECK_EQ(open_p(P1, 1, "/disk/SUB/BIG.DAT", CREATE, RW, 300u * CLUSTER_BYTES), OS_OK);
+    CHECK_EQ(open_p(P1, 1, "/disk/SUB/BIG.DAT", CREATE, RW, (uint64_t)BIG_CLUSTERS * CLUSTER_BYTES), OS_OK);
     files_cerrar(&fs, P1, hd(1));
-    disk.writes = 0;
-    CHECK_EQ(rm("/disk/SUB/BIG.DAT"), OS_OK);
-    total = disk.writes;
-    CHECK_EQ(total, 5);   /* 1 + 2 s */
+    if (where != LAST) {
+        CHECK_EQ(open_p(P1, 1, "/disk/SUB/NEXT.DAT", CREATE, RW, 3u * CLUSTER_BYTES), OS_OK);
+        files_cerrar(&fs, P1, hd(1));
+    }
+    /* 21, 171, 22, 172...: every link goes from one half to the other. */
+    for (i = 0; where == SCATTERED && i < BIG_CLUSTERS / 2u; i++) {
+        fat_both(21u + i, 21u + BIG_CLUSTERS / 2u + i);
+        fat_both(21u + BIG_CLUSTERS / 2u + i, i + 1u < BIG_CLUSTERS / 2u ? 22u + i : 0xFFFFu);
+    }
+    mount_disk();
     CONSISTENT();
-    for (n = 1; n <= total; n++) {
-        enum os_status st;
-        uint32_t d;
+}
 
-        prepare();
-        CHECK_EQ(open_p(P1, 1, "/disk/SUB/BIG.DAT", CREATE, RW, 300u * CLUSTER_BYTES), OS_OK);
-        files_cerrar(&fs, P1, hd(1));
-        disk.writes = 0;
-        disk.fail_n = n;
-        CHECK_EQ(rm("/disk/SUB/BIG.DAT"), OS_IO_ERROR);
-        disk.fail_n = 0;
-        CHECK_EQ(uses_total(), 0);
-        /* After a new mount: at most lost clusters, and copies of the FAT that differ. */
+/* 1 if the only damage is lost clusters and copies of the FAT that differ. */
+static int only_lost(void)
+{
+    (void)comp_comprobar(disk.d + (uint64_t)BOOT * BLQ_SECTOR, DISK_SECTORS - BOOT, &report);
+    if (report.total == report.cuenta[COMP_PERDIDO] + report.cuenta[COMP_COPIAS])
+        return 1;
+    printf("%s", report.texto);
+    return 0;
+}
+
+/*
+ * After the failure number n: the caller has the error and no identity is
+ * kept; the volume has at most lost clusters; the entry is whole or gone; and
+ * the volume, mounted again or not, serves another file without damage.
+ */
+static void after_failure(enum place where, enum fault how, unsigned n, int again)
+{
+    enum os_status st;
+    uint32_t d, gone;
+
+    place_big(where);
+    set_fault(how, n);
+    CHECK_EQ(rm("/disk/SUB/BIG.DAT"), OS_IO_ERROR);
+    set_fault(WRITE_LOST, 0);
+    CHECK_EQ(uses_total(), 0);
+    CHECK(only_lost());
+    gone = sub_entry(4)[0] == (where == LAST ? 0x00 : 0xE5);
+    CHECK(gone || memcmp(sub_entry(4), "BIG     DAT", 11) == 0);
+    if (how != READ_FAILS)
+        CHECK_EQ(gone, n > 1 || how == WRITE_DONE);   /* the entry is the first write */
+    if (again)
         mount_disk();
-        (void)comp_comprobar(disk.d + (uint64_t)BOOT * BLQ_SECTOR, DISK_SECTORS - BOOT, &report);
-        CHECK_EQ(report.total, report.cuenta[COMP_PERDIDO] + report.cuenta[COMP_COPIAS]);
-        CHECK_EQ(exists("/disk/SUB/BIG.DAT", &d), n == 1 ? OS_OK : OS_NOT_FOUND);
-        CHECK_EQ(open_h(1, "/disk/SUB/NEW.TXT", CREATE, RW), OS_OK);
-        /* CORRUPT, and nothing written, where the copies of the FAT differ (D-333). */
-        st = write_all(1, "nuevo");
-        CHECK(st == OS_OK || (st == OS_CORRUPT && report.cuenta[COMP_COPIAS] != 0));
-        files_cerrar(&fs, P1, hd(1));
-        (void)comp_comprobar(disk.d + (uint64_t)BOOT * BLQ_SECTOR, DISK_SECTORS - BOOT, &report);
-        CHECK_EQ(report.cuenta[COMP_COMPARTIDO] + report.cuenta[COMP_CADENA] + report.cuenta[COMP_TAMANO], 0);
+    CHECK_EQ(exists("/disk/SUB/BIG.DAT", &d), gone ? OS_NOT_FOUND : OS_OK);
+    CHECK_EQ(open_h(1, "/disk/SUB/NEW.TXT", CREATE, RW), OS_OK);
+    /* CORRUPT, and nothing written, where the copies of the FAT differ (D-333). */
+    st = write_all(1, "nuevo");
+    CHECK(st == OS_OK || (st == OS_CORRUPT && report.cuenta[COMP_COPIAS] != 0));
+    files_cerrar(&fs, P1, hd(1));
+    if (where != LAST)
+        CHECK_EQ(rm("/disk/SUB/NEXT.DAT"), OS_OK);   /* the file after it is whole */
+    CHECK(only_lost());
+}
+
+static void failure_in_each_access(void)
+{
+    enum place where;
+    unsigned how, n, writes, reads;
+
+    for (where = LAST; where < PLACES; where++) {
+        place_big(where);
+        set_fault(WRITE_LOST, 0);
+        CHECK_EQ(rm("/disk/SUB/BIG.DAT"), OS_OK);
+        writes = disk.writes;
+        reads = disk.reads;
+        CHECK_EQ(writes, where == SCATTERED ? writes : 5);   /* 1 + 2 s */
+        CHECK_EQ(sub_entry(4)[0], where == LAST ? 0x00 : 0xE5);
+        CONSISTENT();
+        for (how = WRITE_LOST; how < FAULTS; how++) {
+            for (n = 1; n <= (how == READ_FAILS ? reads : writes); n++) {
+                /* The two of them, or one in turn where every link of the chain is a write. */
+                if (where != SCATTERED || (n & 1u) == 0)
+                    after_failure(where, (enum fault)how, n, 0);
+                if (where != SCATTERED || (n & 1u) != 0)
+                    after_failure(where, (enum fault)how, n, 1);
+            }
+        }
+        printf("  lugar %d: %u escrituras y %u lecturas, cada una con falla\n", (int)where, writes, reads);
     }
 }
 
@@ -389,7 +445,7 @@ int main(void)
     PRUEBA(removable_in_use);
     PRUEBA(read_only);
     PRUEBA(not_whole);
-    PRUEBA(failure_in_each_write);
+    PRUEBA(failure_in_each_access);
     PRUEBA(metadata);
     PRUEBA(metadata_of_handle);
     CHECK_EQ(identity_of("/disk/SUB/A.TXT") != 0 && uses_of(0) == 0, 1);

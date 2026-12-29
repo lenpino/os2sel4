@@ -20,9 +20,9 @@
 /*
  * Spec H10, H10b (D-344, 8): the FAT PFS keeps one element per identity in
  * use. At most every open object and every hold use one at the same time,
- * plus the two directories of a walk.
+ * plus the four of a rename: two directories, the file and the new name.
  */
-_Static_assert(FILES_MAX_ABIERTOS + FILES_MAX_RETENCIONES + 2u <= FAT16_IDS_MAX,
+_Static_assert(FILES_MAX_ABIERTOS + FILES_MAX_RETENCIONES + 4u <= FAT16_IDS_MAX,
                "the identity table of the FAT PFS is smaller than its users");
 
 static struct ata_disco ata;

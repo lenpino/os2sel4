@@ -94,6 +94,11 @@ value = 0x2
 [[constant]]
 name = "VALID_WRITTEN"
 value = 0x4
+# Spec SG, R3: what set_stat changes is a set of VALID_*, for the times, and
+# SET_ATTRIBUTES, for the attributes. What it does not name keeps its value.
+[[constant]]
+name = "SET_ATTRIBUTES"
+value = 0x8
 
 [[op]]
 name = "hold"
@@ -212,4 +217,50 @@ out = [
   { name = "created",   type = "u64" },
   { name = "accessed",  type = "u64" },
   { name = "written",   type = "u64" },
+]
+
+# Spec SG, R3 (D-352): gives the file «from» the name of «to», in the same
+# directory. Its users, its data, its attributes and its times stay. Everything
+# that refuses it is checked before the only write. The same name is OK and
+# writes nothing. NOT_SUPPORTED: two directories or two volumes, and then
+# nothing else is checked, or a directory; both provisional (Spec SG, R3b and
+# R4). ALREADY_EXISTS: «to» exists, and it is never replaced. BUSY: a user of the
+# file has it with MODE_DENY_REMOVE. ACCESS_DENIED: a read-only volume, the
+# root, or an entry whose name cannot change alone (as in remove). ATTR_READ_ONLY
+# does not refuse it. Callers: the personality and native clients.
+[[op]]
+name = "rename"
+id = 7
+reply = true
+errors = ["INVALID_ARGUMENT", "NOT_FOUND", "PATH_NOT_FOUND", "ALREADY_EXISTS", "ACCESS_DENIED", "BUSY",
+          "NOT_SUPPORTED", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR", "INVALID_NAME", "QUOTA_EXCEEDED"]
+in = [
+  { name = "from", type = "bytes", max = 264 },
+  { name = "to",   type = "bytes", max = 264 },
+]
+
+# Spec SG, R3 (D-352): changes the metadata of the file or directory «name», the
+# fields that mask names (VALID_* and SET_ATTRIBUTES), in one write. The caller is
+# a user of the file while the request lasts, with the access and the sharing of
+# mode (the MODE_* constants of objref.toml, with MODE_WRITE): BUSY if another user
+# refuses them. A time is rounded down to what the volume keeps. ATTR_DIRECTORY
+# never changes: a directory has it, given or not, and a file cannot take it.
+# INVALID_ARGUMENT: that, an unknown bit of attr, mask or mode, or a time
+# out of the range of the volume. NOT_SUPPORTED: the volume keeps no metadata.
+# ACCESS_DENIED: a read-only volume, or the root. ATTR_READ_ONLY does not refuse
+# it. Callers: the personality and native clients.
+[[op]]
+name = "set_stat"
+id = 8
+reply = true
+errors = ["INVALID_ARGUMENT", "NOT_FOUND", "PATH_NOT_FOUND", "ACCESS_DENIED", "BUSY", "NOT_SUPPORTED",
+          "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR", "INVALID_NAME", "QUOTA_EXCEEDED"]
+in = [
+  { name = "mode",     type = "u32" },
+  { name = "mask",     type = "u32" },
+  { name = "attr",     type = "u32" },
+  { name = "created",  type = "u64" },
+  { name = "accessed", type = "u64" },
+  { name = "written",  type = "u64" },
+  { name = "name",     type = "bytes", max = 264 },
 ]

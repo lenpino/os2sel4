@@ -60,6 +60,45 @@ uint32_t os2stat_time(uint32_t known, uint32_t hi, uint32_t lo)
            (days + 1u);
 }
 
+int os2stat_neutral_attrs(uint32_t a, uint32_t *neutral)
+{
+    if (a & ~(OS2STAT_READONLY | OS2STAT_HIDDEN | OS2STAT_SYSTEM | OS2STAT_DIRECTORY | OS2STAT_ARCHIVED))
+        return 0;
+    *neutral = (a & OS2STAT_READONLY ? GEN_FILES_ATTR_READ_ONLY : 0) | (a & OS2STAT_HIDDEN ? GEN_FILES_ATTR_HIDDEN : 0) |
+               (a & OS2STAT_SYSTEM ? GEN_FILES_ATTR_SYSTEM : 0) |
+               (a & OS2STAT_DIRECTORY ? GEN_FILES_ATTR_DIRECTORY : 0) |
+               (a & OS2STAT_ARCHIVED ? GEN_FILES_ATTR_ARCHIVE : 0);
+    return 1;
+}
+
+int os2stat_neutral_time(uint32_t date, uint32_t time, uint32_t *hi, uint32_t *lo)
+{
+    uint32_t year = date >> 9 & 0x7Fu, month = date >> 5 & 0xFu, day = date & 0x1Fu, i, units, h = 0, l = 0;
+
+    if (month > 12u || (time >> 11 & 0x1Fu) > 23u || (time >> 5 & 0x3Fu) > 59u || (time & 0x1Fu) > 29u)
+        return 0;
+    units = DAYS_1970_TO_1980 + (day != 0 ? day - 1u : 0);
+    for (i = 0; i < year; i++)
+        units += 365u + leap(i);
+    for (i = 1; i < month; i++)
+        units += month_days(i, year);
+    /* Units of 2 s since 1970: under 2^32 until 2242. */
+    units = units * UNITS_PER_DAY + (time >> 11 & 0x1Fu) * 1800u + (time >> 5 & 0x3Fu) * 30u + (time & 0x1Fu);
+    /* (h:l) = units * NS_PER_UNIT, one bit of units at a time, the highest first. */
+    for (i = 0; i < 32u; i++) {
+        h = (h << 1) | (l >> 31);
+        l <<= 1;
+        if (units & 0x80000000u) {
+            l += NS_PER_UNIT;
+            h += l < NS_PER_UNIT;
+        }
+        units <<= 1;
+    }
+    *hi = h;
+    *lo = l;
+    return 1;
+}
+
 uint32_t os2stat_size(uint32_t hi, uint32_t lo)
 {
     return hi != 0 ? 0xFFFFFFFFu : lo;

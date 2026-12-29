@@ -556,14 +556,16 @@ params = [
 [[export]]
 ordinal = 218
 name = "DosSetFileInfo"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_set_file_info"
+source = "fuentes.md, «Spec SG, R1: file management calls» (ordinal and signature); «Spec SG, R1: file management calls, results»; «Spec SG, R3: rename and set»"
 
 [[export]]
 ordinal = 219
 name = "DosSetPathInfo"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_set_path_info"
+source = "fuentes.md, «Spec SG, R1: file management calls» (ordinal and signature); «Spec SG, R1: file management calls, results»; «Spec SG, R3: rename and set»"
 
 [[export]]
 ordinal = 223
@@ -593,6 +595,15 @@ name = "DosForceDelete"
 kind = "local"
 impl = "dos_delete"
 source = "fuentes.md, «Spec SG, R1: file management calls, results»; «Spec SG, R2: formats of level 1» (signature)"
+
+# Spec SG, R3 (D-352): 218, 219 and 271, in the same file, over DOS_MOVE_FILE,
+# DOS_SET_PATH and DOS_SET_FILE.
+[[export]]
+ordinal = 271
+name = "DosMove"
+kind = "local"
+impl = "dos_move"
+source = "fuentes.md, «Pre-H10c session: DosMove» (ordinal and signature); «Spec SG, R1: file management calls, results»; «Spec SG, R3: rename and set»"
 
 # Spec H10, H10b (D-344, 1 and 4): directories, drives and searches. The
 # state is in the OS/2 server (os2proc); 255, 264, 265 and 274 are local
@@ -1138,4 +1149,61 @@ status_map = { NOT_SUPPORTED = "ERROR_INVALID_HANDLE", IO_ERROR = "ERROR_NOT_DOS
 params = [
   { name = "hf",    type = "u32", to = "h" },
   { name = "pstat", type = "ptr", dir = "out", struct = "FILE_STAT" },
+]
+
+# Spec SG, R3 (D-352): FILE_CHANGE, the neutral metadata that a call changes:
+# mask names the fields (VALID_* and SET_ATTRIBUTES of idl/core/files.toml).
+# os2proc.set_path takes the same 32 bytes in its record.
+[[struct]]
+name = "FILE_CHANGE"
+size = 32
+source = "Spec SG, R3 (private protocol; not a compatibility datum)"
+fields = [
+  { name = "mask",     offset = 0,  type = "u32", to = "mask" },
+  { name = "attr",     offset = 4,  type = "u32", to = "attr" },
+  { name = "created",  offset = 8,  type = "u64", to = "created" },
+  { name = "accessed", offset = 16, type = "u64", to = "accessed" },
+  { name = "written",  offset = 24, type = "u64", to = "written" },
+]
+
+[[export]]
+ordinal = 0xFFE8
+name = "DOS_MOVE_FILE"
+kind = "private"
+op = "os2proc.move_file"
+on_bad_pointer = "error"
+source = "Spec SG, R3 (private protocol; not a compatibility datum)"
+params = [
+  { name = "pszOld", type = "ptr", dir = "in", size = "cbOld", to = "old" },
+  { name = "cbOld",  type = "u32" },
+  { name = "pszNew", type = "ptr", dir = "in", size = "cbNew", to = "new" },
+  { name = "cbNew",  type = "u32" },
+]
+
+[[export]]
+ordinal = 0xFFE9
+name = "DOS_SET_PATH"
+kind = "private"
+op = "os2proc.set_path"
+on_bad_pointer = "error"
+source = "Spec SG, R3 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz",     type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",      type = "u32" },
+  { name = "pchange", type = "ptr", dir = "in", size = 32, to = "record" },
+]
+
+# NOT_SUPPORTED keeps its APIRET, 1: DOSCALLS tells a device (6) from a volume
+# without metadata (1).
+[[export]]
+ordinal = 0xFFEA
+name = "DOS_SET_FILE"
+kind = "private"
+op = "io.set_stat"
+on_bad_pointer = "error"
+source = "Spec SG, R3 (private protocol; not a compatibility datum); fuentes.md, «Spec SG, R1: file management calls, results»"
+status_map = { IO_ERROR = "ERROR_NOT_DOS_DISK", CORRUPT = "ERROR_NOT_DOS_DISK" }
+params = [
+  { name = "hf",      type = "u32", to = "h" },
+  { name = "pchange", type = "ptr", dir = "in", struct = "FILE_CHANGE" },
 ]

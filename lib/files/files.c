@@ -326,13 +326,12 @@ static int compatible(const struct files_fs *fs, uint32_t vol, uint32_t id, uint
 }
 
 /*
- * The answer to the removal of the file (vol, id) because of its users (Spec
- * SG, 4.3): OS_BUSY with one that denies it, or with any one if the PFS cannot
- * remove a file in use; otherwise OS_OK.
+ * The answer to the removal or the rename of the file (vol, id) because of its
+ * users (Spec SG, 4.3): OS_BUSY with one that denies it, or with any one if
+ * any is not 0; otherwise OS_OK.
  */
-static enum os_status users_allow_remove(const struct files_fs *fs, uint32_t vol, uint32_t id)
+static enum os_status users_allow_remove(const struct files_fs *fs, uint32_t vol, uint32_t id, int any)
 {
-    int any = !fs->vol[vol].pfs.cap->remove_in_use;
     uint32_t i;
 
     for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
@@ -649,10 +648,108 @@ enum os_status files_remove(struct files_fs *fs, const char *ruta, uint32_t larg
     /* Every check, before anything is written. */
     if ((attr & FILES_ATTR_DIRECTORY) || content_protected(pfs, attr))
         st = OS_ACCESS_DENIED;
-    else if ((st = users_allow_remove(fs, vol, id)) == OS_OK && pfs->can_unlink != 0)
+    else if ((st = users_allow_remove(fs, vol, id, !pfs->cap->remove_in_use)) == OS_OK && pfs->can_unlink != 0)
         st = pfs->can_unlink(pfs->ctx, id);
     if (st == OS_OK)
         st = pfs->quitar(pfs->ctx, id);
+    release_id(fs, vol, id);
+    return st;
+}
+
+/*
+ * files_rename inside the directory dir of volume vol: the file named from
+ * becomes to. Every check, before the one write.
+ */
+static enum os_status rename_in(struct files_fs *fs, uint32_t vol, uint32_t dir, const char *from, uint32_t from_len,
+                                const char *to, uint32_t to_len)
+{
+    const struct files_pfs *pfs = &fs->vol[vol].pfs;
+    uint32_t id = 0, attr = 0, other = 0, other_attr = 0;
+    enum os_status st = pfs->buscar(pfs->ctx, dir, from, from_len, &id, &attr);
+
+    if (st != OS_OK)
+        return st;
+    if (pfs->cap->solo_lectura)
+        st = OS_ACCESS_DENIED;
+    else if (attr & FILES_ATTR_DIRECTORY)
+        st = OS_NOT_SUPPORTED;   /* provisional: Spec SG, R4 */
+    else
+        /* The identity goes on with the new name: only a user that asked refuses it. */
+        st = users_allow_remove(fs, vol, id, 0);
+    if (st == OS_OK) {
+        st = pfs->buscar(pfs->ctx, dir, to, to_len, &other, &other_attr);
+        if (st == OS_OK) {
+            st = other == id ? OS_OK : OS_ALREADY_EXISTS;
+            release_id(fs, vol, other);
+        } else if (st == OS_NOT_FOUND) {
+            st = pfs->can_unlink != 0 ? pfs->can_unlink(pfs->ctx, id) : OS_OK;
+            if (st == OS_OK)
+                st = pfs->rename(pfs->ctx, id, to, to_len);
+        }
+    }
+    release_id(fs, vol, id);
+    return st;
+}
+
+enum os_status files_rename(struct files_fs *fs, const char *from, uint32_t from_len, const char *to, uint32_t to_len)
+{
+    uint32_t vol = 0, dir = FILES_ROOT, n_len = 0, to_vol = 0, to_dir = FILES_ROOT, m_len = 0;
+    const char *n = 0, *m = 0;
+    enum os_status st;
+
+    if (from_len == 0 || from_len > FILES_RUTA_MAX || to_len == 0 || to_len > FILES_RUTA_MAX)
+        return OS_INVALID_ARGUMENT;
+    if ((st = walk(fs, from, from_len, &vol, &dir, &n, &n_len)) != OS_OK)
+        return st;
+    if ((st = walk(fs, to, to_len, &to_vol, &to_dir, &m, &m_len)) == OS_OK) {
+        if (n_len == 0)
+            st = OS_ACCESS_DENIED;       /* the root has no name */
+        else if (vol == to_vol && m_len == 0)
+            st = OS_ALREADY_EXISTS;      /* the root of the same volume */
+        else if (vol != to_vol || dir != to_dir)
+            st = OS_NOT_SUPPORTED;       /* provisional: Spec SG, 4.6, R3b */
+        else
+            st = rename_in(fs, vol, dir, n, n_len, m, m_len);
+        release_id(fs, to_vol, to_dir);
+    }
+    release_id(fs, vol, dir);
+    return st;
+}
+
+/* The change of the metadata of id, whose attributes are attr, once its users and its rights allow it. */
+static enum os_status set_stat_id(struct files_fs *fs, uint32_t vol, uint32_t id, uint32_t attr, uint32_t mask,
+                                  const struct files_stat *s)
+{
+    const struct files_pfs *pfs = &fs->vol[vol].pfs;
+
+    if (pfs->cap->solo_lectura || id == FILES_ROOT)
+        return OS_ACCESS_DENIED;
+    if (pfs->set_stat == 0)
+        return OS_NOT_SUPPORTED;
+    if ((mask & GEN_FILES_SET_ATTRIBUTES) && (s->attr & FILES_ATTR_DIRECTORY & ~attr))
+        return OS_INVALID_ARGUMENT;   /* a file does not become a directory */
+    return mask == 0 ? OS_OK : pfs->set_stat(pfs->ctx, id, mask, s);
+}
+
+/* The mask and the attributes of a change are of idl/core/files.toml. */
+static int change_valid(uint32_t mask, const struct files_stat *s)
+{
+    return (mask & ~FILES_SET_MASK) == 0 && (!(mask & GEN_FILES_SET_ATTRIBUTES) || (s->attr & ~FILES_ATTR_ALL) == 0);
+}
+
+enum os_status files_set_stat(struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t modo, uint32_t mask,
+                              const struct files_stat *s)
+{
+    uint32_t vol = 0, id = 0, attr = 0;
+    enum os_status st;
+
+    if (largo == 0 || largo > FILES_RUTA_MAX || !modo_valido(modo) ||
+        (modo & (GEN_OBJREF_MODE_DEVICE | GEN_OBJREF_MODE_WRITE)) != GEN_OBJREF_MODE_WRITE || !change_valid(mask, s))
+        return OS_INVALID_ARGUMENT;
+    if ((st = lookup_object(fs, ruta, largo, &vol, &id, &attr)) != OS_OK)
+        return st;   /* unchanged (D-332, 3) */
+    st = compatible(fs, vol, id, modo & FILES_ACCESO_MASCARA, modo & FILES_NIEGA_MASCARA)
+             ? set_stat_id(fs, vol, id, attr, mask, s) : OS_BUSY;
     release_id(fs, vol, id);
     return st;
 }
@@ -939,6 +1036,18 @@ enum os_status files_stat_handle(const struct files_fs *fs, uint32_t pid, os_han
     enum os_status st = abierto(fs, pid, h, OBJREF_QUERY, &k);
 
     return st != OS_OK ? st : stat_id(fs, fs->ab[k].vol, fs->ab[k].id, s);
+}
+
+enum os_status files_set_stat_handle(struct files_fs *fs, uint32_t pid, os_handle_t h, uint32_t mask,
+                                     const struct files_stat *s)
+{
+    uint32_t k = 0;
+    enum os_status st = abierto(fs, pid, h, OBJREF_WRITE, &k);
+
+    if (st != OS_OK)
+        return st;
+    /* Only a file is open: its attributes are never those of a directory. */
+    return change_valid(mask, s) ? set_stat_id(fs, fs->ab[k].vol, fs->ab[k].id, 0, mask, s) : OS_INVALID_ARGUMENT;
 }
 
 enum os_status files_vaciar(const struct files_fs *fs, uint32_t pid, os_handle_t h)

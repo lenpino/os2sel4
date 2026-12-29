@@ -139,6 +139,16 @@ static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t lar
     return OS_OK;
 }
 
+/* pfs.h (Spec SG, R3): the form written, as in crear. */
+static enum os_status rename(void *ctx, uint32_t id, const char *n, uint32_t largo)
+{
+    struct files_ram *r = ctx;
+
+    r->arch[id].largo = largo;
+    copiar((uint8_t *)r->arch[id].nombre, (const uint8_t *)n, largo);
+    return OS_OK;
+}
+
 static enum os_status truncar(void *ctx, uint32_t id)
 {
     struct files_ram *r = ctx;
@@ -305,6 +315,8 @@ void files_ram_pfs(struct files_ram *r, struct files_pfs *pfs)
     pfs->list = list;
     pfs->stat = stat;
     pfs->can_unlink = 0;   /* an entry has nothing else */
+    pfs->rename = rename;
+    pfs->set_stat = 0;     /* the volume keeps no attributes nor times */
     pfs->release = 0;   /* an index stays valid while the file exists */
 }
 

@@ -62,7 +62,8 @@ class Contenido(unittest.TestCase):
                                            "DOSCALLS.220", "DOSCALLS.255", "DOSCALLS.263", "DOSCALLS.264",
                                            "DOSCALLS.265", "DOSCALLS.274", "DOSCALLS.275", "DOSCALLS.228",
                                            # Spec SG, R2: delete and query.
-                                           "DOSCALLS.110", "DOSCALLS.223", "DOSCALLS.259", "DOSCALLS.279"})
+                                           "DOSCALLS.110", "DOSCALLS.223", "DOSCALLS.259", "DOSCALLS.279",
+                                           "DOSCALLS.271", "DOSCALLS.218", "DOSCALLS.219"})   # Spec SG, R3: rename and set
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -92,16 +93,16 @@ class Contenido(unittest.TestCase):
         # Spec H10, H10b: 255, 264, 265 and 274 are local, over four private ordinals.
         for o in (228, 255, 264, 265, 274):   # 228: DosSearchPath (searchp.c)
             self.assertEqual(clases.pop(f"DOSCALLS.{o}"), "local")
-        # Spec SG, R2: 110, 223, 259 and 279 are local (fileman.c), over three private ordinals.
-        for o in (110, 223, 259, 279):
+        # Spec SG, R2 and R3: 110, 218, 219, 223, 259, 271 and 279 are local (fileman.c), over six private ordinals.
+        for o in (110, 218, 219, 223, 259, 271, 279):
             self.assertEqual(clases.pop(f"DOSCALLS.{o}"), "local")
-        for o in (0xFFFB, 0xFFFC, 0xFFFD, 0xFFFE, 0xFFEB, 0xFFEC, 0xFFED):
+        for o in (0xFFFB, 0xFFFC, 0xFFFD, 0xFFFE, 0xFFE8, 0xFFE9, 0xFFEA, 0xFFEB, 0xFFEC, 0xFFED):
             self.assertEqual(clases.pop(f"DOSCALLS.{o}"), "private")
         # Spec H6, R2 (decision 5 of H6): the provisional entries of N4; since H10b
         # without 263, 264, 265, 274 and 275, and with 270 and 278 (precision 7 of D-344).
         provisionales = sorted(k for k, v in clases.items() if v == "provisional")
         self.assertEqual(provisionales, sorted(
-            [f"DOSCALLS.{o}" for o in (218, 219, 230, 270, 278, 319, 321)]
+            [f"DOSCALLS.{o}" for o in (230, 270, 278, 319, 321)]
             + ["NLS.5"]))
         for k in provisionales:
             clases.pop(k)
@@ -278,6 +279,9 @@ class Contenido(unittest.TestCase):
             # Spec SG, R2 (D-352): the metadata of an open file.
             "stat": (6, [("h", "handle")], [("attr", "u32"), ("valid", "u32"), ("size", "u64"), ("allocated", "u64"),
                                             ("created", "u64"), ("accessed", "u64"), ("written", "u64")]),
+            # Spec SG, R3 (D-352).
+            "set_stat": (7, [("h", "handle"), ("mask", "u32"), ("attr", "u32"), ("created", "u64"), ("accessed", "u64"),
+                             ("written", "u64")], []),
         })
         self.assertTrue(all(op.route == "h" for op in io.values()))
         self.assertEqual(io["write"].suma, "written")
@@ -383,6 +387,15 @@ class Contenido(unittest.TestCase):
                                              "ERROR_INVALID_DRIVE", "ERROR_NOT_DOS_DISK", "ERROR_SHARING_VIOLATION",
                                              "ERROR_INVALID_NAME", "ERROR_FILENAME_EXCED_RANGE",
                                              "ERROR_INVALID_PATH"]),
+            # Spec SG, R3 (D-352).
+            "os2proc.move_file": (33, True, ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND",
+                                             "ERROR_ACCESS_DENIED", "ERROR_NOT_SAME_DEVICE", "ERROR_NOT_DOS_DISK",
+                                             "ERROR_SHARING_VIOLATION", "ERROR_FILENAME_EXCED_RANGE"]),
+            "os2proc.set_path": (34, True, ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND",
+                                            "ERROR_ACCESS_DENIED", "ERROR_INVALID_ACCESS", "ERROR_INVALID_DRIVE",
+                                            "ERROR_NOT_DOS_DISK", "ERROR_SHARING_VIOLATION",
+                                            "ERROR_INVALID_PARAMETER", "ERROR_INVALID_NAME",
+                                            "ERROR_FILENAME_EXCED_RANGE", "ERROR_INVALID_PATH"]),
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -433,6 +446,8 @@ class Contenido(unittest.TestCase):
             0xFFEE: "monitor.signal_return",   # Spec H10, H10d, d2, part 2 c
             # Spec SG, R2
             0xFFEB: "os2proc.delete_file", 0xFFEC: "os2proc.stat_path", 0xFFED: "io.stat",
+            # Spec SG, R3
+            0xFFE8: "os2proc.move_file", 0xFFE9: "os2proc.set_path", 0xFFEA: "io.set_stat",
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
                          {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private"),
@@ -442,7 +457,9 @@ class Contenido(unittest.TestCase):
                           0xFFFB: ("DOS_SET_DIR", "private"), 0xFFFC: ("DOS_QUERY_DIR", "private"),
                           0xFFFD: ("DOS_FIND_FIRST", "private"), 0xFFFE: ("DOS_FIND_NEXT", "private"),
                           0xFFEE: ("DOS_SIGNAL_RETURN", "private"), 0xFFEB: ("DOS_DELETE_FILE", "private"),
-                          0xFFEC: ("DOS_STAT_PATH", "private"), 0xFFED: ("DOS_STAT_FILE", "private")})
+                          0xFFEC: ("DOS_STAT_PATH", "private"), 0xFFED: ("DOS_STAT_FILE", "private"),
+                          0xFFE8: ("DOS_MOVE_FILE", "private"), 0xFFE9: ("DOS_SET_PATH", "private"),
+                          0xFFEA: ("DOS_SET_FILE", "private")})
         self.assertEqual((self.dos[378].clase, self.dos[378].impl), ("local", "dos_set_signal_exception_focus"))
         self.assertEqual([p.to for p in self.dos[0xFFF4].params], ["hecha", None, None, None])
         self.assertEqual([p.to for p in self.dos[0xFFF0].params], ["hmod", "eax"])

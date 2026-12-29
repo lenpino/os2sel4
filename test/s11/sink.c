@@ -284,6 +284,19 @@ enum os_status kal42_ipc_io_stat(const struct gen_caller *caller, os_handle_t h,
     return st != OS_OK ? st : OS_NOT_SUPPORTED;
 }
 
+enum os_status kal42_ipc_io_set_stat(const struct gen_caller *caller, os_handle_t h, uint32_t mask, uint32_t attr,
+                                     uint64_t created, uint64_t accessed, uint64_t written)
+{
+    enum os_status st = validar(caller, h, 0);
+
+    (void)mask;
+    (void)attr;
+    (void)created;
+    (void)accessed;
+    (void)written;
+    return st != OS_OK ? st : OS_NOT_SUPPORTED;
+}
+
 /* --- xfer and proclife (Spec S11, R2; D-223): the message itself is the drain (a single-loop server). */
 enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t proc, uint32_t slot)
 {

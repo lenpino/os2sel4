@@ -101,6 +101,7 @@
 #include "gen_files_client.h"
 #include "gen_interrupt_client.h"
 #include "gen_objects_client.h"
+#include "gen_objref_const.h"
 #include "gen_os2mem_demux.h"
 #include "gen_os2proc_demux.h"
 #include "gen_os2proc_const.h"
@@ -2116,10 +2117,11 @@ uint32_t os2proc_find_close(const struct gen_caller *caller, uint32_t hdir)
 
 /*
  * The object that the name (len bytes) of the process p names, as the neutral
- * path of files in neutral. Its length, or 0 with the reason in *m.
+ * path of files in neutral, and its drive letter in *drive. Its length, or 0
+ * with the reason in *m.
  */
 static uint32_t resolve_object(const struct os2exec_proc *p, const uint8_t *name, uint32_t len, char *neutral,
-                               enum os2name_motivo *m)
+                               char *drive, enum os2name_motivo *m)
 {
     char full[OS2PATH_FULL_MAX];
     uint32_t flen = 0, n;
@@ -2129,6 +2131,7 @@ static uint32_t resolve_object(const struct os2exec_proc *p, const uint8_t *name
         return 0;
     if ((n = os2path_to_neutral(&mapa, full, flen, neutral)) == 0)
         *m = OS2NAME_RUTA;   /* not reached: the resolver gives a mapped letter */
+    *drive = full[0];
     return n;
 }
 
@@ -2136,14 +2139,14 @@ static uint32_t resolve_object(const struct os2exec_proc *p, const uint8_t *name
 uint32_t os2proc_delete_file(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
 {
     struct os2exec_proc *p = proceso(caller);
-    char neutral[OS2PATH_NEUTRAL_MAX];
+    char neutral[OS2PATH_NEUTRAL_MAX], drive;
     uint32_t n, s = servidor_files();
     enum os2name_motivo m;
     enum os_status st;
 
     if (p == 0 || s == 32 || os2path_is_device((const char *)name, name_len))   /* a device: inferred */
         return ERROR_PATH_NOT_FOUND;
-    if ((n = resolve_object(p, name, name_len, neutral, &m)) == 0)
+    if ((n = resolve_object(p, name, name_len, neutral, &drive, &m)) == 0)
         return m == OS2NAME_CARACTER || m == OS2NAME_LARGO ? apiret_de_motivo(m) : ERROR_PATH_NOT_FOUND;
     st = gen_files_remove(s, (const uint8_t *)neutral, n);
     if (st == OS_NOT_FOUND)
@@ -2164,7 +2167,7 @@ uint32_t os2proc_stat_path(const struct gen_caller *caller, const uint8_t *name,
                            uint32_t record_cap, uint32_t *record_len)
 {
     struct os2exec_proc *p = proceso(caller);
-    char neutral[OS2PATH_NEUTRAL_MAX];
+    char neutral[OS2PATH_NEUTRAL_MAX], drive;
     uint32_t n, s = servidor_files(), attr = 0, valid = 0, i;
     uint64_t v[5] = { 0, 0, 0, 0, 0 };   /* size, allocated, created, accessed and written */
     enum os2name_motivo m;
@@ -2175,7 +2178,7 @@ uint32_t os2proc_stat_path(const struct gen_caller *caller, const uint8_t *name,
         return ERROR_PATH_NOT_FOUND;
     if (os2path_is_device((const char *)name, name_len))
         return ERROR_INVALID_ACCESS;   /* observed: 12 */
-    if ((n = resolve_object(p, name, name_len, neutral, &m)) == 0)
+    if ((n = resolve_object(p, name, name_len, neutral, &drive, &m)) == 0)
         return m == OS2NAME_COMODIN ? ERROR_INVALID_PATH : apiret_de_motivo(m);
     st = gen_files_stat(s, (const uint8_t *)neutral, n, &attr, &valid, &v[0], &v[1], &v[2], &v[3], &v[4]);
     if (st != OS_OK)
@@ -2189,6 +2192,86 @@ uint32_t os2proc_stat_path(const struct gen_caller *caller, const uint8_t *name,
         put_le(record + 8 + 8 * i, v[i], 8);
     *record_len = 48u;
     return 0;
+}
+
+/*
+ * DosMove (Spec SG, R3). The APIRETs are those of the column «Move» of Spec SG,
+ * 5: every name that is not good gives 3, but a long one. Two drives give 17
+ * by their letters, also if both show the same volume.
+ */
+uint32_t os2proc_move_file(const struct gen_caller *caller, const uint8_t *old, uint32_t old_len, const uint8_t *new,
+                           uint32_t new_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char from[OS2PATH_NEUTRAL_MAX], to[OS2PATH_NEUTRAL_MAX], from_drive = 0, to_drive = 0;
+    uint32_t n, t = 0, s = servidor_files();
+    enum os2name_motivo m;
+    enum os_status st;
+
+    if (p == 0 || s == 32 || os2path_is_device((const char *)old, old_len) ||
+        os2path_is_device((const char *)new, new_len))   /* a device: inferred */
+        return ERROR_PATH_NOT_FOUND;
+    if ((n = resolve_object(p, old, old_len, from, &from_drive, &m)) == 0 ||
+        (t = resolve_object(p, new, new_len, to, &to_drive, &m)) == 0)
+        return m == OS2NAME_LARGO ? ERROR_FILENAME_EXCED_RANGE : ERROR_PATH_NOT_FOUND;
+    if (from_drive != to_drive)
+        return ERROR_NOT_SAME_DEVICE;
+    st = gen_files_rename(s, (const uint8_t *)from, n, (const uint8_t *)to, t);
+    switch (st) {
+    case OS_NOT_FOUND:
+        return ERROR_FILE_NOT_FOUND;
+    case OS_ALREADY_EXISTS:
+        return ERROR_ACCESS_DENIED;
+    case OS_NOT_SUPPORTED:
+        return ERROR_INVALID_FUNCTION;   /* provisional: another directory, or a directory */
+    case OS_NO_VOLUME:
+    case OS_INVALID_NAME:
+        return ERROR_PATH_NOT_FOUND;
+    default:
+        return apiret_de_files(st);
+    }
+}
+
+static uint64_t get_le(const uint8_t *b, uint32_t bytes)
+{
+    uint64_t v = 0;
+
+    while (bytes-- > 0)
+        v = v << 8 | b[bytes];
+    return v;
+}
+
+/* DosSetPathInfo: the column «Set» of Spec SG, 5. DOSCALLS checked the values of the program. */
+uint32_t os2proc_set_path(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len,
+                          const uint8_t *record, uint32_t record_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char neutral[OS2PATH_NEUTRAL_MAX], drive;
+    uint32_t n, s = servidor_files();
+    enum os2name_motivo m;
+    enum os_status st;
+
+    if (record_len != 32u)
+        return ERROR_INVALID_PARAMETER;   /* not reached: DOSCALLS gives FILE_CHANGE */
+    if (p == 0 || s == 32)
+        return ERROR_PATH_NOT_FOUND;
+    if (os2path_is_device((const char *)name, name_len))
+        return ERROR_INVALID_ACCESS;   /* observed: 12 */
+    if ((n = resolve_object(p, name, name_len, neutral, &drive, &m)) == 0)
+        return m == OS2NAME_COMODIN ? ERROR_INVALID_PATH : apiret_de_motivo(m);
+    st = gen_files_set_stat(s, GEN_OBJREF_MODE_WRITE | GEN_OBJREF_MODE_DENY_READ | GEN_OBJREF_MODE_DENY_WRITE,
+                            (uint32_t)get_le(record, 4), (uint32_t)get_le(record + 4, 4), get_le(record + 8, 8),
+                            get_le(record + 16, 8), get_le(record + 24, 8), (const uint8_t *)neutral, n);
+    switch (st) {
+    case OS_NOT_FOUND:
+        return ERROR_FILE_NOT_FOUND;
+    case OS_NOT_SUPPORTED:
+        return ERROR_INVALID_FUNCTION;   /* provisional: a volume without metadata */
+    case OS_INVALID_ARGUMENT:
+        return ERROR_INVALID_PARAMETER;  /* the directory attribute for a file */
+    default:
+        return apiret_de_files(st);
+    }
 }
 
 /* --- Child processes (Spec H7, R2; D-26, D-203, D-286, D-290 to D-292) ------------------ */

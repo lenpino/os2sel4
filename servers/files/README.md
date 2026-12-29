@@ -111,9 +111,13 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   written as `files: medida op=open|read|write|list ciclos=<n>` when the
   process ends (`proclife.exit`).
 
-## Removal and metadata (Spec SG, R2; D-352)
+## Removal, rename and metadata (Spec SG, R2 and R3; D-352)
 
 `files.remove`, `files.stat` and `io.stat` give `files_remove`, `files_stat` and
 `files_stat_handle` of `lib/files`. `io.stat` needs the right `QUERY`. The
 servers `console` and `pipes`, whose objects have no metadata, answer it with
 `OS_NOT_SUPPORTED`, which DOSCALLS gives as 6.
+
+`files.rename`, `files.set_stat` and `io.set_stat` (R3) give `files_rename`,
+`files_set_stat` and `files_set_stat_handle`. `io.set_stat` needs the right
+`WRITE`; `console` and `pipes` answer it with `OS_NOT_SUPPORTED` too.

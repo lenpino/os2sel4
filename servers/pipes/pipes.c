@@ -266,6 +266,21 @@ enum os_status kal42_ipc_io_stat(const struct gen_caller *caller, os_handle_t h,
     return OS_NOT_SUPPORTED;
 }
 
+enum os_status kal42_ipc_io_set_stat(const struct gen_caller *caller, os_handle_t h, uint32_t mask, uint32_t attr,
+                                     uint64_t created, uint64_t accessed, uint64_t written)
+{
+    uint32_t rights, lado;
+
+    (void)mask;
+    (void)attr;
+    (void)created;
+    (void)accessed;
+    (void)written;
+    if (!es_proceso(caller) || pipes_ref_de(&pipes, caller->pid, h, &rights, &lado) != OS_OK)
+        return OS_INVALID_HANDLE;
+    return OS_NOT_SUPPORTED;
+}
+
 /* --- xfer and proclife (D-223 in full; D-295, 2 and 3) ---------------------------------- */
 
 /* Drops without answering the operations of the slot, then answers: after this

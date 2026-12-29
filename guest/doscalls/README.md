@@ -100,4 +100,12 @@ solo los stubs exportados.
   `DOS_STAT_FILE` (`0xFFED`). The last two bring the neutral metadata; the
   conversion to `FILESTATUS3` is `lib/os2name/os2stat.c`, linked into the DLL.
   Only level 1 is supported; the others give 124. A buffer of 22 or 23 bytes
-  receives only its own bytes.
+  receives only its own bytes. Since R3 it also has `DosMove` (271),
+  `DosSetPathInfo` (219) and `DosSetFileInfo` (218), over the private stubs
+  `DOS_MOVE_FILE` (`0xFFE8`), `DOS_SET_PATH` (`0xFFE9`) and `DOS_SET_FILE`
+  (`0xFFEA`). The two sets check the level, the size, the options and the values
+  of the program before the name or the handle, and pass on the attributes and
+  the date of the last write; the other two dates have no effect, as in ArcaOS.
+  `DosSetFileInfo` adds ARCHIVE. A handle that cannot change its metadata is
+  asked again with `DOS_STAT_FILE`, to give 6 for a device and 1 for a file of a
+  volume without metadata.

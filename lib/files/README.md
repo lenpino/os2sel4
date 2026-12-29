@@ -220,7 +220,7 @@ December 2026); the rest of the file is not translated.
   request, and covers the failures, the capacity and a chain longer than the
   cache.
 
-## Removal and metadata (Spec SG, R2; D-352)
+## Removal, rename and metadata (Spec SG, R2 and R3; D-352)
 
 - **`files_remove`** removes a file by its path. A read-only file, a directory,
   a file of a read-only volume, and an entry that FAT16 cannot remove whole
@@ -239,8 +239,24 @@ December 2026); the rest of the file is not translated.
   volume, without a time zone. `valid` says which times exist: 0 is a time like
   any other. The FAT16 PFS converts the fields of the entry; a field with an
   impossible date is not valid. `ram` and `bootfs` keep no times.
-- **Order of the writes in FAT16.** First the entry, marked as free; then
+- **`files_rename`** (R3) gives a file another name in its own directory. It
+  checks everything first, and then writes once: the 11 bytes of the name in
+  the entry. The file keeps its place, and with it its identity, so it can be
+  renamed while it is open, unless a user asked for `MODE_DENY_REMOVE`. An
+  existing name is never replaced. An entry with extended attributes or a long
+  name is refused, as in a removal. Another directory (R3b) and a directory
+  (R4) give `OS_NOT_SUPPORTED`.
+- **`files_set_stat` and `files_set_stat_handle`** (R3) change the attributes
+  and the times that a mask names, in one write of the entry. By path, the
+  caller is a user of the file for the time of the request, with the access and
+  the sharing that it asks for. By handle, it needs the right `WRITE`. The
+  directory bit never changes. A time out of 1980 to 2107 is refused in FAT16.
+- **ARCHIVE** (R3). The first change of the data of a file sets it. A growth or
+  a truncation writes the entry anyway; a write inside the size adds one write,
+  before the data, only if the attribute was clear.
+- **Order of the writes of a removal in FAT16.** First the entry, marked as free; then
   its chain, as in a truncation. A failure leaves lost clusters, which the host
   checker reports, and never an entry whose clusters are free.
-- Host tests: `test/files/test_remove.c`, with a fault in every write of the
-  removal.
+- Host tests: `test/files/test_remove.c` and `test_change.c`, with a fault in
+  every access to the disk: a write that is lost, a write that is done and
+  gives an error, and a read that fails.

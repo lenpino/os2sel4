@@ -226,7 +226,8 @@ REGLAS_LONGITUD = ("truncate", "minimum")
 class CampoStruct:
     """Field of a map structure (Spec H6, R7, E1): `from` an output of the
     operation, optionally through a `values` table, or a constant `value`. The
-    length field of E2 has neither."""
+    length field of E2 has neither. In a structure that the call reads (Spec
+    SG, R3), every field has `to`, an input of the operation."""
 
     nombre: str
     offset: int
@@ -235,6 +236,7 @@ class CampoStruct:
     valor: int | None = None
     values: Tabla | None = None
     range_error: str | None = None   # only INTERNAL: a narrowing that does not fit
+    hacia: str | None = None
 
     @property
     def ancho(self):
@@ -266,13 +268,18 @@ class Longitud:
 
 @dataclass
 class Struct:
-    """Structure of the guest written by the dispatch (Spec H6, R7, E1)."""
+    """Structure of the guest written by the dispatch (Spec H6, R7, E1), or
+    read by it (Spec SG, R3), if its fields have `to`."""
 
     nombre: str
     size: int
     source: str
     campos: list[CampoStruct]
     longitud: Longitud | None = None
+
+    @property
+    def entrada(self):
+        return any(c.hacia is not None for c in self.campos)
 
     def campo(self, nombre):
         return next((c for c in self.campos if c.nombre == nombre), None)
@@ -1324,7 +1331,7 @@ def _cargar_param_struct(p, t, archivo, clave, local, structs):
               "on_error", "truncate"):
         if k in t:
             raise ErrorEsquema(archivo, f"{clave}.{k}", f"un ptr con struct no lleva {k}")
-    esperado = "inout" if p.struct.longitud else "out"
+    esperado = "inout" if p.struct.longitud else "in" if p.struct.entrada else "out"
     if p.dir != esperado:
         raise ErrorEsquema(archivo, f"{clave}.dir", f"struct «{nombre}» va en un ptr {esperado}"
                            + (" (lee su longitud)" if p.struct.longitud else ""))
@@ -1334,8 +1341,8 @@ def _cargar_param_struct(p, t, archivo, clave, local, structs):
         if not isinstance(a, dict):
             raise ErrorEsquema(archivo, ca, "se esperaba una tabla")
         _claves(a, archivo, ca, ("when", "write"))
-        if p.struct.longitud:
-            raise ErrorEsquema(archivo, ca, "absent no se combina con length")
+        if p.struct.longitud or p.struct.entrada:
+            raise ErrorEsquema(archivo, ca, "absent no se combina con length ni con una estructura de entrada")
         cuando = _texto(a["when"], archivo, f"{ca}.when", RE_NOMBRE_IDL)
         w = a["write"]
         if not isinstance(w, dict) or not w:
@@ -1363,7 +1370,7 @@ def _cargar_struct(t, archivo, nombres_error):
         cc = f"{clave}.fields[{i}]"
         if not isinstance(ct, dict):
             raise ErrorEsquema(archivo, cc, "se esperaba una tabla")
-        _claves(ct, archivo, cc, ("name", "offset", "type"), ("from", "value", "values", "range_error"))
+        _claves(ct, archivo, cc, ("name", "offset", "type"), ("from", "to", "value", "values", "range_error"))
         cn = _texto(ct["name"], archivo, f"{cc}.name", RE_IDENT)
         cc = f"{clave}.fields[{cn}]"
         if st.campo(cn) is not None:
@@ -1383,6 +1390,13 @@ def _cargar_struct(t, archivo, nombres_error):
             c.valor = _entero(ct["value"], archivo, f"{cc}.value", 0, maximo)
         if "from" in ct:
             c.desde = _texto(ct["from"], archivo, f"{cc}.from", RE_NOMBRE_IDL)
+        if "to" in ct:
+            # Spec SG, R3: an input of the operation, read as it is.
+            c.hacia = _texto(ct["to"], archivo, f"{cc}.to", RE_NOMBRE_IDL)
+            if c.desde is not None or c.valor is not None:
+                raise ErrorEsquema(archivo, cc, "un campo con to no lleva from ni value")
+            if c.tipo not in ("u32", "u64"):
+                raise ErrorEsquema(archivo, f"{cc}.type", "un campo con to es u32 o u64")
         for k in ("values", "range_error"):
             if k in ct and c.desde is None:
                 raise ErrorEsquema(archivo, f"{cc}.{k}", f"{k} solo acompaña a from")
@@ -1405,18 +1419,20 @@ def _cargar_struct(t, archivo, nombres_error):
             c.range_error = _opcion(ct["range_error"], archivo, f"{cc}.range_error", (INTERNO,))
             if c.values or c.tipo in ("u32", "u64"):
                 raise ErrorEsquema(archivo, f"{cc}.range_error", "range_error solo se admite al reducir sin tabla")
-        if c.tipo == "u64" and (c.desde is None or c.values):
-            raise ErrorEsquema(archivo, f"{cc}.type", "un campo u64 solo lleva from, sin values")
+        if c.tipo == "u64" and ((c.desde is None and c.hacia is None) or c.values):
+            raise ErrorEsquema(archivo, f"{cc}.type", "un campo u64 solo lleva from, sin values, o to")
         if c.desde is not None and c.tipo not in ("u32", "u64") and not c.values and c.range_error is None:
             raise ErrorEsquema(archivo, f"{cc}.range_error", f"reducir a {c.tipo} requiere range_error")
         st.campos.append(c)
     st.campos.sort(key=lambda c: c.offset)
     if not st.campos:
         raise ErrorEsquema(archivo, f"{clave}.fields", "una struct tiene al menos un campo")
+    if st.entrada and ("length" in t or any(c.hacia is None for c in st.campos)):
+        raise ErrorEsquema(archivo, f"{clave}.fields", "una estructura de entrada lleva to en todos sus campos, sin length")
     if "length" in t:
         st.longitud = _cargar_longitud(t["length"], archivo, f"{clave}.length", st, nombres_error)
     for c in st.campos:
-        if c.desde is None and c.valor is None and (st.longitud is None or c.nombre != st.longitud.campo):
+        if c.desde is None and c.valor is None and c.hacia is None and (st.longitud is None or c.nombre != st.longitud.campo):
             raise ErrorEsquema(archivo, f"{clave}.fields[{c.nombre}]", "un campo lleva from o value")
     return st
 
@@ -1640,7 +1656,7 @@ def _enlazar(exp, op, claves, archivo, clave):
                 raise ErrorEsquema(archivo, f"{cp}.also_to", f"«{p.tambien}» ya está enlazado")
             enlaces_in[p.tambien] = p.nombre
         if p.struct is not None:
-            _enlazar_struct(p, op, cp, archivo, enlaces_out)
+            _enlazar_struct(p, op, cp, archivo, enlaces_in, enlaces_out)
             continue
         lee = p.tipo != "ptr" or p.dir in ("in", "inout")
         escribe = p.tipo == "ptr" and p.dir in ("out", "inout")
@@ -1693,12 +1709,23 @@ def _enlazar(exp, op, claves, archivo, clave):
         raise ErrorEsquema(archivo, f"{clave}.params", f"el handle de route «{op.route}» se enlaza con un u32")
 
 
-def _enlazar_struct(p, op, cp, archivo, enlaces_out):
+def _enlazar_struct(p, op, cp, archivo, enlaces_in, enlaces_out):
     """Spec H6, R7 (E1, E3): every field `from` and the `when` of absent are
     u32 outputs (u64 for a u64 field; Spec SG, R2) of a core/ operation with reply; outputs are written only with
-    OK (D-128). A structure may use an output in several fields."""
+    OK (D-128). A structure may use an output in several fields. A field `to` is
+    the only source of an input of its width (Spec SG, R3)."""
     if not op.neutra or not op.reply:
         raise ErrorEsquema(archivo, f"{cp}.struct", "struct solo se admite con una operación de core/ con respuesta")
+    for c in p.struct.campos:
+        if c.hacia is None:
+            continue
+        campo = op.campo_in(c.hacia)
+        if campo is None or campo.tipo != c.tipo:
+            raise ErrorEsquema(archivo, f"{cp}.struct",
+                               f"fields[{c.nombre}].to: «{c.hacia}» no es una entrada {c.tipo} de {op.nombre_completo}")
+        if c.hacia in enlaces_in:
+            raise ErrorEsquema(archivo, f"{cp}.struct", f"«{c.hacia}» ya está enlazado con {enlaces_in[c.hacia]}")
+        enlaces_in[c.hacia] = p.nombre
     usadas = []
     for c in p.struct.campos:
         if c.desde is not None:

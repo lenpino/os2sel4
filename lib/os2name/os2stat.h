@@ -35,5 +35,19 @@ uint32_t os2stat_attrs(uint32_t neutral);
  */
 uint32_t os2stat_time(uint32_t known, uint32_t hi, uint32_t lo);
 
+/* The inverse of os2stat_attrs (Spec SG, R3), in *neutral. 0, and nothing written, with a bit that is not one of them. */
+int os2stat_neutral_attrs(uint32_t a, uint32_t *neutral);
+
+/*
+ * The inverse of os2stat_time (Spec SG, R3): FDATE and FTIME, not both 0, as a
+ * neutral time in the two halves *hi and *lo. The month 0 and the day 0 are 1,
+ * so a time without a date is of 1 January 1980 [OBS]; and a day that its
+ * month does not have goes on into the next month, because the neutral time is a
+ * count (a declared difference of Spec SG, 4.8). 0, and nothing written,
+ * with a month over 12, an hour over 23, a minute over 59 or a unit of
+ * seconds over 29 [OBS 13, 25, 61 and 62 s; INF the values between].
+ */
+int os2stat_neutral_time(uint32_t date, uint32_t time, uint32_t *hi, uint32_t *lo);
+
 /* A 64-bit size as the 32-bit field of level 1: 0xFFFFFFFF if it does not fit [INF]. */
 uint32_t os2stat_size(uint32_t hi, uint32_t lo);

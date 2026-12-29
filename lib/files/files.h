@@ -218,6 +218,44 @@ enum os_status files_list(const struct files_fs *fs, const char *ruta, uint32_t 
 enum os_status files_remove(struct files_fs *fs, const char *ruta, uint32_t largo);
 
 /*
+ * files.rename (Spec SG, R3; D-352, 4.3 and 4.6): gives the file of from the
+ * name of to, in the same directory. Its users keep it, with its data, its
+ * attributes and its times. Every check comes before the only write. The same
+ * name is OS_OK without a write. The two paths are walked first; then, or:
+ * OS_NOT_SUPPORTED (two directories or two volumes, and nothing else is
+ * checked, R3b; or a directory, R4: both provisional); OS_NOT_FOUND (no file
+ * from); OS_ACCESS_DENIED (from is the root; a read-only volume; or an entry
+ * whose name cannot change alone, as in files_remove); OS_BUSY (a user with
+ * GEN_OBJREF_MODE_DENY_REMOVE); OS_ALREADY_EXISTS (to exists: it is never
+ * replaced); or the statuses of files_existe. A file with FILES_ATTR_READONLY
+ * can be renamed: the attribute protects its content.
+ */
+enum os_status files_rename(struct files_fs *fs, const char *from, uint32_t from_len, const char *to, uint32_t to_len);
+
+/* What files_set_stat and files_set_stat_handle can change (GEN_FILES_*). */
+#define FILES_SET_TIMES (GEN_FILES_VALID_CREATED | GEN_FILES_VALID_ACCESSED | GEN_FILES_VALID_WRITTEN)
+#define FILES_SET_MASK (FILES_SET_TIMES | GEN_FILES_SET_ATTRIBUTES)
+
+/*
+ * files.set_stat (Spec SG, R3; D-352): changes the fields of s that mask names,
+ * in one write, of the file or directory of ruta. The caller is a user of the
+ * file for the time of the request, with the access and the sharing of modo,
+ * which has GEN_OBJREF_MODE_WRITE. OS_OK, or: OS_INVALID_ARGUMENT (invalid
+ * path, mode or mask; an attribute that is not a FILES_ATTR_*;
+ * FILES_ATTR_DIRECTORY for a file; or a time that the volume cannot hold);
+ * OS_ACCESS_DENIED (the root, or a read-only volume); OS_NOT_SUPPORTED (a
+ * volume without metadata); OS_BUSY (the sharing); or the statuses of
+ * files_existe. A directory is always FILES_ATTR_DIRECTORY, given or not, and
+ * FILES_ATTR_READONLY does not refuse the change.
+ */
+enum os_status files_set_stat(struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t modo, uint32_t mask,
+                              const struct files_stat *s);
+
+/* io.set_stat (Spec SG, R3): the same of the open file of (pid, h), with the right WRITE and any sharing. */
+enum os_status files_set_stat_handle(struct files_fs *fs, uint32_t pid, os_handle_t h, uint32_t mask,
+                                     const struct files_stat *s);
+
+/*
  * files.stat (Spec SG, R2; D-352): the metadata of the file or directory of
  * ruta. The root of a volume has the attribute FILES_ATTR_DIRECTORY, size 0
  * and no times. No user of the file refuses it. The statuses of files_existe.

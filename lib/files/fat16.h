@@ -138,8 +138,8 @@ struct fat16_sector_fat {
 
 /*
  * Identities in use at the same time (Spec H10, H10b): at least the open
- * objects and the holds of the LFS (files.h) plus the two directories of a
- * walk; servers/files checks it.
+ * objects and the holds of the LFS (files.h) plus the four of a request (a
+ * rename: two directories, the file and the new name); servers/files checks it.
  */
 #define FAT16_IDS_MAX 512u
 

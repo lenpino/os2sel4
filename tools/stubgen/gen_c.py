@@ -565,6 +565,13 @@ class _Api:
         if tambien is not None:
             # Spec H7, R3 (D-294): the value as the guest gave it (also_to).
             return f"(gen_word_t){self.arg(tambien.nombre)}"
+        for q in self.exp.params:
+            # Spec SG, R3: a field of a structure that the call reads.
+            f = next((x for x in q.struct.campos if x.hacia == c.nombre), None) if q.struct is not None else None
+            if f is not None:
+                bajo = f"gen_le_get(s_{q.nombre} + {f.offset}u, 4u)"
+                return bajo if f.ancho == 4 else (f"({bajo} | (gen_word_t)gen_le_get(s_{q.nombre} + "
+                                                  f"{f.offset + 4}u, 4u) << 32)")
         p = next(q for q in self.exp.params if q.to == c.nombre)
         fuente = f"v_{p.nombre}" if p.tipo == "ptr" else self.arg(p.nombre)
         if p.escala is not None:
@@ -823,7 +830,8 @@ class _Api:
             return self.emitir_monitor()
         # Spec H6, R7: a structure (E1 to E3) has its own validation and writing,
         # and a ptr that gives a size (E4) is read before the others.
-        estructuras = [p for p in exp.params if p.struct is not None]
+        estructuras = [p for p in exp.params if p.struct is not None and not p.struct.entrada]
+        leidas = [p for p in exp.params if p.struct is not None and p.struct.entrada]   # Spec SG, R3
         ptrs = [p for p in exp.params if p.tipo == "ptr" and p.struct is None]
         lee = [p for p in ptrs if p.dir in ("in", "inout") and p.nombre not in exp.tamanos_ptr]
         escribe = [p for p in ptrs if p.dir in ("out", "inout")]
@@ -863,6 +871,8 @@ class _Api:
         for v in (list(tam.values()) + list(cap.values()) + list(val.values())
                   + [f"v_{q}" for q in sorted(exp.tamanos_ptr)]):
             self.e(f"    uint32_t {v};")
+        for p in leidas:
+            self.e(f"    uint8_t s_{p.nombre}[{p.struct.size}];")
         for p in estructuras:
             self.e(f"    uint8_t s_{p.nombre}[{p.struct.size}];")
             self.e(f"    uint32_t n_{p.nombre};")
@@ -904,6 +914,11 @@ class _Api:
             self.e(f"        {self.mala(dirq, False, pq)}")
         for p in estructuras:
             self.validar_struct(p)
+        for p in leidas:
+            dirp, size = self.arg(p.nombre), f"{p.struct.size}u"
+            self.e(f"    /* {p.nombre}: struct {p.struct.nombre}, {size[:-1]} bytes, read ({p.struct.source}) */")
+            self.e(f"    if (!{self.ptr_ok(p, size)} || gen_guest_read({dirp}, s_{p.nombre}, {size}) != 0)")
+            self.e(f"        {self.mala(dirp, False, p)}")
 
         # Rules 1 to 4 of "Validación generada", per ptr in stack order.
         for p in ptrs:

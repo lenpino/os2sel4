@@ -151,5 +151,7 @@ void files_bootfs_pfs(struct files_bootfs *b, struct files_pfs *pfs)
     pfs->list = list;
     pfs->stat = stat;
     pfs->can_unlink = 0;   /* read-only: no file is removed */
+    pfs->rename = 0;
+    pfs->set_stat = 0;
     pfs->release = 0;   /* an offset in the archive stays valid */
 }

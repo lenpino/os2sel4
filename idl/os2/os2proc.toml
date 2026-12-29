@@ -631,3 +631,35 @@ in = [
 out = [
   { name = "record", type = "bytes", max = 48 },
 ]
+
+# DosMove (Spec SG, R3): os2 resolves the two names, which are of the same
+# drive or give 17, and files renames the file (files.rename), only inside its
+# directory. ERROR_INVALID_FUNCTION, provisional: another directory (R3b) or a
+# directory (R4). The APIRETs are those of ArcaOS (Spec SG, 5).
+[[op]]
+name = "move_file"
+id = 33
+reply = true
+errors = ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED",
+          "ERROR_NOT_SAME_DEVICE", "ERROR_NOT_DOS_DISK", "ERROR_SHARING_VIOLATION", "ERROR_FILENAME_EXCED_RANGE"]
+in = [
+  { name = "old", type = "bytes", max = 260 },
+  { name = "new", type = "bytes", max = 260 },
+]
+
+# DosSetPathInfo (Spec SG, R3): files.set_stat over the resolved name. record
+# is FILE_CHANGE of api/doscalls.toml, 32 bytes little-endian: what changes and
+# its neutral values, which DOSCALLS checked and converted. The request is a
+# user of the file that lets nobody read or write it, as in ArcaOS: any open
+# file gives 32.
+[[op]]
+name = "set_path"
+id = 34
+reply = true
+errors = ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED",
+          "ERROR_INVALID_ACCESS", "ERROR_INVALID_DRIVE", "ERROR_NOT_DOS_DISK", "ERROR_SHARING_VIOLATION",
+          "ERROR_INVALID_PARAMETER", "ERROR_INVALID_NAME", "ERROR_FILENAME_EXCED_RANGE", "ERROR_INVALID_PATH"]
+in = [
+  { name = "name",   type = "bytes", max = 260 },
+  { name = "record", type = "bytes", max = 32 },
+]
