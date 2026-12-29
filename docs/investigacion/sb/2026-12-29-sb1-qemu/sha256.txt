@@ -1,0 +1,2 @@
+f24fc11cff1dad78688aeec95fc13044f5ba859636f44c26f5a217d9d230a8c9  out/A-ahci/kernel.elf32
+d1345f4f9ec7f07c36023a65fa14ac7fed167211b812809f1dee3d97845415ed  out/A-ahci/roottask.elf

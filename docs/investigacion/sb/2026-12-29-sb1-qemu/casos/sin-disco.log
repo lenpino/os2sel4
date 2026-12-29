@@ -1,0 +1,33 @@
+AHCI inicio config=A seL4=17.0.0 ronda=SB1
+AHCI pci bus=0 dispositivo=0 funcion=0 id=0x12378086 clase=0x60000
+AHCI pci bus=0 dispositivo=1 funcion=0 id=0x70008086 clase=0x60100
+AHCI pci bus=0 dispositivo=1 funcion=1 id=0x70108086 clase=0x10180
+AHCI pci bus=0 dispositivo=1 funcion=3 id=0x71138086 clase=0x68000
+AHCI pci bus=0 dispositivo=2 funcion=0 id=0x11111234 clase=0x30000
+AHCI pci bus=0 dispositivo=3 funcion=0 id=0x100e8086 clase=0x20000
+AHCI pci bus=0 dispositivo=4 funcion=0 id=0x29228086 clase=0x10601
+AHCI pci resumen funciones=7 controladores=1
+AHCI controlador bus=0 dispositivo=4 funcion=0 comando=0x107 bar5=0xfebf1000 linea=11 pin=1
+AHCI capacidad en=0x80 id=0x5 msi_activa=0 mensajes=1 direccion_64=1
+AHCI capacidad en=0xa8 id=0x12
+AHCI msi presente=1
+AHCI untyped paddr=0xfe800000 bits=22 dispositivo=1
+AHCI bar5 cubierto=1
+AHCI pool paddr=0x8001000 marcos=5 contiguo=1
+AHCI arranque ghc=0x80000000
+AHCI global cap=0xc0141f05 cap2=0x0 ghc=0x80000000 pi=0x3f version=0x10000
+AHCI capacidades ranuras=32 puertos=6 direcciones_64=1 ncq=1 solo_ahci=1 arranque_escalonado=0
+AHCI traspaso aplica=0
+AHCI puerto arranque n=0 cmd=0x6 tfd=0x50 sig=0xffff0101 ssts=0x0 serr=0x0 is=0x0 ci=0x0
+AHCI puerto detenido n=0 cmd=0x6 enlace=0 tipo=ninguno
+AHCI puerto arranque n=1 cmd=0x6 tfd=0x50 sig=0xffff0101 ssts=0x0 serr=0x0 is=0x0 ci=0x0
+AHCI puerto detenido n=1 cmd=0x6 enlace=0 tipo=ninguno
+AHCI puerto arranque n=2 cmd=0x6 tfd=0x50 sig=0xffff0101 ssts=0x0 serr=0x0 is=0x0 ci=0x0
+AHCI puerto detenido n=2 cmd=0x6 enlace=0 tipo=ninguno
+AHCI puerto arranque n=3 cmd=0x6 tfd=0x50 sig=0xffff0101 ssts=0x0 serr=0x0 is=0x0 ci=0x0
+AHCI puerto detenido n=3 cmd=0x6 enlace=0 tipo=ninguno
+AHCI puerto arranque n=4 cmd=0x6 tfd=0x50 sig=0xffff0101 ssts=0x0 serr=0x0 is=0x0 ci=0x0
+AHCI puerto detenido n=4 cmd=0x6 enlace=0 tipo=ninguno
+AHCI puerto arranque n=5 cmd=0x6 tfd=0x50 sig=0xffff0101 ssts=0x0 serr=0x0 is=0x0 ci=0x0
+AHCI puerto detenido n=5 cmd=0x6 enlace=0 tipo=ninguno
+AHCI detenida motivo=ningun puerto tiene un disco

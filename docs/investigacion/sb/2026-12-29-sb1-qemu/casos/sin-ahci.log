@@ -1,0 +1,9 @@
+AHCI inicio config=A seL4=17.0.0 ronda=SB1
+AHCI pci bus=0 dispositivo=0 funcion=0 id=0x12378086 clase=0x60000
+AHCI pci bus=0 dispositivo=1 funcion=0 id=0x70008086 clase=0x60100
+AHCI pci bus=0 dispositivo=1 funcion=1 id=0x70108086 clase=0x10180
+AHCI pci bus=0 dispositivo=1 funcion=3 id=0x71138086 clase=0x68000
+AHCI pci bus=0 dispositivo=2 funcion=0 id=0x11111234 clase=0x30000
+AHCI pci bus=0 dispositivo=3 funcion=0 id=0x100e8086 clase=0x20000
+AHCI pci resumen funciones=6 controladores=0
+AHCI detenida motivo=sin controlador AHCI

@@ -1,0 +1,32 @@
+== fin de la sonda
+ok     la sonda terminó («AHCI fin»)
+== paso 1: encontrar el controlador
+ok     hay un controlador AHCI en el bus PCI
+ok     un untyped de dispositivo cubre BAR5
+ok     el controlador declara un pin de interrupción
+info   controlador bus=0 dispositivo=4 funcion=0 comando=0x107 bar5=0xfebf1000 linea=11 pin=1
+info   msi presente=1
+info   untyped paddr=0xfe800000 bits=22 dispositivo=1
+== paso 2: preparar el controlador
+ok     AHCI quedó habilitado
+ok     un puerto tiene un disco
+ok     los 6 puertos quedaron detenidos antes de usar el pool
+ok     la comprobación aceptó las direcciones de los 2 comandos
+ok     cada IDENTIFY transfirió 512 bytes
+ok     nada cambió en el buffer después de los 512 bytes
+ok     los dos IDENTIFY son iguales
+ok     las guardas no cambiaron en ninguna de las 4 revisiones
+== IDENTIFY
+ok     el registro tiene las 256 palabras
+info   modelo «QEMU HARDDISK», versión «2.5+», serie «QM00005»
+info   LBA=1 DMA=1 sectores_28=257040 sectores_48=257040
+ok     los sectores que declara el disco son los de la imagen
+== cierre
+ok     el puerto quedó detenido
+ok     el bus master quedó apagado
+ahci: ok, 0 fallas
+== imagen de disco, SHA-256
+antes   43997bac55ae0d74e05f42a24b0e925eb8718350295a3dde35a8ae4a8be83e59
+despues 43997bac55ae0d74e05f42a24b0e925eb8718350295a3dde35a8ae4a8be83e59
+ok     la imagen no cambió
+rc=0
