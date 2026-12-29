@@ -357,7 +357,7 @@ dif    SGR1.e prep mkdir_failed: ArcaOS (falta), os2sel4 "E:\x5CSGE\x5CX1": rond
 dif    SGR1.e prep rc: ArcaOS (falta), os2sel4 1: ronda
 dif    SGR1.e prep mkdir_failed: ArcaOS (falta), os2sel4 "E:\x5CSGE\x5CX1\x5CIN": ronda
 dif    SGR1.e prep rc: ArcaOS (falta), os2sel4 1: ronda
-FALLA  SGR1.e kid chdir_rc: ArcaOS (falta), os2sel4 3: sin clasificar
+dif    SGR1.e kid chdir_rc: ArcaOS (falta), os2sel4 3: ronda
 dif    SGR1.e e.dir_cur_other rc: ArcaOS 251, os2sel4 3: ronda
 dif    SGR1.e e.dir_cur_other_parent rc: ArcaOS 251, os2sel4 2: ronda
 dif    SGR1.e e.all n5: ArcaOS "HID2.TXT", os2sel4 "REN.TXT": ronda
@@ -374,7 +374,7 @@ dif    SGR1.e e.all n10: ArcaOS "W1", os2sel4 (falta): ronda
 dif    SGR1.e e.all attr10: ArcaOS 0x0010, os2sel4 (falta): ronda
 dif    SGR1.e e.all n11: ArcaOS "X1", os2sel4 (falta): ronda
 dif    SGR1.e e.all attr11: ArcaOS 0x0010, os2sel4 (falta): ronda
-ok     SGR1.e: 55 de 130 datos de ArcaOS iguales; {'entorno': 2, 'ronda': 105, 'reloj': 2}
+ok     SGR1.e: 55 de 130 datos de ArcaOS iguales; {'entorno': 2, 'ronda': 106, 'reloj': 2}
 dif    SGR1.f cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 0x7FFA3203: entorno
 dif    SGR1.f cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 0x0F8BFBFF: entorno
 dif    SGR1.f prep top_rc: ArcaOS 0, os2sel4 1: ronda
@@ -413,7 +413,7 @@ dif    SGR1.f f.full_missing_path text: ArcaOS "E:\x5CSGK\x5CNO\x5CF.TXT", os2se
 dif    SGR1.f f.full_wildcard rc: ArcaOS 0, os2sel4 124: declarada
 dif    SGR1.f f.full_wildcard written_to: ArcaOS 13, os2sel4 0: declarada
 dif    SGR1.f f.full_wildcard text: ArcaOS "E:\x5CSGK\x5C*.TXT", os2sel4 (falta): declarada
-dif    SGR1.f f.full_relative chdir_rc: ArcaOS 0, os2sel4 (falta): declarada
+dif    SGR1.f f.full_relative chdir_rc: ArcaOS 0, os2sel4 (falta): sin_oraculo
 dif    SGR1.f f.full_relative rc: ArcaOS 0, os2sel4 124: declarada
 dif    SGR1.f f.full_relative written_to: ArcaOS 13, os2sel4 0: declarada
 dif    SGR1.f f.full_relative text: ArcaOS "E:\x5CSGK\x5Cf.txt", os2sel4 (falta): declarada
@@ -460,7 +460,7 @@ dif    SGR1.f f.pipe rc: ArcaOS (falta), os2sel4 6: sin_oraculo
 dif    SGR1.f f.pipe written_to: ArcaOS (falta), os2sel4 0: sin_oraculo
 dif    SGR1.f fin group: ArcaOS (falta), os2sel4 "f": sin_oraculo
 dif    SGR1.f fin ok: ArcaOS (falta), os2sel4 1: sin_oraculo
-ok     SGR1.f: 45 de 90 datos de ArcaOS iguales; {'entorno': 2, 'ronda': 3, 'declarada': 40, 'sin_oraculo': 40}
+ok     SGR1.f: 45 de 90 datos de ArcaOS iguales; {'entorno': 2, 'ronda': 3, 'declarada': 39, 'sin_oraculo': 41}
 dif    SGR1.g cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 0x7FFA3203: entorno
 dif    SGR1.g cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 0x0F8BFBFF: entorno
 dif    SGR1.g prep top_rc: ArcaOS 0, os2sel4 1: ronda
@@ -562,14 +562,14 @@ dif    SGR1.i i.system_replace after_date: ArcaOS 0x1ECF, os2sel4 0x0021: declar
 dif    SGR1.i i.system_replace after_time: ArcaOS 0x528F, os2sel4 0x0000: declarada
 dif    SGR1.i i.system_replace_system after_date: ArcaOS 0x5D9C, os2sel4 0x0021: reloj
 dif    SGR1.i i.system_replace_system after_time: ArcaOS 0x93D2, os2sel4 0x0000: reloj
-FALLA  SGR1.i i.normal_replace_read open_rc: ArcaOS 5, os2sel4 0: sin clasificar
-FALLA  SGR1.i i.normal_replace_read action: ArcaOS 0x0000588D, os2sel4 0x00000003: sin clasificar
-FALLA  SGR1.i i.normal_replace_read after_attr: ArcaOS 0x0000, os2sel4 0x0020: sin clasificar
-FALLA  SGR1.i i.normal_replace_read after_size: ArcaOS 10, os2sel4 0: sin clasificar
-FALLA  SGR1.i i.normal_replace_read after_old_date: ArcaOS 1, os2sel4 0: sin clasificar
-FALLA  SGR1.i i.normal_replace_read after_date: ArcaOS 0x1ECF, os2sel4 0x0021: sin clasificar
-FALLA  SGR1.i i.normal_replace_read after_time: ArcaOS 0x528F, os2sel4 0x0000: sin clasificar
-ok     SGR1.i: 102 de 145 datos de ArcaOS iguales; {'entorno': 2, 'ronda': 1, 'declarada': 29, 'reloj': 4}
+dif    SGR1.i i.normal_replace_read open_rc: ArcaOS 5, os2sel4 0: pendiente
+dif    SGR1.i i.normal_replace_read action: ArcaOS 0x0000588D, os2sel4 0x00000003: pendiente
+dif    SGR1.i i.normal_replace_read after_attr: ArcaOS 0x0000, os2sel4 0x0020: pendiente
+dif    SGR1.i i.normal_replace_read after_size: ArcaOS 10, os2sel4 0: pendiente
+dif    SGR1.i i.normal_replace_read after_old_date: ArcaOS 1, os2sel4 0: pendiente
+dif    SGR1.i i.normal_replace_read after_date: ArcaOS 0x1ECF, os2sel4 0x0021: pendiente
+dif    SGR1.i i.normal_replace_read after_time: ArcaOS 0x528F, os2sel4 0x0000: pendiente
+ok     SGR1.i: 102 de 145 datos de ArcaOS iguales; {'entorno': 2, 'ronda': 1, 'declarada': 29, 'reloj': 4, 'pendiente': 7}
 dif    SGR3.level99 cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 0x7FFA3203: entorno
 dif    SGR3.level99 cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 0x0F8BFBFF: entorno
 dif    SGR3.level99 f.level3 rc: ArcaOS (falta), os2sel4 124: sin_oraculo
@@ -585,8 +585,8 @@ dif    SGR3.sizes f.cb21 written_to: ArcaOS 24, os2sel4 0: declarada
 dif    SGR3.sizes f.cb22 written_to: ArcaOS 24, os2sel4 22: declarada
 dif    SGR3.sizes f.cb22 data: ArcaOS "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00", os2sel4 "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00": declarada
 dif    SGR3.sizes f.cb23 written_to: ArcaOS 24, os2sel4 23: declarada
-FALLA  SGR3.sizes f.cb23 data: ArcaOS "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00", os2sel4 "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00 00": sin clasificar
-FALLA  SGR3.sizes f.cb24 data: ArcaOS "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00", os2sel4 "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00 00 00": sin clasificar
+dif    SGR3.sizes f.cb23 data: ArcaOS "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00", os2sel4 "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00 00": declarada
+dif    SGR3.sizes f.cb24 data: ArcaOS "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00", os2sel4 "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00 00 00": declarada
 dif    SGR3.sizes f.path_cb1 written_to: ArcaOS 24, os2sel4 0: declarada
 dif    SGR3.sizes f.path_cb12 written_to: ArcaOS 24, os2sel4 0: declarada
 dif    SGR3.sizes f.path_cb20 written_to: ArcaOS 24, os2sel4 0: declarada
@@ -595,7 +595,7 @@ dif    SGR3.sizes f.path_cb22 written_to: ArcaOS 24, os2sel4 22: declarada
 dif    SGR3.sizes f.path_cb22 data: ArcaOS "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00 00 00", os2sel4 "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00": declarada
 dif    SGR3.sizes f.path_cb23 written_to: ArcaOS 24, os2sel4 23: declarada
 dif    SGR3.sizes f.path_cb23 data: ArcaOS "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00", os2sel4 "00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00": declarada
-ok     SGR3.sizes: 42 de 61 datos de ArcaOS iguales; {'entorno': 2, 'declarada': 15}
+ok     SGR3.sizes: 42 de 61 datos de ArcaOS iguales; {'entorno': 2, 'declarada': 17}
 dif    SGR3.grown cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 0x7FFA3203: entorno
 dif    SGR3.grown cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 0x0F8BFBFF: entorno
 dif    SGR3.grown f.grown_handle data: ArcaOS "00 00 00 00 00 00 00 00 CF 1E 8F 52 14 00 00 00 00 08 00 00 00 00 00 00", os2sel4 "00 00 00 00 00 00 00 00 21 00 00 00 14 00 00 00 00 08 00 00 20 00 00 00": declarada
@@ -663,5 +663,4 @@ dif    SGR3.level5 f.level5 rc: ArcaOS (falta), os2sel4 124: sin_oraculo
 dif    SGR3.level5 f.level5 written_to: ArcaOS (falta), os2sel4 0: sin_oraculo
 dif    SGR3.level5 fin case: ArcaOS (falta), os2sel4 "level5": sin_oraculo
 ok     SGR3.level5: 10 de 12 datos de ArcaOS iguales; {'entorno': 2, 'sin_oraculo': 3}
-FALLA  regla 91 (SGR1.f f.full_relative chdir_rc (falta)) no se aplica
-total  {'entorno': 42, 'ronda': 163, 'reloj': 244, 'iguales': 1624, 'declarada': 132, 'sin_oraculo': 46, 'pendiente': 8}; sin clasificar, reglas sin uso o faltas: 11
+total  {'entorno': 42, 'ronda': 164, 'reloj': 244, 'iguales': 1624, 'declarada': 133, 'sin_oraculo': 47, 'pendiente': 15}; sin clasificar, reglas sin uso o faltas: 0

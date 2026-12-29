@@ -11,7 +11,7 @@
 #   reloj         ArcaOS has a clock; os2sel4 gives the date of D-325
 #   declarada     a declared difference: its reason says where
 #   pendiente     a gap of DosOpen that is older than SG: F7 of
-#                 docs/specs/H9.md
+#                 docs/specs/H9.md, and the replacement with read-only access
 #   sin_oraculo   ArcaOS ended the probe before this line, or its session has
 #                 one line more, so there is nothing to compare with. The value
 #                 of os2sel4 is fixed here
@@ -105,6 +105,15 @@ arcaos = "(falta)"
 os2sel4 = "3"
 clase = "ronda"
 motivo = "The second process opens V1\\F.TXT, whose directory does not exist."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "kid"
+campo = "chdir_rc"
+arcaos = "(falta)"
+os2sel4 = "3"
+clase = "ronda"
+motivo = "The second process makes X1\\IN its current directory, which does not exist."
 
 # --- Group a: a file in use ---
 
@@ -283,6 +292,24 @@ clase = "declarada"
 motivo = "As with 23 bytes."
 
 [[diferencia]]
+sonda = "SGR3.sizes"
+caso = "f.cb23"
+campo = "data"
+arcaos = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00\""
+os2sel4 = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00 00\""
+clase = "declarada"
+motivo = "The DosSetFileInfo of f.cb22 added ARCHIVE. os2sel4 shows it at once, and ArcaOS after the close (Spec SG, 4.8, 2; D-323): f.path_cb22 has it in both. 23 bytes."
+
+[[diferencia]]
+sonda = "SGR3.sizes"
+caso = "f.cb24"
+campo = "data"
+arcaos = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00\""
+os2sel4 = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00 00 00\""
+clase = "declarada"
+motivo = "The DosSetFileInfo of f.cb22 added ARCHIVE. os2sel4 shows it at once, and ArcaOS after the close (Spec SG, 4.8, 2; D-323): f.path_cb22 has it in both."
+
+[[diferencia]]
 caso = ["f.cb23", "f.path_cb23", "f.handle_cb23"]
 campo = "data"
 arcaos = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00\""
@@ -313,6 +340,15 @@ campo = "data"
 os2sel4 = "\"00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00\""
 clase = "declarada"
 motivo = "The root has no entry, so it has no date. ArcaOS gives a date, by inference that of an earlier query. Not listed in the spec by name."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.full_relative"
+campo = "chdir_rc"
+arcaos = "0"
+os2sel4 = "(falta)"
+clase = "sin_oraculo"
+motivo = "SGR2.EXE has this line and the image does not: it runs the cases of SGR1.EXE."
 
 [[diferencia]]
 sonda = "SGR1.f"
@@ -672,16 +708,70 @@ os2sel4 = "0x0000"
 clase = "reloj"
 motivo = "As the date."
 
-# --- Without oracle ---
+[[diferencia]]
+sonda = "SGR1.i"
+caso = "i.normal_replace_read"
+campo = "open_rc"
+arcaos = "5"
+os2sel4 = "0"
+clase = "pendiente"
+motivo = "DosOpen of os2sel4 replaces a file with read-only access and leaves it empty; ArcaOS gives 5 and keeps it. It is older than SG, and no spec declares it: open question for the promoter in the report of R3."
 
 [[diferencia]]
-sonda = "SGR1.f"
-caso = "f.full_relative"
-campo = "chdir_rc"
-arcaos = "0"
-os2sel4 = "(falta)"
-clase = "sin_oraculo"
-motivo = "SGR2.EXE has this line and the image does not: it runs the cases of SGR1.EXE."
+sonda = "SGR1.i"
+caso = "i.normal_replace_read"
+campo = "action"
+arcaos = "0x0000588D"
+os2sel4 = "0x00000003"
+clase = "pendiente"
+motivo = "As open_rc."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = "i.normal_replace_read"
+campo = "after_attr"
+arcaos = "0x0000"
+os2sel4 = "0x0020"
+clase = "pendiente"
+motivo = "As open_rc."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = "i.normal_replace_read"
+campo = "after_size"
+arcaos = "10"
+os2sel4 = "0"
+clase = "pendiente"
+motivo = "As open_rc."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = "i.normal_replace_read"
+campo = "after_old_date"
+arcaos = "1"
+os2sel4 = "0"
+clase = "pendiente"
+motivo = "As open_rc."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = "i.normal_replace_read"
+campo = "after_date"
+arcaos = "0x1ECF"
+os2sel4 = "0x0021"
+clase = "pendiente"
+motivo = "As open_rc."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = "i.normal_replace_read"
+campo = "after_time"
+arcaos = "0x528F"
+os2sel4 = "0x0000"
+clase = "pendiente"
+motivo = "As open_rc."
+
+# --- Without oracle ---
 
 [[diferencia]]
 sonda = "SGR1.f"
