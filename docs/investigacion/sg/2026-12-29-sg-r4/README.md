@@ -1,0 +1,143 @@
+# Spec SG, R4: results
+
+`DosCreateDir`, `DosDeleteDir`, the rename of a directory inside its parent, the
+protection of current directories, the search bound to its directory and the growth of a
+full subdirectory work in B, and the neutral operations in A and B. **The round waits for
+review.** R3b stays out, and R5 is not started.
+
+| Test | Result |
+| --- | --- |
+| `test-sgn.sh A` and `B` | 151 lines, all expected; A = B; host checker, 0 findings |
+| `test-sg.sh B` | 1864 data equal to ArcaOS; 0 without a rule, 0 rules without use |
+| `test-h10b.sh B`, `test-h10mx.sh B` | every difference classified |
+| `test-s4.sh B`, `test-s10p.sh B`, `test-h10dc.sh B` | pass |
+| `scripts/ci.sh`: host tests, builds of A and B | pass |
+| `scripts/ci.sh`: analysis | running again (below) |
+| `scripts/ci.sh`: architecture | 0 new, 23 exceptions; run apart |
+
+**`ci.sh` did not end green in one run.** Its analysis gave 33 findings in five files that did
+not compile. It reads every `out/build-*`, and that machine had six images that `ci.sh` does not
+build (`h9cm`, `i8`, `h10am`, `h10amd`, `h10bi`, `h10ds`) with generated headers older than R4.
+They were built again, with no change of the code, and the steps that were missing ran apart.
+`test-h10dc.sh` gave one warning of a late wait of the time server (I-8).
+
+The runs are of the iMac of the promoter. `ci.sh`, `test-s4.sh`, `test-s10p.sh` and `test-h10dc.sh`
+are of the commit `5c5282c`; the others are of `d8cd197`. Between the two, only the test programs of
+`s4`, `s10p` and `h10dc` change: the first run of `ci.sh` stopped because `s4` did not link, without
+the two new operations of `os2proc`. The manifest of `sg` and
+its contrast are not versioned: they are in that machine, in
+`out/corridas/sg/2026-12-29T103012-B/`.
+
+| File | Lines | SHA-256 |
+| --- | --- | --- |
+| `manifiesto.txt` | 2179 | `042e35533e109c5b6546bb1996ac4113206d6004f9c4954f11c01c1bf1c8e3c4` |
+| `contraste.txt` | 588 | `2412bfb63460422dbf22647c14f35c141339107c2af02377f9616dc37f0c0c9d` |
+
+Data equal to ArcaOS in the groups of directories: c, 46 of 50; d, 46 of 52; e, 88 of 130; j, 63
+of 65; z, 20 of 25. Two of the others in each group are the header of the processor.
+
+**`DosOpen`, checked before the round.** The two corrections that the promoter asked for
+(I-16 and D-352, 12) were in the starting code, with their tests. In the runs of this round,
+`i.normal_replace_read` and `i.ro_replace_read` give 5 and the file keeps its 10 bytes, as in
+ArcaOS.
+
+## 1. What changed
+
+- **File Services** (`idl/core/files.toml`). `make_dir`, `remove_dir` and `release` are
+  new. `files.hold` takes a protected hold or a search reference, and `files.list` lists by
+  the reference and not by the path. The status `NOT_EMPTY` is new.
+- **Personality.** `os2proc.create_dir` and `os2proc.delete_dir`. Each current directory
+  other than the root has a protected hold, and a child takes its own ones. `os2` decides
+  between 16, 251 and 5; `files` only says `BUSY` (4.4).
+- **Search.** `DosFindFirst` takes a search reference. A removal ends it before the
+  answer, and an ended reference keeps no identity (4.5).
+- **FAT16.** Make, remove and rename a directory, and grow a full one, in the order of 4.6.
+- **DOSCALLS.** 270 is local and has no provisional stub, and 226 is new.
+- **Capacity.** `files` has 193 holds of directories, apart from the 128 of files: 16
+  processes, each with 4 current directories and 8 searches, and one more for the change of
+  directory. It is the number that 4.4 left to this round.
+
+## 2. Writes on the disk
+
+The host tests count them, on a volume with clusters of 4 sectors and two FATs.
+
+| Operation | Spec SG, 6 | Counted |
+| --- | --- | --- |
+| Make a directory | 4 + 3 | 8: one more, the end mark of the parent |
+| Remove a directory of one cluster | 1 + 2 | 3 |
+| Rename a directory | 1 | 1 |
+| Create a file in a full directory | not given | 8: 6 to grow it, the end mark and the entry |
+| Make a directory in a full one | not given | 14: 6 to grow it, and 8 |
+
+If the end of the chain and its link are in different sectors of the FAT, the growth takes
+one more write in each copy of the FAT.
+
+## 3. Differences with ArcaOS
+
+Every one has a rule with fixed values in `test/sg/image/diferencias.toml`. None is approved
+here.
+
+**Declared in Spec SG, seen now for directories:**
+
+| Case | ArcaOS | os2sel4 | Where |
+| --- | --- | --- | --- |
+| Move of a directory to another one (`e.dir_other_parent`) | 0 | 1, and nothing changes | 4.6, R3b |
+| Move of a file into a full root (`z`, `move_in_rc`) | 82 | 1, and nothing changes | 4.6, R3b |
+| Date of a new directory | the current one | 1 January 1980 | 4.8 |
+
+The final list of group e (`e.all`) differs only because of the refused moves: three more
+names are in the directory, and the order of the others is the same.
+
+**Not listed by name in the spec, or inferred:**
+
+1. **No space.** `DosCreateDir`, or a file created in a full directory, gives 112 when no
+   cluster is free [INF]. ArcaOS was not asked.
+2. **Extended attributes of `DosCreateDir`.** A second parameter that is not 0 gives 87,
+   provisional. It creates nothing.
+3. **Name of a device** in `DosCreateDir` gives 3 [INF].
+4. **Long names, volume labels and directories with extended attributes.** Rename and
+   removal give 5 (4.6 and 4.7). ArcaOS was not asked.
+5. **A name that ends in `.`**, as `D\.`, in `DosMove`: ArcaOS was not asked [UNK].
+6. **A current directory that is not empty** gives 16 to its removal, as the spec says.
+   ArcaOS was asked only for an empty one.
+7. **A removal that fails in a read**, before any write, also ends the searches of that
+   directory. The spec asks for it in an error «in the middle». It is conservative: a
+   search stops early, and never lists another directory.
+8. **A child that cannot take the hold** of an inherited directory still starts, and its
+   directory is not protected. COM2 says «os2: directorio actual sin retener». No run of
+   the contrast has that line.
+9. **The growth of a directory** takes a free cluster without looking at the
+   reservations of open files (D-255).
+
+**Architecture.** No new difference with OS/2 PPC was found in the text of the spec and the
+code. The private research was not consulted.
+
+## 4. The rules of the contrast
+
+The review of R3 asked for fixed values. The rules `e.dir_*` and `e.all`, which accepted any
+value, are gone: those cases now agree with ArcaOS or have a rule for each datum. The
+rules of `f.level2*`, `f.handle_level2` and `f.full*` fix 124, 0 bytes written and no data.
+
+The first run (commit `98fb719`) had 37 differences without a rule: 10 dates, 7 of
+`e.dir_other_parent`, 1 of `z` and 19 of `e.all`. None was a defect, and no code of the
+system changed for them.
+
+## 5. Tests
+
+- **Host.** `test_dirs.c` is new: 14 cases, 10 889 checks. Five operations fail in each
+  write, lost or done, and in each read. After each failure the volume is mounted again:
+  the request had its whole effect or none, only lost clusters stay, and a search never
+  shows another directory. Also: the same name, the same entry and the same cluster used
+  again after a removal, and old numbers of reference.
+- **Native client** (`test/sgn`). 151 lines, with the cases of directories in `disk` and in
+  `ram`, and a client that asks for no protection.
+- **Contrast.** The groups c, d, j and z are new, and the directories of e. The images `h10b`
+  and `h10mx` now make their directories with `DosCreateDir`, so their disks do not bring
+  them, and their rules for it are gone.
+
+## 6. Not verified
+
+- The names of the errors 16, 250 and 251 were read only in the header of Open Watcom,
+  which is secondary evidence. The values are observed in ArcaOS (`docs/fuentes.md`).
+- `scripts/ci.sh --run` was not run for the round. It is of R5.
+- The cases marked above as not asked to ArcaOS.
