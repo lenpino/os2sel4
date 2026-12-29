@@ -1638,6 +1638,8 @@ static enum os_status set_stat(void *ctx, uint32_t id, uint32_t mask, const stru
     }
     if ((st = escribir_sector(f, s->lba, f->sector)) == OS_OK)
         s->attr = d[DIR_ATTR];
+    else
+        s->attr &= (uint8_t)~ATTR_ARCHIVE;   /* the disk may have it clear: the next write of data sets it again */
     return st;
 }
 

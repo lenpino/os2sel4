@@ -67,7 +67,7 @@ Every one has a rule in `test/sg/image/diferencias.toml`. None is approved here.
 | 31 February in a set | kept | 3 March, or 2 March in a leap year | 4.8 |
 | Date after a write | the current one, after the close | 1 January 1980 if the file grows; unchanged if not | 4.8 |
 | ARCHIVE, size and date of an open file | shown after the close | shown at once | 4.8 |
-| Replacement of a hidden or system file without the attribute in the call | 5 | 0, and the attributes stay | 4.8 |
+| Replacement of a hidden or system file without the attribute in the call | 5, and the file keeps its 10 bytes | 0: the content is lost (the probe leaves 2 bytes), and the attributes stay | 4.8 |
 
 **Not listed by name in the spec, or inferred:**
 

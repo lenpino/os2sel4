@@ -454,6 +454,30 @@ static enum os_status step_write(void)
     return st;
 }
 
+/* ARCHIVE cleared by a write that fails, done or lost: the next write of data has it on the disk. */
+static void archive_after_failure(void)
+{
+    struct files_stat s = { 0 };   /* no attributes: clears ARCHIVE */
+    static const enum fault how[2] = { WRITE_DONE, WRITE_LOST };
+    uint32_t h, k;
+
+    for (k = 0; k < 2; k++)
+        for (h = 0; h < 2; h++) {
+            prepare();
+            CHECK_EQ(open_h(1, "/disk/SUB/A.TXT", OPEN, RW), OS_OK);
+            CHECK_EQ(sub_entry(2)[11], 0x20);
+            set_fault(how[k], 1);
+            CHECK_EQ(h ? files_set_stat_handle(&fs, os_procid_index(P1), hd(1), GEN_FILES_SET_ATTRIBUTES, &s)
+                       : files_set_stat(&fs, "/disk/SUB/A.TXT", 15, W, GEN_FILES_SET_ATTRIBUTES, &s), OS_IO_ERROR);
+            set_fault(WRITE_LOST, 0);
+            CHECK_EQ(sub_entry(2)[11], how[k] == WRITE_DONE ? 0 : 0x20);
+            CHECK_EQ(write_all(1, "HOLA"), OS_OK);   /* inside the size: only ARCHIVE changes in the entry */
+            CHECK_EQ(sub_entry(2)[11], 0x20);
+            files_cerrar(&fs, P1, hd(1));
+            CONSISTENT();
+        }
+}
+
 static void failures(void)
 {
     static const struct step steps[] = { { "rename", 1, step_rename }, { "set", 1, step_set },
@@ -510,6 +534,7 @@ int main(void)
     PRUEBA(set_with_users);
     PRUEBA(other_volumes);
     PRUEBA(archive);
+    PRUEBA(archive_after_failure);
     PRUEBA(failures);
     CHECK(identity_of(FILE_A) != 0 && uses_of(0) == 0 && first_free_root_entry() != 0 && root_entry(0)[0] != 0);
     free(template_bytes);
