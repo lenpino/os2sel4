@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Contrast of the image sg with ArcaOS (Spec SG; test/sg/image/README.md).
 
-The oracle is the output of SGR1.EXE (groups a, b and e to i) and of SGR3.EXE
+The oracle is the output of SGR1.EXE (groups a to j and z) and of SGR3.EXE
 in ArcaOS (docs/investigacion/sg/2026-12-28-sg-r1/arcaos/). SGR1.EXE ended in
 the middle of group f; SGR2.EXE, the second session, ran some of the remaining
 cases, and the oracle of f has them after its own. The manifest is the COM1 of
@@ -32,7 +32,7 @@ from h10b_contrastar import CAMPO, regla_de  # noqa: E402
 RAIZ = Path(__file__).resolve().parent.parent
 ORACULO = RAIZ / "docs/investigacion/sg/2026-12-28-sg-r1/arcaos"
 REGLAS = RAIZ / "test/sg/image/diferencias.toml"
-SGR1 = "abefghi"
+SGR1 = "abcdefghijz"
 SGR3 = ("level99", "sizes", "grown", "closed", "wronly", "devcon", "devnul", "stdout", "stdin", "piper", "pipew",
         "names", "level5")
 # The probe writes «x» or «xy» on the handle 0 that a failed DosOpen leaves: here, the console.

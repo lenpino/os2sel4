@@ -92,6 +92,12 @@ static int es_proceso(const struct gen_caller *c)
     return c->kind == GEN_KIND_OS2 || c->kind == GEN_KIND_NATIVE;
 }
 
+/* The personality, which has the holds of its processes (Spec SG, R4). */
+static int es_personalidad(const struct gen_caller *c)
+{
+    return c->kind == GEN_KIND_SERVER && c->pid == GEN_SERVER_PERSONALITY;
+}
+
 #ifdef OS2_FILES_VOLCADO
 /* --- The dump of the probe output (Spec H6b, R7) --------------------------------------- */
 
@@ -213,9 +219,9 @@ enum os_status kal42_ipc_objref_create_pair(const struct gen_caller *caller, os_
     return OS_NOT_SUPPORTED;
 }
 
-/* --- files (the protocol of idl/core/files.toml; hold, exists and read for the personality only) - */
+/* --- files (the protocol of idl/core/files.toml; hold, release, exists and read for the personality only) - */
 
-/* files.hold (D-289): the EXE and the DLLs of a process; only proclife.exit frees them. */
+/* files.hold (D-289): the EXE and the DLLs of a process; since Spec SG, R4, also a directory. */
 enum os_status kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t proc, uint32_t mode,
                                     const uint8_t *name, uint32_t name_len, uint32_t *hold, uint64_t *file,
                                     uint64_t *size)
@@ -226,6 +232,13 @@ enum os_status kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t
     st = files_retener(&fs, proc, (const char *)name, name_len, mode, hold, file, size);
     DISCO_FALLAS();
     return st;
+}
+
+/* files.release (Spec SG, R4): before the end of the process. */
+enum os_status kal42_ipc_files_release(const struct gen_caller *caller, os_procid_t proc, uint32_t hold)
+{
+    (void)caller;
+    return files_release(&fs, proc, hold);
 }
 
 /*
@@ -260,20 +273,24 @@ enum os_status kal42_ipc_files_exists(const struct gen_caller *caller, const uin
 
 /*
  * files.list (Spec H10, H10b; D-344, 4): one entry of a directory from the
- * cursor of the caller. files keeps nothing of the search; the identities the
- * call took are released before the reply (D-344, 8). Callers: the
- * personality and native clients (idl/core/files.toml).
+ * cursor of the caller. The identities the call took are released before the
+ * reply (D-344, 8). Callers: the personality and native clients
+ * (idl/core/files.toml). Since Spec SG (R4), the directory of the search hold of
+ * proc if hold is not 0, for the personality only: a native client that names
+ * the hold of another process gets nothing.
  */
-enum os_status kal42_ipc_files_list(const struct gen_caller *caller, uint32_t cursor, const uint8_t *name,
-                                    uint32_t name_len, uint32_t *next, uint32_t *end, uint32_t *attr, uint64_t *size,
+enum os_status kal42_ipc_files_list(const struct gen_caller *caller, os_procid_t proc, uint32_t hold, uint32_t cursor,
+                                    const uint8_t *name, uint32_t name_len, uint32_t *next, uint32_t *end, uint32_t *attr, uint64_t *size,
                                     uint64_t *allocated, uint32_t *valid, uint64_t *written, uint8_t *entry,
                                     uint32_t entry_cap, uint32_t *entry_len)
 {
     struct files_entry e;
     enum os_status st;
     uint32_t i;
+#ifdef OS2_FILES_MEDIDA
+    uint64_t t;
+#endif
 
-    (void)caller;
     *next = cursor;
     *end = 1;
     *attr = 0;
@@ -282,16 +299,16 @@ enum os_status kal42_ipc_files_list(const struct gen_caller *caller, uint32_t cu
     *valid = 0;
     *written = 0;
     *entry_len = 0;
+    if (hold != 0 && !es_personalidad(caller))
+        return OS_ACCESS_DENIED;
 #ifdef OS2_FILES_MEDIDA
-    {
-        uint64_t t = clock_arch_counter();
-
-        st = files_list(&fs, (const char *)name, name_len, next, &e, end);
-        if (files_disco_ruta(name, name_len))
-            files_disco_medir(MEDIDA_LIST, clock_arch_counter() - t);
-    }
-#else
-    st = files_list(&fs, (const char *)name, name_len, next, &e, end);
+    t = clock_arch_counter();
+#endif
+    st = hold != 0 ? files_list_hold(&fs, proc, hold, next, &e, end)
+                   : files_list(&fs, (const char *)name, name_len, next, &e, end);
+#ifdef OS2_FILES_MEDIDA
+    if (hold != 0 ? files_disco_hold(&fs, hold) : files_disco_ruta(name, name_len))
+        files_disco_medir(MEDIDA_LIST, clock_arch_counter() - t);
 #endif
     DISCO_FALLAS();
     if (st != OS_OK || *end)
@@ -320,7 +337,28 @@ enum os_status kal42_ipc_files_remove(const struct gen_caller *caller, const uin
     return st;
 }
 
-/* Spec SG, R3: the rename inside a directory. */
+/* Spec SG, R4: the directories. */
+enum os_status kal42_ipc_files_make_dir(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    enum os_status st;
+
+    (void)caller;
+    st = files_make_dir(&fs, (const char *)name, name_len);
+    DISCO_FALLAS();
+    return st;
+}
+
+enum os_status kal42_ipc_files_remove_dir(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    enum os_status st;
+
+    (void)caller;
+    st = files_remove_dir(&fs, (const char *)name, name_len);
+    DISCO_FALLAS();
+    return st;
+}
+
+/* Spec SG, R3 and R4: the rename inside a directory. */
 enum os_status kal42_ipc_files_rename(const struct gen_caller *caller, const uint8_t *from, uint32_t from_len,
                                       const uint8_t *to, uint32_t to_len)
 {

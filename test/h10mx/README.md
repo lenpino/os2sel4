@@ -37,9 +37,8 @@ the `arcaos.md` of each session).
   (`docs/investigacion/h10/2026-12-20-pre-h10c/arcaos.md` and
   `2026-12-21-pre-h10c-2/arcaos.md`): `H10EXE2.EXE`, `H10EXE3M.EXE`, the
   `H10X*.EXE` that they run, and `MA\H10MA.DLL`, `MF\H10MF.DLL` and
-  `MS\H10MS.DLL`. It also creates the directories that the probes create
-  with `DosCreateDir`, which is a provisional entry in os2sel4 (precision 7
-  of D-344): `X`, `MJ`, `Y`, `MK`, `MK\H10MK.DLL`, `MT`, `MV` and `MW`.
+  `MS\H10MS.DLL`. Since R4 of Spec SG, the probes create the other
+  directories themselves with `DosCreateDir`.
 - `\H10MX`, for the cases of `H10MX.EXE`: `BIN\PROG.EXE` (`H10KID.EXE` of
   `out/s0/h10/`), the directory `D\PROG.EXE`, `M\PROG.EXE` (128 bytes, «LX»
   and zeros), `L\PROG.EXE` (`H10KID.EXE` with the mark of the injected read

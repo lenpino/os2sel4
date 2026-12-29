@@ -107,8 +107,6 @@ static void rename_refusals(void)
     CHECK(refused(FILE_A, "/disk/SUB/INNER/A.TXT", OS_NOT_SUPPORTED));
     CHECK(refused("/disk/SUB/NADA", "/disk/H9A.TXT", OS_NOT_SUPPORTED));
     CHECK(refused("/disk/SUB/INNER", "/disk/X", OS_NOT_SUPPORTED));
-    /* A directory: R4. */
-    CHECK(refused("/disk/SUB/INNER", "/disk/SUB/X", OS_NOT_SUPPORTED));
     CHECK(refused("/disk", "/disk/X", OS_ACCESS_DENIED));
     CHECK(refused(FILE_A, "/disk", OS_ALREADY_EXISTS));
     CHECK(refused("/disk/SUB/NADA", "/disk/SUB/X", OS_NOT_FOUND));

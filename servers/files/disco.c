@@ -20,9 +20,9 @@
 /*
  * Spec H10, H10b (D-344, 8): the FAT PFS keeps one element per identity in
  * use. At most every open object and every hold use one at the same time,
- * plus the four of a rename: two directories, the file and the new name.
+ * plus those of one request.
  */
-_Static_assert(FILES_MAX_ABIERTOS + FILES_MAX_RETENCIONES + 4u <= FAT16_IDS_MAX,
+_Static_assert(FILES_MAX_ABIERTOS + FILES_HOLDS + FILES_REQUEST_IDS <= FAT16_IDS_MAX,
                "the identity table of the FAT PFS is smaller than its users");
 
 static struct ata_disco ata;
@@ -337,6 +337,13 @@ void files_disco_fallas(void)
 static uint64_t medidas[MEDIDAS_MAX];
 static uint32_t medidas_op[MEDIDAS_MAX];
 static uint32_t n_medidas, perdidas;
+
+int files_disco_hold(const struct files_fs *fs, uint32_t hold)
+{
+    uint32_t i = FILES_RETENCION_INDICE(hold);
+
+    return i < FILES_HOLDS && fs->ret[i].usado && !fs->ret[i].ended && fs->ret[i].vol == vol_disco;
+}
 
 int files_disco_ruta(const uint8_t *nombre, uint32_t largo)
 {

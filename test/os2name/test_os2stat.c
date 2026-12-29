@@ -33,6 +33,8 @@ uint32_t dos_move(const char *from, const char *to);
 uint32_t dos_set_path_info(const char *name, uint32_t level, const uint8_t *buf, uint32_t cb, uint32_t options);
 uint32_t dos_set_file_info(uint32_t h, uint32_t level, const uint8_t *buf, uint32_t cb);
 uint32_t dos_delete(const char *name);
+uint32_t dos_create_dir(const char *name, const void *eaop2);
+uint32_t dos_delete_dir(const char *name);
 uint32_t dos_query_path_info(const char *name, uint32_t level, uint8_t *buf, uint32_t cb);
 uint32_t dos_query_file_info(uint32_t h, uint32_t level, uint8_t *buf, uint32_t cb);
 
@@ -42,6 +44,22 @@ static uint32_t calls, answer, last_len, last_h;
 static struct file_stat given;
 
 uint32_t DOS_DELETE_FILE(const char *psz, uint32_t cb)
+{
+    (void)psz;
+    calls++;
+    last_len = cb;
+    return answer;
+}
+
+uint32_t DOS_CREATE_DIR(const char *psz, uint32_t cb)
+{
+    (void)psz;
+    calls++;
+    last_len = cb;
+    return answer;
+}
+
+uint32_t DOS_DELETE_DIR(const char *psz, uint32_t cb)
 {
     (void)psz;
     calls++;
@@ -299,6 +317,31 @@ static void moves(void)
     set_answer = 0;
 }
 
+/* DosCreateDir and DosDeleteDir (Spec SG, R4): the length, 206 without an end, and 87 with extended attributes. */
+static void directories(void)
+{
+    char name[300];
+    uint32_t eaop2[3] = { 0, 0, 0 };
+
+    memset(name, 'a', sizeof name);
+    calls = 0;
+    answer = 0;
+    CHECK_EQ(dos_create_dir(name, 0), 206);
+    CHECK_EQ(dos_delete_dir(name), 206);
+    CHECK_EQ(dos_create_dir("D", eaop2), 87);
+    CHECK_EQ(calls, 0);
+    CHECK_EQ(dos_create_dir("E:\\D", 0), 0);
+    CHECK_EQ(last_len, 4);
+    CHECK_EQ(dos_delete_dir(""), 0);
+    CHECK_EQ(last_len, 0);
+    CHECK_EQ(calls, 2);
+    answer = 16;
+    CHECK_EQ(dos_delete_dir("D"), 16);
+    answer = 82;
+    CHECK_EQ(dos_create_dir("D", 0), 82);
+    answer = 0;
+}
+
 static uint32_t set_both(const uint8_t *buf, uint32_t cb, uint32_t k)
 {
     memset(&changed, 0xAA, sizeof changed);
@@ -400,6 +443,7 @@ int main(void)
     PRUEBA(times);
     PRUEBA(times_to_neutral);
     PRUEBA(moves);
+    PRUEBA(directories);
     PRUEBA(changes);
     PRUEBA(change_checks);
     PRUEBA(attributes_and_sizes);

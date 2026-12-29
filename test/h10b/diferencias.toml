@@ -33,14 +33,6 @@ clase = "entorno"
 motivo = "H10B.EXE passes PATH=C:\\H10R1\\F\\SUB;D:\\; in R1 the PATH of ArcaOS followed that entry. Only the first entry matters to the cases."
 
 [[diferencia]]
-caso = "prep"
-campo = "mkdir_rc"
-arcaos = "0"
-os2sel4 = "1"
-clase = "provisional"
-motivo = "DosCreateDir (270) is a provisional entry (precision 2): 1, ERROR_INVALID_FUNCTION. scripts/h10b.py creates the same directories on the disk before the run, so the cases after prep start from the state of R1."
-
-[[diferencia]]
 sonda = "H10DIR"
 caso = "b.*"
 campo = "action"

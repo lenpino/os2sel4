@@ -140,11 +140,36 @@ struct files_pfs {
     enum os_status (*buscar)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id, uint32_t *attr);
     /* An empty file named n in the directory dir (the caller checked that none
      * exists): OS_OK and *id, with one use, or the status of the failure
-     * (OS_NO_MEMORY without a free entry in ram). Not called on a read-only
-     * volume. */
+     * (OS_NO_MEMORY without a free entry in ram, or without space for the
+     * directory to grow; OS_DIRECTORY_FULL for a directory that cannot grow).
+     * Not called on a read-only volume. */
     enum os_status (*crear)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id);
-    /* Removes the file id and its data (the undo of crear and, since Spec SG,
-     * files_remove); the use of id stays, and the LFS returns it with release.
+    /*
+     * An empty directory named n in the directory dir (Spec SG, R4; 4.6). The
+     * caller checked that no entry has that name. Its entry is written last, so
+     * that a failure never leaves one without its directory. OS_OK, without a
+     * use of the new identity; OS_NO_MEMORY without space or OS_DIRECTORY_FULL,
+     * with nothing written; or the status of another failure. Null if the
+     * volume has no directories, or is read-only.
+     */
+    enum os_status (*make_dir)(void *ctx, uint32_t dir, const char *n, uint32_t largo);
+    /*
+     * OS_OK if the directory id holds nothing (Spec SG, R4), or OS_NOT_EMPTY; or
+     * OS_ACCESS_DENIED if it holds something that no enumeration shows and that
+     * its removal would lose (4.7); or the status of a failure. It writes
+     * nothing. Null if the volume has no directories.
+     */
+    enum os_status (*empty)(void *ctx, uint32_t id);
+    /*
+     * The directory that holds the file or directory id, which is not
+     * FILES_ROOT (Spec SG, R4; 4.4): OS_OK and FILES_ROOT, or an identity with
+     * one use, in *up; or the status of the failure. Null if the volume has
+     * only its root.
+     */
+    enum os_status (*parent)(void *ctx, uint32_t id, uint32_t *up);
+    /* Removes the file id and its data, or since Spec SG, R4, the directory id,
+     * which is empty (the undo of crear, files_remove and files_remove_dir); the
+     * use of id stays, and the LFS returns it with release.
      * OS_OK, or the status of the failure; ram always answers OS_OK. */
     enum os_status (*quitar)(void *ctx, uint32_t id);
     uint64_t (*tam)(void *ctx, uint32_t id);
@@ -179,14 +204,14 @@ struct files_pfs {
      * SG, R2). OS_OK, or the status of the failure. */
     enum os_status (*stat)(void *ctx, uint32_t id, struct files_stat *s);
     /*
-     * OS_OK if the entry of the file id can go or change its name without
+     * OS_OK if the entry of the file or directory id can go or change its name without
      * leaving anything of it behind (Spec SG, 4.6 and 4.7), or
      * OS_ACCESS_DENIED, or the status of a failure. It writes nothing. The LFS
-     * asks before files_remove and files_rename; null: always. The undo of crear does not ask.
+     * asks before files_remove, files_remove_dir and files_rename; null: always. The undo of crear does not ask.
      */
     enum os_status (*can_unlink)(void *ctx, uint32_t id);
     /*
-     * Gives the file id the name n, in its own directory (Spec SG, R3; 4.6).
+     * Gives the file or directory id the name n, in its own directory (Spec SG, R3 and R4; 4.6).
      * The caller checked that no other entry has that name and that can_unlink
      * allows it. The identity, the data and the metadata stay, and one write
      * changes the volume. OS_OK, or the status of the failure. Null on a

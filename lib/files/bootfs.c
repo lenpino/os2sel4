@@ -141,6 +141,9 @@ void files_bootfs_pfs(struct files_bootfs *b, struct files_pfs *pfs)
     pfs->unit = 1u;   /* read-only: it never grows a file */
     pfs->buscar = buscar;
     pfs->crear = 0;
+    pfs->make_dir = 0;
+    pfs->empty = 0;
+    pfs->parent = 0;   /* only the root */
     pfs->quitar = 0;
     pfs->tam = tam;
     pfs->leer = leer;

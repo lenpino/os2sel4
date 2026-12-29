@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Disk and checks of the native client of Spec SG, R2 and R3 (D-352; test/sgn/README.md).
+"""Disk and checks of the native client of Spec SG, R2 to R4 (D-352; test/sgn/README.md).
 
 Usage:
   sgn.py disco SALIDA
   sgn.py comprobar --serial COM2 --antes IMG --despues IMG [--comprobador BIN]
   sgn.py comparar MANIFIESTO_A MANIFIESTO_B
 
-disco adds to the H9 template the directory \\SUB with one file per case.
+disco adds to the H9 template the directory \\SUB with one file per case, and
+\\DIRS with the two directories that the personality holds.
 comprobar checks every line «SGN …» of one boot against the values that this
 script derives from the image, checks that the image after the boot differs only
 in what the client removed or created, and runs the host checker of
@@ -90,6 +91,9 @@ def disco(salida):
     e[1:11], e[14:26], e[28:32] = largo[0:10], largo[10:22], largo[22:26]
     d.img[o:o + 32] = e
     d.archivo("SUB", "LONGNA~1.TXT", b"0123456789")
+    d.directorio("", "DIRS")
+    d.directorio("DIRS", "HELD")
+    d.directorio("DIRS", "GONE")
     Path(salida).write_bytes(d.img)
     print(f"sgn: {salida} sha256={hashlib.sha256(d.img).hexdigest()}")
     return 0
@@ -117,7 +121,7 @@ def cambios():
     """The lines of R3: rename and set."""
     sub, ro = "/disk/SUB", "/disk/SUB/RO.TXT"
     out = [renombra(*x) for x in (
-        ("/disk", "/disk/X", "ACCESS_DENIED"), (sub, "/disk/SUB2", "NOT_SUPPORTED"),
+        ("/disk", "/disk/X", "ACCESS_DENIED"), (sub, "/disk/SUB2", "OK"), ("/disk/SUB2", sub, "OK"),
         (sub + "/EA.TXT", sub + "/EA2.TXT", "ACCESS_DENIED"), (sub + "/LONGNA~1.TXT", sub + "/X", "ACCESS_DENIED"),
         (sub + "/NO.TXT", sub + "/X", "NOT_FOUND"), ("/disk/NO/A.TXT", "/disk/NO/B.TXT", "PATH_NOT_FOUND"),
         (ro, "/disk/NO/B.TXT", "PATH_NOT_FOUND"), (ro, sub + "/EA.TXT", "ALREADY_EXISTS"),
@@ -145,6 +149,30 @@ def cambios():
                 stat(b, "NOT_FOUND"), stat(a, attr=attr(SYS), **s), f'SGN remove name="{a}" users=none st=OK']
     return out + [cambia("console", "NOT_SUPPORTED", what="hset"), cambia("pipe", "NOT_SUPPORTED", what="hset"),
                   cambia("closed", "INVALID_HANDLE", what="hset")]
+
+
+def directorios():
+    """The lines of R4."""
+    d, new, gone = "/disk/DIRS", "/disk/DIRS/NEW", "/disk/DIRS/GONE"
+    datos = dict(attr=DIR, valid=WRITTEN, written=ns(1980, 1, 1))
+
+    def linea(what, name, st):
+        return f'SGN {what} name="{name}" st={st}'
+    out = [linea("mkdir", *x) for x in (
+        ("/disk", "ALREADY_EXISTS"), (d, "ALREADY_EXISTS"), ("/disk/SUB/RO.TXT", "ALREADY_EXISTS"),
+        ("/disk/NO/D", "PATH_NOT_FOUND"), ("/disk/SUB/RO.TXT/D", "PATH_NOT_FOUND"), ("/disk/A|B", "INVALID_NAME"),
+        ("/ram/D", "NOT_SUPPORTED"), ("/bootfs/D", "ACCESS_DENIED"), ("/none/D", "NO_VOLUME"), (new, "OK"),
+        (d + "/new", "ALREADY_EXISTS"), (new + "/IN", "OK"))]
+    out += [linea("rmdir", *x) for x in (
+        ("/disk", "ACCESS_DENIED"), ("/disk/SUB/RO.TXT", "ACCESS_DENIED"), (d + "/NO", "NOT_FOUND"),
+        ("/disk/NO/D", "PATH_NOT_FOUND"), ("/bootfs/sgnc", "ACCESS_DENIED"), ("/none/D", "NO_VOLUME"),
+        (d, "NOT_EMPTY"), (d + "/HELD", "BUSY"), (new, "NOT_EMPTY"))]
+    out += [renombra(d + "/HELD", d + "/X", "BUSY", "deny"), renombra(d, "/disk/X", "BUSY", "deny"),
+            renombra(new, new + "/IN/X", "INVALID_REQUEST"), renombra(new, "/disk/X", "NOT_SUPPORTED"),
+            renombra(new, new + "2", "OK"), stat(new + "2/IN", **datos), linea("rmdir", new + "2/IN", "OK"),
+            linea("rmdir", new + "2", "OK"), stat(new + "2", "NOT_FOUND")]
+    out += [linea(x, gone, "ACCESS_DENIED") for x in ("hold", "release", "list")]
+    return out + [linea("rmdir", gone, "OK"), linea("mkdir", gone, "OK"), linea("mkdir", gone + "/WRONG", "OK")]
 
 
 def esperadas(tam_cliente):
@@ -180,14 +208,14 @@ def esperadas(tam_cliente):
     out += ['SGN remove name="/disk/SUB/BIG.DAT" users=none st=OK',
             stat("console", "NOT_SUPPORTED", what="hstat"), stat("pipe", "NOT_SUPPORTED", what="hstat"),
             stat("closed", "INVALID_HANDLE", what="hstat")]
-    out += cambios()
+    out += cambios() + directorios()
     return out + [f"SGN fin lineas={len(out) + 1}"]
 
 
-def archivos(img):
-    """{name: (attr, size, bytes)} of \\SUB, active entries only, long-name entries included."""
+def archivos(img, nombre="SUB"):
+    """{name: (entry, bytes)} of the directory nombre of the root, active entries only, long-name entries included."""
     v = h9a.Volumen(img)
-    sub = next(x for x in h10bi.entradas(v, img, 0) if bytes(x[0:11]) == h10b.nombre83("SUB"))
+    sub = next(x for x in h10bi.entradas(v, img, 0) if bytes(x[0:11]) == h10b.nombre83(nombre))
     c = int.from_bytes(sub[26:28], "little")
     o = v.lba_cluster(c) * h9a.SECTOR
     out = {}
@@ -221,9 +249,16 @@ def comprobar(args):
     else:
         res.falla(f"imagen: \\SUB antes {sorted(a)}, después {sorted(b)}")
 
+    dirs = [sorted(archivos(x, "DIRS")) for x in (antes, despues)]
+    if dirs == [[h10b.nombre83("GONE"), h10b.nombre83("HELD")], [h10b.nombre83("GONE")]]:
+        res.ok("imagen: \\DIRS pierde HELD, que la personalidad suelta y elimina al final")
+    else:
+        res.falla(f"imagen: \\DIRS antes {dirs[0]}, después {dirs[1]}")
+
     def libres(img):
         v = h9a.Volumen(img)
         return sum(v.entrada(c) == 0 for c in range(2, v.clusters + 2))
+    # BIG.DAT; and HELD, whose cluster \GONE\WRONG compensates.
     res.igual("clústeres que se liberan", libres(despues) - libres(antes), BIG // CLUSTER)
     if args.comprobador:
         p = subprocess.run([args.comprobador, args.despues], capture_output=True, text=True)

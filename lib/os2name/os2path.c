@@ -195,6 +195,49 @@ uint32_t os2path_to_neutral(const struct os2path_map *map, const char *full, uin
     return k;
 }
 
+/* The bytes of the component of p that starts at i, without one dot at its end; *next is after its «/». */
+static uint32_t component(const char *p, uint32_t len, uint32_t i, uint32_t *next)
+{
+    uint32_t e = i;
+
+    while (e < len && p[e] != '/')
+        e++;
+    *next = e + 1;
+    return e > i && p[e - 1] == '.' ? e - 1 - i : e - i;
+}
+
+int os2path_below(const char *a, uint32_t alen, const char *top, uint32_t tlen)
+{
+    uint32_t i = 1, j = 1, n, m, next_i, next_j, k;   /* both begin with «/» */
+
+    while (j < tlen) {
+        if (i >= alen)
+            return 0;
+        n = component(a, alen, i, &next_i);
+        m = component(top, tlen, j, &next_j);
+        if (n != m)
+            return 0;
+        for (k = 0; k < n; k++) {
+            if (upper(a[i + k]) != upper(top[j + k]))
+                return 0;
+        }
+        i = next_i;
+        j = next_j;
+    }
+    return 1;
+}
+
+int os2path_ends_in_dots(const char *in, uint32_t n)
+{
+    uint32_t dots = 0;
+
+    while (n > 0 && in[n - 1] == '.') {
+        n--;
+        dots++;
+    }
+    return (dots == 1 || dots == 2) && (n == 0 || separator(in[n - 1]) || (n == 2 && in[1] == ':'));
+}
+
 void os2path_set_dir(struct os2path_cwd *cwd, const char *full, uint32_t len)
 {
     uint32_t d = (uint32_t)(upper(full[0]) - 'A'), s, i;

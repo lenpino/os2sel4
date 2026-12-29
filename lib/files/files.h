@@ -36,7 +36,17 @@
  * A hold (D-289) is not a handle: a process holds a file with an access and
  * a sharing mode, and the hold takes part in the sharing checks as an open
  * object does, in both directions (D-254, 2). It belongs to the file in its
- * volume, not to the text of the path. Only the end of the process frees it.
+ * volume, not to the text of the path. The end of the process frees it, and
+ * since Spec SG (R4) also files_release.
+ *
+ * Directories (Spec SG, R4; D-352, 3 and 4). A hold of a directory is of one of
+ * two kinds, and never changes to the other. A protected one keeps the
+ * directory: its removal, and the rename of it or of a directory above it, are
+ * OS_BUSY for every client, as those above a file whose user has
+ * GEN_OBJREF_MODE_DENY_REMOVE. A search one protects nothing: it follows its
+ * directory through a rename, and the removal of the directory ends it. An
+ * ended hold has no identity, so it reaches no other object; it only waits for
+ * its release.
  */
 
 #pragma once
@@ -55,6 +65,21 @@
 #define FILES_MAX_RETENCIONES 128u
 #endif
 #define FILES_MAX_VOLUMENES 4u
+/*
+ * Holds of directories (Spec SG, R4; 4.4), in their own part of the table, so
+ * that neither kind of hold takes the room of the other. For the personality:
+ * 16 processes (os2_max_procs), each with a current directory in every volume
+ * and 8 searches (OS2FIND_HANDLES), plus the new directory of a
+ * DosSetCurrentDir, which it takes before it releases the old one. test/files
+ * checks the three numbers.
+ */
+#ifndef FILES_MAX_DIR_HOLDS
+#define FILES_MAX_DIR_HOLDS (16u * (FILES_MAX_VOLUMENES + 8u) + 1u)
+#endif
+#define FILES_HOLDS (FILES_MAX_RETENCIONES + FILES_MAX_DIR_HOLDS)
+/* Identities of one request, at most: the two directories of a rename, the
+ * object, the new name, and two of a walk to the root. */
+#define FILES_REQUEST_IDS 6u
 #define FILES_VOLUMEN_MAX 15u    /* bytes of the name of a volume */
 /* Longest path: «/», a volume name, «/» and 255 bytes of components (idl/core/objref.toml). */
 #define FILES_RUTA_MAX 264u
@@ -82,8 +107,13 @@ struct files_abierto {
     uint32_t refs;                /* references to it (Spec H7, R3; D-287) */
 };
 
+/* What a hold holds: a file (GEN_OBJREF_MODE_*), or a directory (GEN_FILES_HOLD_*). */
+enum files_hold_kind { FILES_HOLD_FILE, FILES_HOLD_DIR, FILES_HOLD_SEARCH };
+
 struct files_retencion {
     int usado;
+    enum files_hold_kind kind;
+    int ended;                    /* a search whose directory was removed: vol and id mean nothing */
     os_procid_t proc;
     uint32_t vol, id, acceso, niega;
     uint32_t gen;                 /* generation of the entry, part of the hold identifier (Spec H10, H10a) */
@@ -96,7 +126,7 @@ struct files_retencion {
  */
 #define FILES_RETENCION_INDICE(r) (((r) & 0xFFFFu) - 1u)
 #define FILES_RETENCION_ID(i, g) ((((g) & 0xFFFFu) << 16) | (((i) + 1u) & 0xFFFFu))
-_Static_assert(FILES_MAX_RETENCIONES < 0xFFFFu, "hold index in 16 bits");
+_Static_assert(FILES_HOLDS < 0xFFFFu, "hold index in 16 bits");
 
 /* Bytes of whole units reserved by the write in progress of (PID index, slot), and its volume. */
 struct files_reserva {
@@ -108,7 +138,7 @@ struct files_fs {
     struct files_volumen vol[FILES_MAX_VOLUMENES];
     uint32_t nvol;
     struct files_abierto ab[FILES_MAX_ABIERTOS];
-    struct files_retencion ret[FILES_MAX_RETENCIONES];
+    struct files_retencion ret[FILES_HOLDS];   /* files, then directories */
     struct objref_ent ent[FILES_MAX_ABIERTOS];
     struct objref_tabla refs;
     struct files_reserva *reserva;   /* max_pids × max_ranuras */
@@ -165,15 +195,23 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
  * file), OS_PATH_NOT_FOUND (as in files_abrir), OS_NO_VOLUME, OS_NAME_RANGE or the failure of the PFS (as in
  * files_abrir), OS_ACCESS_DENIED (write access on a read-only volume or file,
  * or a directory), OS_BUSY
- * (sharing) or OS_QUOTA_EXCEEDED (no free hold). Only files_fin_proceso frees it.
+ * (sharing) or OS_QUOTA_EXCEEDED (no free hold). files_fin_proceso and files_release free it.
  * With OS_OK, *ret is the identifier of the hold and *archivo the identity of
  * the file within its volume (volume index in the high 32 bits, id of the PFS
  * in the low ones), the same for every path that reaches the file (D-343, 7),
  * and *tam its size in bytes, which no writer can change while the hold
  * lives (Spec H10, H10a). The three are written only with OS_OK.
+ *
+ * Since Spec SG (R4), modo GEN_FILES_HOLD_DIRECTORY or GEN_FILES_HOLD_SEARCH,
+ * alone, holds the directory of ruta, the root included, protected or for a
+ * search; *tam is 0. OS_PATH_NOT_FOUND if it does not exist or is a file; the
+ * other statuses are those of the walk, and OS_QUOTA_EXCEEDED.
  */
 enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo,
                              uint32_t *ret, uint64_t *archivo, uint64_t *tam);
+
+/* files.release (Spec SG, R4): frees the hold ret of proc, also an ended one. OS_NOT_FOUND if it is not live. */
+enum os_status files_release(struct files_fs *fs, os_procid_t proc, uint32_t ret);
 
 /*
  * files.read (Spec H10, H10a; D-343, 1 and 2, and its precision of 17
@@ -213,6 +251,36 @@ enum os_status files_list(const struct files_fs *fs, const char *ruta, uint32_t 
                           struct files_entry *e, uint32_t *end);
 
 /*
+ * files.list with the search hold ret of proc in place of a path (Spec SG, R4;
+ * 4.5): the same of its directory, wherever its name is now. *end = 1 if the
+ * directory was removed. OS_NOT_FOUND: ret is not a live hold of proc;
+ * OS_ACCESS_DENIED: it is a hold of another kind; or the failure of the PFS.
+ */
+enum os_status files_list_hold(const struct files_fs *fs, os_procid_t proc, uint32_t ret, uint32_t *cursor,
+                               struct files_entry *e, uint32_t *end);
+
+/*
+ * files.make_dir (Spec SG, R4; D-352): an empty directory at ruta. OS_OK, or:
+ * OS_ALREADY_EXISTS (an entry has the name, or it is the root); OS_ACCESS_DENIED
+ * (a read-only volume); OS_NOT_SUPPORTED (a volume without directories);
+ * OS_DIRECTORY_FULL (its parent has no free entry and cannot grow);
+ * OS_NO_MEMORY (no space); or the statuses of files_existe but OS_NOT_FOUND.
+ * Every check comes before the first write.
+ */
+enum os_status files_make_dir(struct files_fs *fs, const char *ruta, uint32_t largo);
+
+/*
+ * files.remove_dir (Spec SG, R4; D-352): removes the empty directory of ruta
+ * and ends the searches of it, before it returns; also when the device fails,
+ * because then the directory may be gone. Every check comes before the first
+ * write. OS_OK, or: OS_BUSY (a protected hold); OS_NOT_EMPTY; OS_ACCESS_DENIED
+ * (a file, the root, a read-only volume, or a directory that the PFS cannot
+ * remove whole); or the statuses of files_existe. FILES_ATTR_READONLY does not
+ * refuse it: the attribute protects a content, and there is none.
+ */
+enum os_status files_remove_dir(struct files_fs *fs, const char *ruta, uint32_t largo);
+
+/*
  * files.remove (Spec SG, R2; D-352): removes the file of ruta and frees its
  * space. Every check comes before the first write. OS_OK, or:
  * OS_INVALID_ARGUMENT (invalid path); OS_NOT_FOUND, OS_PATH_NOT_FOUND,
@@ -225,15 +293,16 @@ enum os_status files_list(const struct files_fs *fs, const char *ruta, uint32_t 
 enum os_status files_remove(struct files_fs *fs, const char *ruta, uint32_t largo);
 
 /*
- * files.rename (Spec SG, R3; D-352, 4.3 and 4.6): gives the file of from the
- * name of to, in the same directory. Its users keep it, with its data, its
+ * files.rename (Spec SG, R3 and R4; D-352, 4.3, 4.4 and 4.6): gives the file or
+ * directory of from the name of to, in the same directory. Its users keep it, with its data, its
  * attributes and its times. Every check comes before the only write. The same
  * name is OS_OK without a write. The two paths are walked first; then, or:
- * OS_NOT_SUPPORTED (two directories or two volumes, and nothing else is
- * checked, R3b; or a directory, R4: both provisional); OS_NOT_FOUND (no file
- * from); OS_ACCESS_DENIED (from is the root; a read-only volume; or an entry
+ * OS_INVALID_REQUEST (from is a directory, and to is below it);
+ * OS_NOT_SUPPORTED (any other two directories or two volumes, and nothing else
+ * is checked: provisional, R3b); OS_NOT_FOUND (no entry from); OS_ACCESS_DENIED (from is the root; a read-only volume; or an entry
  * whose name cannot change alone, as in files_remove); OS_BUSY (a user with
- * GEN_OBJREF_MODE_DENY_REMOVE); OS_ALREADY_EXISTS (to exists: it is never
+ * GEN_OBJREF_MODE_DENY_REMOVE, or for a directory a protected hold, of it or of
+ * something below it); OS_ALREADY_EXISTS (to exists: it is never
  * replaced); or the statuses of files_existe. A file with FILES_ATTR_READONLY
  * can be renamed: the attribute protects its content.
  */

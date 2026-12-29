@@ -684,13 +684,22 @@ impl = "dos_search_path"
 source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «H10b: `DosSearchPath` in DOSCALLS»; observed in ArcaOS (H10 R1, EXEC.TXT)"
 
 # Spec H10, H10b (precision 7 of D-344): provisional, as the entries of N4.
-# The probes of R1 call DosCreateDir in their preparation and go on when it
-# fails; H9CHOL.EXE calls DosQueryFSInfo.
+# H9CHOL.EXE calls DosQueryFSInfo. DosCreateDir was one of them until Spec SG,
+# R4 (D-352): 226 and 270 are local (guest/doscalls/fileman.c), over
+# DOS_CREATE_DIR and DOS_DELETE_DIR.
 [[export]]
 ordinal = 270
 name = "DosCreateDir"
-kind = "provisional"
-source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); entrada provisional (precision 7 of D-344)"
+kind = "local"
+impl = "dos_create_dir"
+source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «Spec SG, R1: file management calls, results»; «Spec SG, R4: directories»"
+
+[[export]]
+ordinal = 226
+name = "DosDeleteDir"
+kind = "local"
+impl = "dos_delete_dir"
+source = "fuentes.md, «Spec SG, R1: file management calls» (ordinal and signature); «Spec SG, R1: file management calls, results»; «Spec SG, R4: directories»"
 
 [[export]]
 ordinal = 278
@@ -1208,4 +1217,28 @@ status_map = { IO_ERROR = "ERROR_NOT_DOS_DISK", CORRUPT = "ERROR_NOT_DOS_DISK" }
 params = [
   { name = "hf",      type = "u32", to = "h" },
   { name = "pchange", type = "ptr", dir = "in", struct = "FILE_CHANGE" },
+]
+
+[[export]]
+ordinal = 0xFFE6
+name = "DOS_CREATE_DIR"
+kind = "private"
+op = "os2proc.create_dir"
+on_bad_pointer = "error"
+source = "Spec SG, R4 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz", type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",  type = "u32" },
+]
+
+[[export]]
+ordinal = 0xFFE7
+name = "DOS_DELETE_DIR"
+kind = "private"
+op = "os2proc.delete_dir"
+on_bad_pointer = "error"
+source = "Spec SG, R4 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz", type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",  type = "u32" },
 ]

@@ -633,15 +633,18 @@ out = [
 ]
 
 # DosMove (Spec SG, R3): os2 resolves the two names, which are of the same
-# drive or give 17, and files renames the file (files.rename), only inside its
-# directory. ERROR_INVALID_FUNCTION, provisional: another directory (R3b) or a
-# directory (R4). The APIRETs are those of ArcaOS (Spec SG, 5).
+# drive or give 17, and files renames the file or directory (files.rename), only
+# inside its directory. ERROR_INVALID_FUNCTION, provisional: another directory
+# (R3b). ERROR_DIRECTORY_IN_CDS: a process has its current directory in the
+# directory or below it. ERROR_CIRCULARITY_REQUESTED: a directory into itself. The
+# APIRETs are those of ArcaOS (Spec SG, 5).
 [[op]]
 name = "move_file"
 id = 33
 reply = true
 errors = ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED",
-          "ERROR_NOT_SAME_DEVICE", "ERROR_NOT_DOS_DISK", "ERROR_SHARING_VIOLATION", "ERROR_FILENAME_EXCED_RANGE"]
+          "ERROR_NOT_SAME_DEVICE", "ERROR_NOT_DOS_DISK", "ERROR_SHARING_VIOLATION", "ERROR_FILENAME_EXCED_RANGE",
+          "ERROR_CIRCULARITY_REQUESTED", "ERROR_DIRECTORY_IN_CDS"]
 in = [
   { name = "old", type = "bytes", max = 260 },
   { name = "new", type = "bytes", max = 260 },
@@ -662,4 +665,30 @@ errors = ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUN
 in = [
   { name = "name",   type = "bytes", max = 260 },
   { name = "record", type = "bytes", max = 32 },
+]
+
+# DosCreateDir (Spec SG, R4): files.make_dir over the resolved name.
+# ERROR_INVALID_FUNCTION, provisional: a volume without directories (C:). The
+# APIRETs are those of ArcaOS (Spec SG, 5); ERROR_DISK_FULL is inferred.
+[[op]]
+name = "create_dir"
+id = 35
+reply = true
+errors = ["ERROR_INVALID_FUNCTION", "ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED", "ERROR_NOT_DOS_DISK",
+          "ERROR_SHARING_VIOLATION", "ERROR_CANNOT_MAKE", "ERROR_DISK_FULL", "ERROR_FILENAME_EXCED_RANGE"]
+in = [
+  { name = "name", type = "bytes", max = 260 },
+]
+
+# DosDeleteDir (Spec SG, R4): files.remove_dir over the resolved name.
+# ERROR_CURRENT_DIRECTORY: it is the current directory of a process, of this one
+# or of another, in any drive.
+[[op]]
+name = "delete_dir"
+id = 36
+reply = true
+errors = ["ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED", "ERROR_CURRENT_DIRECTORY", "ERROR_NOT_DOS_DISK",
+          "ERROR_FILENAME_EXCED_RANGE"]
+in = [
+  { name = "name", type = "bytes", max = 260 },
 ]

@@ -11,7 +11,8 @@ target_compile_definitions(files PRIVATE OS2_FILES_DISCO)
 
 os2sel4_task(sgnper SERVER os2 ${CMAKE_SOURCE_DIR}/test/h9cn/h9cnper.c)
 target_include_directories(sgnper PRIVATE ${CMAKE_SOURCE_DIR}/test/h9cn)
-target_compile_definitions(sgnper PRIVATE NATIVE_CLIENT="sgnc" NATIVE_PREFIX="SGN")
+target_compile_definitions(sgnper PRIVATE NATIVE_CLIENT="sgnc" NATIVE_PREFIX="SGN"
+    NATIVE_HOLD="/disk/DIRS/HELD" NATIVE_SEARCH="/disk/DIRS/GONE")
 target_link_libraries(sgnper kal42_objclient)
 os2sel4_task(sgnc sgnc.c ${CMAKE_SOURCE_DIR}/lib/transport-sel4/ventana_nativa.c)
 target_include_directories(sgnc PRIVATE ${CMAKE_SOURCE_DIR}/test/h9cn)

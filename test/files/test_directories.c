@@ -178,7 +178,7 @@ static void end_mark_across_clusters(void)
     CHECK_EQ(uses_total(), 0);
 }
 
-/* A full subdirectory is not extended (D-339, 5): DIRECTORY_FULL, nothing written. */
+/* A free entry of a subdirectory without its mark of the end is taken; its growth is in test_dirs.c. */
 static void full_subdirectory(void)
 {
     char name[12];
@@ -189,11 +189,7 @@ static void full_subdirectory(void)
         snprintf(name, sizeof name, "F%-7uTXT", e);
         put_entry(sub_entry(e), name, 0x20, 0, 0);
     }
-    disk.writes = 0;
-    CHECK_EQ(open_h(1, "/disk/SUB/OTRO.TXT", CREATE, RW), OS_DIRECTORY_FULL);
-    CHECK_EQ(disk.writes, 0);
-    CHECK_EQ(uses_total(), 0);
-    /* A free entry (0xE5) in the middle is taken. */
+    /* A free entry (0xE5) in the middle. */
     sub_entry(70)[0] = 0xE5;
     forget_copies();
     CHECK_EQ(open_h(1, "/disk/SUB/OTRO.TXT", CREATE, RW), OS_OK);

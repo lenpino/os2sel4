@@ -100,6 +100,27 @@ value = 0x4
 name = "SET_ATTRIBUTES"
 value = 0x8
 
+# Spec SG, R4 (D-352, 3 and 4): hold also holds a directory, with one of these
+# values alone in mode, in place of the MODE_* constants, which are of a file.
+# They share no bit with those. The two kinds are different references, and one
+# never becomes the other:
+#   HOLD_DIRECTORY  protects the directory: while it is held, no client removes
+#                   it, nor renames it or a directory above it (BUSY). files does
+#                   not know the reason; the current directory of an OS/2 process
+#                   is one.
+#   HOLD_SEARCH     protects nothing, and list takes it in place of a path. It
+#                   belongs to the directory and not to its name: a rename does
+#                   not disturb it, and the removal of the directory ends it. An
+#                   ended one gives the end of the list, and never another
+#                   directory.
+# size is 0. PATH_NOT_FOUND: the directory does not exist or is a file.
+[[constant]]
+name = "HOLD_DIRECTORY"
+value = 0x100
+[[constant]]
+name = "HOLD_SEARCH"
+value = 0x200
+
 [[op]]
 name = "hold"
 id = 1
@@ -158,13 +179,22 @@ out = [
 # volume keeps it. No OS/2 semantics: wildcards, attributes asked for and
 # FILEFINDBUF3 are the personality's. PATH_NOT_FOUND: the directory does not
 # exist or is a file. Callers: the personality and native clients.
+#
+# Spec SG, R4 (4.5): hold, if it is not 0, is a hold of proc for a search
+# (HOLD_SEARCH), and the directory is the one that it holds; name is then empty
+# and is not read. end = 1 also when that directory was removed. NOT_FOUND: not
+# a live hold of proc; ACCESS_DENIED: a hold of another kind, or a caller other
+# than the personality, the only one that has holds. With hold 0, proc means
+# nothing.
 [[op]]
 name = "list"
 id = 4
 reply = true
 errors = ["INVALID_ARGUMENT", "PATH_NOT_FOUND", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR", "INVALID_NAME",
-          "BUSY", "QUOTA_EXCEEDED", "INTERNAL"]
+          "BUSY", "QUOTA_EXCEEDED", "INTERNAL", "NOT_FOUND", "ACCESS_DENIED"]
 in = [
+  { name = "proc", type = "procid" },
+  { name = "hold", type = "u32" },
   { name = "cursor", type = "u32" },
   { name = "name", type = "bytes", max = 264 },
 ]
@@ -219,13 +249,15 @@ out = [
   { name = "written",   type = "u64" },
 ]
 
-# Spec SG, R3 (D-352): gives the file «from» the name of «to», in the same
-# directory. Its users, its data, its attributes and its times stay. Everything
-# that refuses it is checked before the only write. The same name is OK and
-# writes nothing. NOT_SUPPORTED: two directories or two volumes, and then
-# nothing else is checked, or a directory; both provisional (Spec SG, R3b and
-# R4). ALREADY_EXISTS: «to» exists, and it is never replaced. BUSY: a user of the
-# file has it with MODE_DENY_REMOVE. ACCESS_DENIED: a read-only volume, the
+# Spec SG, R3 and R4 (D-352): gives the file or directory «from» the name of
+# «to», in the same directory. Its users, its data, its attributes and its times
+# stay. Everything that refuses it is checked before the only write. The same
+# name is OK and writes nothing. INVALID_REQUEST: «from» is a directory, and «to»
+# would be below it. NOT_SUPPORTED: any other two directories, or two volumes, and
+# then nothing else is checked; provisional (Spec SG, R3b). ALREADY_EXISTS: «to»
+# exists, and it is never replaced. BUSY: a user of the file has it with
+# MODE_DENY_REMOVE; of a directory, it or something below it has such a user or a
+# HOLD_DIRECTORY. ACCESS_DENIED: a read-only volume, the
 # root, or an entry whose name cannot change alone (as in remove). ATTR_READ_ONLY
 # does not refuse it. Callers: the personality and native clients.
 [[op]]
@@ -233,7 +265,7 @@ name = "rename"
 id = 7
 reply = true
 errors = ["INVALID_ARGUMENT", "NOT_FOUND", "PATH_NOT_FOUND", "ALREADY_EXISTS", "ACCESS_DENIED", "BUSY",
-          "NOT_SUPPORTED", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR", "INVALID_NAME", "QUOTA_EXCEEDED"]
+          "INVALID_REQUEST", "NOT_SUPPORTED", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR", "INVALID_NAME", "QUOTA_EXCEEDED"]
 in = [
   { name = "from", type = "bytes", max = 264 },
   { name = "to",   type = "bytes", max = 264 },
@@ -263,4 +295,54 @@ in = [
   { name = "accessed", type = "u64" },
   { name = "written",  type = "u64" },
   { name = "name",     type = "bytes", max = 264 },
+]
+
+# Spec SG, R4 (D-352): an empty directory «name»; the directory above it must
+# exist. ALREADY_EXISTS: a file or a directory has the name, or it is the root.
+# NOT_SUPPORTED: the volume has no directories. DIRECTORY_FULL: the directory above
+# has no free entry and cannot grow. NO_MEMORY: no space. Everything that refuses
+# it is checked before the first write. Callers: the personality and native
+# clients.
+[[op]]
+name = "make_dir"
+id = 9
+reply = true
+errors = ["INVALID_ARGUMENT", "PATH_NOT_FOUND", "ALREADY_EXISTS", "ACCESS_DENIED", "BUSY", "NOT_SUPPORTED",
+          "DIRECTORY_FULL", "NO_MEMORY", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR", "INVALID_NAME",
+          "QUOTA_EXCEEDED"]
+in = [
+  { name = "name", type = "bytes", max = 264 },
+]
+
+# Spec SG, R4 (D-352): removes the empty directory «name». BUSY: a HOLD_DIRECTORY
+# of it. NOT_EMPTY: it holds a file or a directory. ACCESS_DENIED: a file, the
+# root, a read-only volume, or a directory that the volume cannot remove whole
+# (FAT16: with extended attributes, with a long name, or with an entry that list
+# does not show). ATTR_READ_ONLY does not refuse it. Everything that refuses it
+# is checked before the first write. Its searches (HOLD_SEARCH) end before the
+# answer, also with IO_ERROR, when the directory may be there or not. Callers: the
+# personality and native clients.
+[[op]]
+name = "remove_dir"
+id = 10
+reply = true
+errors = ["INVALID_ARGUMENT", "NOT_FOUND", "PATH_NOT_FOUND", "NOT_EMPTY", "ACCESS_DENIED", "BUSY", "NAME_RANGE",
+          "NO_VOLUME", "CORRUPT", "IO_ERROR", "INVALID_NAME", "QUOTA_EXCEEDED"]
+in = [
+  { name = "name", type = "bytes", max = 264 },
+]
+
+# Spec SG, R4 (D-352): frees a hold of proc, of any kind, before the end of the
+# process. NOT_FOUND: hold is not a live hold of proc; a number that was freed is
+# never valid again for a new hold in its place, until its 65 536 generations
+# pass.
+[[op]]
+name = "release"
+id = 11
+reply = true
+callers = ["personality"]
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "hold", type = "u32" },
 ]

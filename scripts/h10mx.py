@@ -14,10 +14,8 @@ scripts/h10b.py, so its lines start with «h10b:».
 H10EXE3 ran (docs/investigacion/h10/2026-12-20-pre-h10c/arcaos.md and
 2026-12-21-pre-h10c-2/arcaos.md): the binaries of out/s0/h10pc/ and
 out/s0/h10pc2/ that the two probes run, the same bytes that ran in ArcaOS,
-with H10EXE3M.EXE (out/s0/h10mx/) in place of H10EXE3.EXE, and the
-directories that the probes create with DosCreateDir, which is a provisional
-entry in os2sel4 (precision 7 of D-344): X, MJ, Y, MK, MK\\H10MK.DLL, MT, MV
-and MW. The probes create every other file themselves.
+with H10EXE3M.EXE (out/s0/h10mx/) in place of H10EXE3.EXE. The probes create
+every other file and, since R4 of Spec SG, every other directory themselves.
 
 \\H10MX holds the cases of H10MX.EXE: BIN\\PROG.EXE (H10KID.EXE of
 out/s0/h10/), the directory D\\PROG.EXE, M\\PROG.EXE (128 bytes, «LX» and
@@ -41,8 +39,6 @@ RAIZ = Path(__file__).resolve().parent.parent
 S0 = RAIZ / "out/s0"
 # (parent, name) in creation order; the parent "" is the root.
 DIRECTORIOS = (("", "H10PC"), ("H10PC", "MA"), ("H10PC", "MF"), ("H10PC", "MS"),
-               ("H10PC", "X"), ("H10PC", "MJ"), ("H10PC", "Y"), ("H10PC", "MK"), ("H10PC\\MK", "H10MK.DLL"),
-               ("H10PC", "MT"), ("H10PC", "MV"), ("H10PC", "MW"),
                ("", "H10MX"), ("H10MX", "BIN"), ("H10MX", "D"), ("H10MX\\D", "PROG.EXE"),
                ("H10MX", "M"), ("H10MX", "L"), ("H10MX", "W"))
 # (directory, name, source) of the probes and of what they run.

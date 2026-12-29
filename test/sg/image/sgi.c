@@ -5,15 +5,10 @@
  * scripts/sg_contrastar.py compares them with the output of ArcaOS
  * (docs/investigacion/sg/2026-12-28-sg-r1/arcaos/).
  *
- * SGR1.EXE and SGR3.EXE do not load in os2sel4 before R4, because they import
- * DosDeleteDir. Here it gives 1, as a provisional entry. DosCreateDir is a
- * provisional entry too, so the disk of scripts/sg.py already has the
- * directories. R4 removes both.
- *
  *   SG             one process per group of sgr1.c, as in ArcaOS (RUN.CMD), then
  *                  one process per case of sgr3.c
  *   SG <letter>    one group of sgr1.c
- *   SG kid ...     the second process of groups a and e
+ *   SG kid ...     the second process of groups a, d and e
  *   SG <case>      one case of sgr3.c
  *
  * One process per group matters: a DosOpen that fails leaves 0 in the handle,
@@ -23,8 +18,6 @@
  */
 
 #include "sg.h"
-
-#define DosDeleteDir(name) ((void)(name), 1u)
 
 #include "../sgr3.c"
 #undef sonda
@@ -48,8 +41,9 @@ static void group(char g, void (*run)(void))
 static const struct {
     char g;
     void (*run)(void);
-} groups[] = {{'a', group_a}, {'b', group_b}, {'e', group_e}, {'f', group_f},
-              {'g', group_g}, {'h', group_h}, {'i', group_i}};
+} groups[] = {{'a', group_a}, {'b', group_b}, {'c', group_c}, {'d', group_d}, {'e', group_e},
+              {'f', group_f}, {'g', group_g}, {'h', group_h}, {'i', group_i}, {'j', group_j},
+              {'z', group_z}};
 
 /* One process of this program, to its end. This one opens and closes nothing. */
 static void run_self(const char *args)

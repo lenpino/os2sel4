@@ -34,14 +34,6 @@ clase = "entorno"
 motivo = "CPUID of the VirtualBox VM of ArcaOS and of the VMware Fusion VM of B."
 
 [[diferencia]]
-caso = "prep"
-campo = "mkdir*"
-arcaos = "0"
-os2sel4 = "1"
-clase = "provisional"
-motivo = "DosCreateDir is a provisional entry (precision 7 of D-344) and gives 1; scripts/h10mx.py creates those directories on the disk beforehand."
-
-[[diferencia]]
 caso = "*"
 campo = "code_terminate"
 os2sel4 = "0xEEEEEEEE"

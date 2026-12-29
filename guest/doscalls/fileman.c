@@ -1,8 +1,8 @@
 /*
- * File management in DOSCALLS (Spec SG, R2 and R3; D-352). Open Watcom C, without
+ * File management in DOSCALLS (Spec SG, R2 to R4; D-352). Open Watcom C, without
  * runtime (-zl). os2 and files do the work, through the private stubs
- * DOS_DELETE_FILE, DOS_STAT_PATH, DOS_STAT_FILE, DOS_MOVE_FILE, DOS_SET_PATH
- * and DOS_SET_FILE; this part applies the
+ * DOS_DELETE_FILE, DOS_STAT_PATH, DOS_STAT_FILE, DOS_MOVE_FILE, DOS_SET_PATH,
+ * DOS_SET_FILE, DOS_CREATE_DIR and DOS_DELETE_DIR; this part applies the
  * rules of the levels and buffers of the program, and builds the structures
  * of OS/2 from the neutral metadata (lib/os2name/os2stat):
  *   - DosDelete (259) and DosForceDelete (110): the same call, because there
@@ -24,6 +24,8 @@
  *   - The two of them change only the last write: the creation and the last
  *     access are accepted and have no effect, as on FAT in ArcaOS [OBS R1,
  *     g.other_fields].
+ *   - DosCreateDir (270): peaop2 other than null gives 87, provisional, as in
+ *     DosOpen (no extended attributes). DosDeleteDir (226): the name only.
  *   - 206 without a NUL in CCHMAXPATH bytes [INF, the rule of DosOpen].
  */
 
@@ -62,6 +64,8 @@ uint32_t __syscall DOS_MOVE_FILE(const char *old, uint32_t cb_old, const char *n
 uint32_t __syscall DOS_SET_PATH(const char *psz, uint32_t cb, const struct file_change *c);
 uint32_t __syscall DOS_SET_FILE(uint32_t h, const struct file_change *c);
 uint32_t __syscall DOS_DELETE_FILE(const char *psz, uint32_t cb);
+uint32_t __syscall DOS_CREATE_DIR(const char *psz, uint32_t cb);
+uint32_t __syscall DOS_DELETE_DIR(const char *psz, uint32_t cb);
 uint32_t __syscall DOS_STAT_PATH(const char *psz, uint32_t cb, struct file_stat *s);
 uint32_t __syscall DOS_STAT_FILE(uint32_t h, struct file_stat *s);
 
@@ -103,6 +107,23 @@ uint32_t __syscall dos_delete(const char *pszFile)
     uint32_t n = length(pszFile);
 
     return n == CCHMAXPATH ? ERROR_FILENAME_EXCED_RANGE : DOS_DELETE_FILE(pszFile, n);
+}
+
+uint32_t __syscall dos_create_dir(const char *pszDirName, const void *peaop2)
+{
+    uint32_t n;
+
+    if (peaop2 != 0)
+        return ERROR_INVALID_PARAMETER;
+    n = length(pszDirName);
+    return n == CCHMAXPATH ? ERROR_FILENAME_EXCED_RANGE : DOS_CREATE_DIR(pszDirName, n);
+}
+
+uint32_t __syscall dos_delete_dir(const char *pszDir)
+{
+    uint32_t n = length(pszDir);
+
+    return n == CCHMAXPATH ? ERROR_FILENAME_EXCED_RANGE : DOS_DELETE_DIR(pszDir, n);
 }
 
 uint32_t __syscall dos_query_path_info(const char *pszPathName, uint32_t ulInfoLevel, uint8_t *pInfoBuf,

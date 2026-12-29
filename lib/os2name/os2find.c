@@ -142,7 +142,7 @@ static uint32_t fill(struct os2find_search *s, const struct os2find_ops *ops, ui
         room = cap;
     while (*count < max) {
         next = s->cursor;
-        if ((r = ops->list(ops->ctx, s->dir, s->dlen, &next, &e, end)) != 0) {
+        if ((r = ops->list(ops->ctx, s->hold, &next, &e, end)) != 0) {
             if (*count == 0)
                 return r;
             *end = 0;
@@ -193,23 +193,26 @@ uint32_t os2find_first(struct os2find_table *t, const struct os2find_ops *ops, c
     } else {
         return OS2FIND_ERROR_INVALID_HANDLE;   /* inferred: a handle of the program is not reused */
     }
-    if (dlen > OS2FIND_DIR_MAX || plen > OS2FIND_NAME_MAX)
-        return OS2FIND_ERROR_NO_MORE_FILES;    /* not reached: the resolver bounds both */
+    if (plen > OS2FIND_NAME_MAX)
+        return OS2FIND_ERROR_NO_MORE_FILES;    /* not reached: the resolver bounds it */
     s = &t->s[k];
+    if (s->used)
+        ops->release(ops->ctx, s->hold);
     s->used = 0;
+    if ((r = ops->hold(ops->ctx, dir, dlen, &s->hold)) != 0)
+        return r;
     s->attr = attr;
     s->cursor = 0;
-    s->dlen = dlen;
     s->plen = plen;
-    for (i = 0; i < dlen; i++)
-        s->dir[i] = dir[i];
     for (i = 0; i < plen; i++)
         s->pat[i] = pat[i];
     r = fill(s, ops, room, max, out, cap, out_len, count, &end);
     if (r == 0 && *count == 0)
         r = OS2FIND_ERROR_NO_MORE_FILES;
-    if (r != 0)
+    if (r != 0) {
+        ops->release(ops->ctx, s->hold);
         return r;   /* cp1.inf, toc:507 to toc:517: no handle after a failure */
+    }
     s->used = 1;
     *hdir = k + 1u;
     return 0;
@@ -234,12 +237,13 @@ uint32_t os2find_next(struct os2find_table *t, const struct os2find_ops *ops, ui
     return r == 0 && *count == 0 ? OS2FIND_ERROR_NO_MORE_FILES : r;
 }
 
-uint32_t os2find_close(struct os2find_table *t, uint32_t hdir)
+uint32_t os2find_close(struct os2find_table *t, const struct os2find_ops *ops, uint32_t hdir)
 {
     struct os2find_search *s = search(t, hdir);
 
     if (s == 0)
         return OS2FIND_ERROR_INVALID_HANDLE;
+    ops->release(ops->ctx, s->hold);
     s->used = 0;
     return 0;
 }

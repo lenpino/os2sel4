@@ -286,6 +286,33 @@ static void objects(void)
     CHECK(!os2path_is_device("CO", 2));
 }
 
+/* What os2 asks after a refusal of files (Spec SG, R4). */
+static void below_and_dots(void)
+{
+#define BELOW(a, top) os2path_below(a, (uint32_t)strlen(a), top, (uint32_t)strlen(top))
+#define DOTS(s) os2path_ends_in_dots(s, (uint32_t)strlen(s))
+    CHECK(BELOW("/disk/A", "/disk/A"));
+    CHECK(BELOW("/disk/a/B/C", "/DISK/A/b"));
+    CHECK(BELOW("/disk/A./B", "/disk/A"));
+    CHECK(BELOW("/disk/A", "/disk/A."));
+    CHECK(BELOW("/disk/A", "/disk"));
+    CHECK(!BELOW("/disk/AB", "/disk/A"));
+    CHECK(!BELOW("/disk/A", "/disk/A/B"));
+    CHECK(!BELOW("/disk", "/disk/A"));
+    CHECK(!BELOW("/ram/A", "/disk/A"));
+    CHECK(!BELOW("/disk/A.B", "/disk/A"));
+    CHECK(DOTS("."));
+    CHECK(DOTS(".."));
+    CHECK(DOTS("E:."));
+    CHECK(DOTS("E:\\D\\.."));
+    CHECK(DOTS("D/."));
+    CHECK(!DOTS("D."));
+    CHECK(!DOTS("D.."));
+    CHECK(!DOTS("..."));
+    CHECK(!DOTS("D"));
+    CHECK(!DOTS(""));
+}
+
 int main(void)
 {
     PRUEBA(initial);
@@ -295,5 +322,6 @@ int main(void)
     PRUEBA(neutral);
     PRUEBA(inheritance);
     PRUEBA(objects);
+    PRUEBA(below_and_dots);
     return PRUEBA_FIN();
 }

@@ -31,8 +31,8 @@
  * LFS has a use of it (pfs.h): the PFS counts the uses of each identity in a
  * table of FAT16_IDS_MAX entries and forgets the identity with the last one;
  * a lookup with the table full answers QUOTA_EXCEEDED. A full subdirectory
- * is never extended: a new file there is DIRECTORY_FULL (D-339, 5,
- * provisional). The end mark of BUG-021 applies to every directory, across
+ * grows by one cluster of zeros for a new entry (Spec SG, R4; D-352, 9), up to
+ * 65 536 entries; the root cannot (DIRECTORY_FULL). The end mark of BUG-021 applies to every directory, across
  * the clusters of a subdirectory (D-339, 7).
  *
  * Writing (D-333, 1 to 3; D-334): a request that allocates clusters writes
@@ -51,6 +51,11 @@
  * whose word 0x14 is not 0 is not replaced (ACCESS_DENIED, D-334, 6). A
  * failure of the view stops the request where it happened; no step is
  * undone (D-323, D-333, 1).
+ *
+ * Directories (Spec SG, R4; 4.6): a new one is written before its entry, in the
+ * order cluster -> FAT1 -> the other FATs -> entry; a removed one, and the cluster
+ * that a full one takes, follow the orders above. The parent of an identity is
+ * found through the «..» of the directory that holds it.
  *
  * Free space (Spec SC, 4.1 and 4.2; D-351, 1 and 2): the PFS keeps the number of
  * free clusters of FAT1 and a hint, a cluster below which FAT1 has none
@@ -138,10 +143,10 @@ struct fat16_sector_fat {
 
 /*
  * Identities in use at the same time (Spec H10, H10b): at least the open
- * objects and the holds of the LFS (files.h) plus the four of a request (a
- * rename: two directories, the file and the new name); servers/files checks it.
+ * objects and the holds of the LFS (files.h) plus those of a request (a
+ * rename and its walk to the root, FILES_REQUEST_IDS); servers/files checks it.
  */
-#define FAT16_IDS_MAX 512u
+#define FAT16_IDS_MAX 640u
 
 /* What buscar or crear found for an identity that the LFS uses (D-344, 8). */
 struct fat16_entrada {

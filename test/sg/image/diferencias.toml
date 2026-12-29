@@ -6,8 +6,8 @@
 #
 # Classes:
 #   entorno       the machine or the environment of the run, not the system
-#   ronda         a call of a later round of SG (R3b or R4), provisional today:
-#                 1, and what follows from it; its round removes the rule
+#   ronda         a move to another directory (R3b, deferred): 1, and what
+#                 follows from it; that round removes the rule
 #   reloj         ArcaOS has a clock; os2sel4 gives the date of D-325
 #   declarada     a declared difference: its reason says where
 #   pendiente     a gap of DosOpen that is older than SG: F7 of
@@ -23,97 +23,6 @@ caso = "cabecera"
 campo = "cpu1_*"
 clase = "entorno"
 motivo = "CPUID of each machine."
-
-[[diferencia]]
-caso = "prep"
-campo = "top_rc"
-arcaos = "0"
-os2sel4 = "1"
-clase = "ronda"
-motivo = "DosCreateDir is of R4. The disk of scripts/sg.py has the directory."
-
-[[diferencia]]
-caso = "prep"
-campo = "mkdir_failed"
-arcaos = "(falta)"
-os2sel4 = [
-  "\"E:\\x5CSGA\\x5CSUB\"",
-  "\"E:\\x5CSGB\\x5CDIR\"",
-  "\"E:\\x5CSGF\\x5CDIR\"",
-  "\"E:\\x5CSGG\\x5CDIR\"",
-  "\"E:\\x5CSGH\\x5CSUB\"",
-]
-clase = "ronda"
-motivo = "DosCreateDir is of R4. The disk has the directories that the files of R3 need."
-
-[[diferencia]]
-sonda = "SGR1.e"
-caso = "prep"
-campo = "mkdir_failed"
-arcaos = "(falta)"
-os2sel4 = [
-  "\"E:\\x5CSGE\\x5CD\"",
-  "\"E:\\x5CSGE\\x5CD2\"",
-  "\"E:\\x5CSGE\\x5CR1\"",
-  "\"E:\\x5CSGE\\x5CR2\\x5CS\"",
-  "\"E:\\x5CSGE\\x5CU1\"",
-  "\"E:\\x5CSGE\\x5CU1\\x5CIN\"",
-  "\"E:\\x5CSGE\\x5CV1\"",
-  "\"E:\\x5CSGE\\x5CW1\"",
-  "\"E:\\x5CSGE\\x5CW1\\x5CIN\"",
-  "\"E:\\x5CSGE\\x5CX1\"",
-  "\"E:\\x5CSGE\\x5CX1\\x5CIN\"",
-]
-clase = "ronda"
-motivo = "As the previous rule, in group e. The disk has D and D2 only: the others are directories that the group renames."
-
-[[diferencia]]
-caso = "prep"
-campo = "rc"
-arcaos = "(falta)"
-os2sel4 = "1"
-clase = "ronda"
-motivo = "The APIRET of those calls of DosCreateDir."
-
-[[diferencia]]
-sonda = "SGR1.e"
-caso = "prep"
-campo = "make_failed"
-arcaos = "(falta)"
-os2sel4 = [
-  "\"E:\\x5CSGE\\x5CR1\\x5CF.TXT\"",
-  "\"E:\\x5CSGE\\x5CU1\\x5CF.TXT\"",
-  "\"E:\\x5CSGE\\x5CV1\\x5CF.TXT\"",
-]
-clase = "ronda"
-motivo = "The files inside the directories that do not exist."
-
-[[diferencia]]
-sonda = "SGR1.e"
-caso = "prep"
-campo = "rc"
-arcaos = "(falta)"
-os2sel4 = "3"
-clase = "ronda"
-motivo = "The APIRET of those files."
-
-[[diferencia]]
-sonda = "SGR1.e"
-caso = "kid"
-campo = "open_rc"
-arcaos = "(falta)"
-os2sel4 = "3"
-clase = "ronda"
-motivo = "The second process opens V1\\F.TXT, whose directory does not exist."
-
-[[diferencia]]
-sonda = "SGR1.e"
-caso = "kid"
-campo = "chdir_rc"
-arcaos = "(falta)"
-os2sel4 = "3"
-clase = "ronda"
-motivo = "The second process makes X1\\IN its current directory, which does not exist."
 
 # --- Group a: a file in use ---
 
@@ -257,13 +166,6 @@ campo = "after_time"
 os2sel4 = "0x0000"
 clase = "reloj"
 motivo = "As the date."
-
-[[diferencia]]
-sonda = "SGR1.e"
-caso = ["e.dir_*", "e.all"]
-campo = "*"
-clase = "ronda"
-motivo = "The rename of directories is of R4, and DosCreateDir, which makes them, too."
 
 # --- Group f and SGR3.EXE: query ---
 
@@ -430,14 +332,6 @@ caso = "f.nul"
 campo = "*"
 clase = "pendiente"
 motivo = "As CON: DosOpen of os2sel4 opens no device by its name."
-
-[[diferencia]]
-sonda = "SGR3.names"
-caso = "n.*"
-campo = "rmdir_rc"
-os2sel4 = "1"
-clase = "ronda"
-motivo = "DosDeleteDir is of R4."
 
 # --- Group g: set ---
 

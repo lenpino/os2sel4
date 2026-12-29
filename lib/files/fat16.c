@@ -728,12 +728,20 @@ static enum os_status buscar(void *ctx, uint32_t dir, const char *n, uint32_t la
     }
 }
 
-/* The element of a file in use (not removed, not a directory), or 0. */
-static struct fat16_entrada *file_slot(struct files_fat16 *f, uint32_t id)
+/* The element of a file or directory in use (not removed), or 0. */
+static struct fat16_entrada *live_slot(struct files_fat16 *f, uint32_t id)
 {
     struct fat16_entrada *s = find_slot(f, id);
 
-    return s != 0 && !s->removed && !(s->attr & ATTR_DIRECTORY) ? s : 0;
+    return s != 0 && !s->removed ? s : 0;
+}
+
+/* The same of a file, or 0. */
+static struct fat16_entrada *file_slot(struct files_fat16 *f, uint32_t id)
+{
+    struct fat16_entrada *s = live_slot(f, id);
+
+    return s != 0 && !(s->attr & ATTR_DIRECTORY) ? s : 0;
 }
 
 static uint64_t tam(void *ctx, uint32_t id)
@@ -946,6 +954,27 @@ static enum os_status cadena_exacta(struct files_fat16 *f, const struct fat16_en
 }
 
 /*
+ * The whole chain of the directory of s, in every FAT copy, before it is freed
+ * (Spec SG, R4): an entry has no size of a directory (p. 25), so the chain goes
+ * to its end mark, and *k is its number of clusters. CORRUPT for a cluster out
+ * of the volume, copies that differ, or more than 65 536 entries.
+ */
+static enum os_status dir_chain(struct files_fat16 *f, const struct fat16_entrada *s, uint32_t *k)
+{
+    uint32_t c = s->primero, v = 0;
+    enum os_status st;
+
+    for (*k = 0; c < FAT16_FIN; c = v) {
+        if (c < 2 || c > f->clusters + 1 || *k * f->sec_por_cluster * DIR_POR_SECTOR >= DIR_ENTRIES_MAX)
+            return OS_CORRUPT;
+        if ((st = entrada_comun(f, c, &v)) != OS_OK)
+            return st;
+        (*k)++;
+    }
+    return OS_OK;
+}
+
+/*
  * The first free cluster from c on (first fit, D-333, 2), in *libre; 0 if
  * none is left. A cluster free in FAT1 must be free in every copy: CORRUPT
  * otherwise, before anything is written.
@@ -1133,70 +1162,228 @@ static enum os_status next_entry(struct files_fat16 *f, const struct dir_pos *p,
     return st;
 }
 
+/* --- Writing: one cluster of a directory (Spec SG, R4; 4.6) ------------------------------ */
+
+/*
+ * The cluster that a directory takes, in *c: the first free one, as in crecer.
+ * NO_MEMORY, with nothing written, unless the volume has n free ones.
+ */
+static enum os_status find_cluster(struct files_fat16 *f, uint32_t n, uint32_t *c)
+{
+    enum os_status st;
+
+    fat_soltar(&f->fat_a);
+    fat_soltar(&f->fat_b);
+    if ((st = know_free(f)) != OS_OK)
+        return st;
+    if (f->free_clusters < n)
+        return OS_NO_MEMORY;
+    if ((st = siguiente_libre(f, f->hint, c)) != OS_OK)
+        return st;
+    return *c == 0 ? OS_NO_MEMORY : OS_OK;
+}
+
+/*
+ * The cluster c, whose content is written, ends a chain: in FAT1 and then in every
+ * other FAT, its end mark first and then its link from the cluster prev (0: none).
+ * As in crecer, the free count is unknown until every copy is written.
+ */
+static enum os_status chain_cluster(struct files_fat16 *f, uint32_t c, uint32_t prev)
+{
+    uint32_t j;
+    enum os_status st;
+
+    f->free_known = 0;
+    for (j = 0; j < f->num_fats; j++) {
+        fat_soltar(&f->fat_a);
+        if ((st = fat_poner(f, &f->fat_a, j, c, FAT16_FIN_ESCRITO)) != OS_OK)
+            return st;
+        if (prev != 0 && (st = fat_poner(f, &f->fat_a, j, prev, c)) != OS_OK)
+            return st;
+        if ((st = fat_vaciar(f, &f->fat_a)) != OS_OK)
+            return st;
+    }
+    f->free_clusters--;
+    f->hint = c + 1u;
+    f->free_known = 1;
+    return OS_OK;
+}
+
+/* --- Writing: a new entry ------------------------------------------------------------- */
+
+/* The place of a new entry: index k of the sector lba, at p. */
+struct free_entry {
+    struct dir_pos p;
+    uint32_t lba, k;
+    uint32_t is_end;     /* 1: the end of the directory, and not a removed entry */
+};
+
+/*
+ * The first free entry (0xE5 or the end, p. 23) of the directory of first cluster
+ * clus0, in *w. DIRECTORY_FULL without one; w->p is then past its last sector.
+ */
+static enum os_status find_free(struct files_fat16 *f, uint32_t clus0, struct free_entry *w)
+{
+    enum os_status st;
+
+    for (dir_start(&w->p, clus0);; ) {
+        if ((st = dir_lba(f, &w->p, &w->lba)) != OS_OK)
+            return st == OS_NOT_FOUND ? OS_DIRECTORY_FULL : st;
+        if ((st = leer_sector(f, w->lba, SECTOR_META, f->sector)) != OS_OK)
+            return st;
+        for (w->k = 0; w->k < DIR_POR_SECTOR; w->k++) {
+            uint8_t b = f->sector[w->k * DIR_ENTRADA];
+
+            w->is_end = b == 0;
+            if (b == 0 || b == DIR_LIBRE)
+                return OS_OK;
+        }
+        if ((st = dir_next(f, &w->p)) != OS_OK)
+            return st;
+    }
+}
+
+/*
+ * One more cluster, of zeros, for the full subdirectory of w (Spec SG, 4.6;
+ * D-352, 9), whose first entry becomes w. The volume must have n free
+ * clusters, what the whole request takes: NO_MEMORY, with nothing written.
+ * DIRECTORY_FULL for the root, which has a fixed place (p. 22), and for a
+ * directory that would pass 65 536 entries (p. 25).
+ */
+static enum os_status grow_dir(struct files_fat16 *f, struct free_entry *w, uint32_t n)
+{
+    uint32_t c = 0;
+    enum os_status st;
+
+    if (w->p.clus0 == 0 || w->p.e + f->sec_por_cluster * DIR_POR_SECTOR > DIR_ENTRIES_MAX)
+        return OS_DIRECTORY_FULL;
+    if ((st = find_cluster(f, n, &c)) != OS_OK)
+        return st;
+    if ((st = ceros_en_cluster(f, c, 0)) != OS_OK)
+        return st;
+    if ((st = chain_cluster(f, c, w->p.clus)) != OS_OK)
+        return st;
+    w->p.clus = c;
+    w->p.s = 0;
+    w->p.at_end = 0;
+    w->p.fat_loaded = 0;
+    w->k = 0;
+    w->is_end = 1;
+    return dir_lba(f, &w->p, &w->lba);
+}
+
+/* A new entry of 32 bytes (p. 23): the name, the attributes, the date and time of D-325 in the write
+ * fields, and the first cluster; every other field 0, the word 0x14 among them. */
+static void new_entry(uint8_t *d, const char corto[11], uint32_t attr, uint32_t primero)
+{
+    uint32_t i;
+
+    for (i = 0; i < DIR_ENTRADA; i++)
+        d[i] = 0;
+    for (i = 0; i < 11; i++)
+        d[i] = (uint8_t)corto[i];
+    d[DIR_ATTR] = (uint8_t)attr;
+    poner16(d + DIR_WRTTIME, HORA_D325);
+    poner16(d + DIR_WRTDATE, FECHA_D325);
+    poner16(d + DIR_FSTCLUSLO, primero);
+}
+
+/*
+ * Writes a new entry at w. If w is the end of the directory and not its last
+ * entry, the next entry becomes the end first, in its own write, so that a
+ * residual entry after the end stays free; a failure between the two writes
+ * leaves the directory as it was (BUG-021; D-339, 7: also across the clusters
+ * of a subdirectory).
+ */
+static enum os_status write_new_entry(struct files_fat16 *f, const struct free_entry *w, const char corto[11],
+                                      uint32_t attr, uint32_t primero)
+{
+    uint32_t has_next = 0, next_lba = 0, next_offset = 0;
+    enum os_status st;
+
+    if (w->is_end) {
+        if ((st = next_entry(f, &w->p, w->lba, w->k, &has_next, &next_lba, &next_offset)) != OS_OK)
+            return st;
+        if (has_next && (st = write_end_mark(f, next_lba, next_offset)) != OS_OK)
+            return st;
+    }
+    if ((st = leer_sector(f, w->lba, SECTOR_META, f->sector)) != OS_OK)
+        return st;
+    new_entry(f->sector + w->k * DIR_ENTRADA, corto, attr, primero);
+    return escribir_sector(f, w->lba, f->sector);
+}
+
 /*
  * A new empty file in the directory dir (D-333, 3; D-334, 8): its first free
- * entry (0xE5 or the end, p. 23), the name in ASCII upper case (observed:
- * H9c R1, case b), attribute 0x20, byte 0x0C 0, creation and access fields 0,
- * word 0x14 0, the date and time of D-325, first cluster 0 and size 0
- * (p. 17). DIRECTORY_FULL without a free entry (D-334, 9; a subdirectory is
- * never extended, D-339, 5, provisional; observed in H10 R1: 82 for a full
- * subdirectory too). Only the directory is written. If the entry taken is
- * the end of the directory and not its last entry, the next entry becomes
- * the end first, in its own write, so that a residual entry after the end
- * stays free; a failure between the two writes leaves the directory as it
- * was (BUG-021; D-339, 7: also across the clusters of a subdirectory).
- * QUOTA_EXCEEDED, before anything is written, with the table of identities
- * full.
+ * entry, the name in ASCII upper case (observed: H9c R1, case b), attribute
+ * 0x20, first cluster 0 and size 0 (p. 17). DIRECTORY_FULL without a free entry
+ * in the root (D-334, 9); a full subdirectory grows first (D-352, 9). Otherwise
+ * only the directory is written. QUOTA_EXCEEDED, before anything is written,
+ * with the table of identities full.
  */
 static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id)
 {
     struct files_fat16 *f = ctx;
-    struct dir_pos p;
+    struct free_entry w;
     char corto[11];
-    uint32_t k, i, lba = 0, clus0 = 0, has_next = 0, next_lba = 0, next_offset = 0;
+    uint32_t clus0 = 0;
     enum os_status st = stored_name(n, largo, corto);
 
     if (st != OS_OK)
         return st;
     if ((st = dir_cluster(f, dir, &clus0)) != OS_OK)
         return st;
-    for (dir_start(&p, clus0);; ) {
-        if ((st = dir_lba(f, &p, &lba)) == OS_NOT_FOUND)
-            return OS_DIRECTORY_FULL;
-        if (st != OS_OK)
-            return st;
-        if ((st = leer_sector(f, lba, SECTOR_META, f->sector)) != OS_OK)
-            return st;
-        for (k = 0; k < DIR_POR_SECTOR; k++) {
-            uint8_t *d = f->sector + k * DIR_ENTRADA;
+    if ((st = find_free(f, clus0, &w)) != OS_OK && st != OS_DIRECTORY_FULL)
+        return st;
+    *id = IDENTITY(clus0, w.p.e + (st == OS_OK ? w.k : 0));
+    if (!slot_available(f, *id))
+        return OS_QUOTA_EXCEEDED;
+    if (st == OS_DIRECTORY_FULL && (st = grow_dir(f, &w, 1)) != OS_OK)
+        return st;
+    if ((st = write_new_entry(f, &w, corto, ATTR_ARCHIVE, 0)) != OS_OK)
+        return st;
+    return take_use(f, *id, w.lba, w.k * DIR_ENTRADA, 0, 0, ATTR_ARCHIVE);
+}
 
-            if (d[0] != 0 && d[0] != DIR_LIBRE)
-                continue;
-            *id = IDENTITY(clus0, p.e + k);
-            if (!slot_available(f, *id))
-                return OS_QUOTA_EXCEEDED;
-            if (d[0] == 0) {
-                if ((st = next_entry(f, &p, lba, k, &has_next, &next_lba, &next_offset)) != OS_OK)
-                    return st;
-                if (has_next && (st = write_end_mark(f, next_lba, next_offset)) != OS_OK)
-                    return st;
-                if ((st = leer_sector(f, lba, SECTOR_META, f->sector)) != OS_OK)
-                    return st;
-            }
-            for (i = 0; i < DIR_ENTRADA; i++)
-                d[i] = 0;
-            for (i = 0; i < 11; i++)
-                d[i] = (uint8_t)corto[i];
-            d[DIR_ATTR] = ATTR_ARCHIVE;
-            poner16(d + DIR_WRTTIME, HORA_D325);
-            poner16(d + DIR_WRTDATE, FECHA_D325);
-            if ((st = escribir_sector(f, lba, f->sector)) != OS_OK)
-                return st;
-            return take_use(f, *id, lba, k * DIR_ENTRADA, 0, 0, ATTR_ARCHIVE);
-        }
-        if ((st = dir_next(f, &p)) != OS_OK)
-            return st;
-    }
+/*
+ * pfs.h (Spec SG, R4; 4.6): a cluster with «.» and «..» (p. 25: the first cluster
+ * of the directory, and of its parent, 0 for the root) and zeros; its end mark
+ * in FAT1, then in every other FAT; and the entry in the directory dir, last. A
+ * failure can leave a lost cluster, or the parent one cluster longer, but never
+ * an entry without its directory.
+ */
+static enum os_status make_dir(void *ctx, uint32_t dir, const char *n, uint32_t largo)
+{
+    static const char dot[11] = {'.', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+    static const char dot_dot[11] = {'.', '.', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+    struct files_fat16 *f = ctx;
+    struct free_entry w;
+    char corto[11];
+    uint32_t clus0 = 0, c = 0, i;
+    enum os_status st = stored_name(n, largo, corto);
+
+    if (st != OS_OK)
+        return st;
+    if ((st = dir_cluster(f, dir, &clus0)) != OS_OK)
+        return st;
+    st = find_free(f, clus0, &w);
+    if (st == OS_DIRECTORY_FULL)
+        st = grow_dir(f, &w, 2);   /* the cluster of the parent and the one of the new directory */
+    if (st != OS_OK)
+        return st;
+    if ((st = find_cluster(f, 1, &c)) != OS_OK)
+        return st;
+    if ((st = ceros_en_cluster(f, c, BLQ_SECTOR)) != OS_OK)
+        return st;
+    for (i = 0; i < BLQ_SECTOR; i++)
+        f->sector[i] = 0;
+    new_entry(f->sector, dot, ATTR_DIRECTORY, c);
+    new_entry(f->sector + DIR_ENTRADA, dot_dot, ATTR_DIRECTORY, clus0);
+    if ((st = escribir_sector(f, lba_cluster(f, c), f->sector)) != OS_OK)
+        return st;
+    if ((st = chain_cluster(f, c, 0)) != OS_OK)
+        return st;
+    return write_new_entry(f, &w, corto, ATTR_DIRECTORY, c);
 }
 
 /*
@@ -1432,7 +1619,7 @@ static enum os_status truncar(void *ctx, uint32_t id)
 
 /*
  * Removes the file id (the undo of crear, and files_remove since Spec SG;
- * D-334, 15): its entry free first
+ * D-334, 15), or the empty directory id (Spec SG, R4): its entry free first
  * (p. 23): 0 in every byte if the next entry of its directory ends it, or
  * the entry is the last one of the directory, as the entry was before
  * crear; 0xE5 in byte 0 otherwise. Then its chain freed as in truncar. The
@@ -1443,7 +1630,7 @@ static enum os_status quitar(void *ctx, uint32_t id)
     struct files_fat16 *f = ctx;
     struct dir_pos p;
     uint32_t ultimo = 0, k = 0, i, lba = 0, fin = 1, has_next = 0, next_lba = 0, next_offset = 0, e = id & 0xFFFFu;
-    struct fat16_entrada *s = file_slot(f, id);
+    struct fat16_entrada *s = live_slot(f, id);
     uint8_t *d;
     enum os_status st;
 
@@ -1453,7 +1640,8 @@ static enum os_status quitar(void *ctx, uint32_t id)
         return st;
     fat_soltar(&f->fat_a);
     fat_soltar(&f->fat_b);
-    if ((st = cadena_exacta(f, s, &ultimo, &k)) != OS_OK)
+    st = s->attr & ATTR_DIRECTORY ? dir_chain(f, s, &k) : cadena_exacta(f, s, &ultimo, &k);
+    if (st != OS_OK)
         return st;
     dir_start(&p, id >> 16);
     if ((st = dir_seek(f, &p, e)) != OS_OK || (st = dir_lba(f, &p, &lba)) != OS_OK)
@@ -1605,7 +1793,7 @@ static uint8_t short_name_sum(const uint8_t *n)
 static enum os_status can_unlink(void *ctx, uint32_t id)
 {
     struct files_fat16 *f = ctx;
-    const struct fat16_entrada *s = file_slot(f, id);
+    const struct fat16_entrada *s = live_slot(f, id);
     struct dir_pos p;
     uint32_t e = id & 0xFFFFu, lba = 0;
     uint8_t sum;
@@ -1613,7 +1801,7 @@ static enum os_status can_unlink(void *ctx, uint32_t id)
     enum os_status st;
 
     if (s == 0)
-        return OS_INTERNAL;   /* not reached: the LFS passes a file of buscar */
+        return OS_INTERNAL;   /* not reached: the LFS passes an id of buscar */
     if ((st = leer_sector(f, s->lba, SECTOR_META, f->sector)) != OS_OK)
         return st;
     d = f->sector + s->offset;
@@ -1632,11 +1820,101 @@ static enum os_status can_unlink(void *ctx, uint32_t id)
                ? OS_ACCESS_DENIED : OS_OK;
 }
 
+/* 1 if d, entry e of a subdirectory, is its «.» or its «..» (p. 25: the first two entries). */
+static int dot_entry(const uint8_t *d, uint32_t e)
+{
+    uint32_t i;
+
+    if (e > 1 || !(d[DIR_ATTR] & ATTR_DIRECTORY) || d[0] != '.' || d[1] != (e == 0 ? ' ' : '.'))
+        return 0;
+    for (i = 2; i < 11 && d[i] == ' '; i++)
+        ;
+    return i == 11;
+}
+
+/*
+ * pfs.h (Spec SG, R4; 4.7): every entry up to the end of the directory id is
+ * free, but «.» and «..». ACCESS_DENIED for an active long-name entry or a
+ * volume label, which list does not show.
+ */
+static enum os_status empty(void *ctx, uint32_t id)
+{
+    struct files_fat16 *f = ctx;
+    struct dir_pos p;
+    uint32_t k, lba = 0, clus0 = 0;
+    enum os_status st = dir_cluster(f, id, &clus0);
+
+    if (st != OS_OK)
+        return st;
+    for (dir_start(&p, clus0);; ) {
+        if ((st = dir_lba(f, &p, &lba)) != OS_OK)
+            return st == OS_NOT_FOUND ? OS_OK : st;
+        if ((st = leer_sector(f, lba, SECTOR_META, f->sector)) != OS_OK)
+            return st;
+        for (k = 0; k < DIR_POR_SECTOR; k++) {
+            const uint8_t *d = f->sector + k * DIR_ENTRADA;
+
+            if (d[0] == 0)
+                return OS_OK;
+            if (d[0] != DIR_LIBRE && !dot_entry(d, p.e + k))
+                return skipped_entry(d) ? OS_ACCESS_DENIED : OS_NOT_EMPTY;
+        }
+        if ((st = dir_next(f, &p)) != OS_OK)
+            return st;
+    }
+}
+
+/*
+ * pfs.h (Spec SG, R4; 4.4): the high half of id is the first cluster of the
+ * directory that holds it. Its «..» gives the first cluster of the directory
+ * above (p. 25), and there the entry whose first cluster is that one is the
+ * parent. CORRUPT if the «..» or the entry is not there.
+ */
+static enum os_status parent(void *ctx, uint32_t id, uint32_t *up)
+{
+    struct files_fat16 *f = ctx;
+    struct dir_pos p;
+    uint32_t c = id >> 16, above, k, lba = 0, clus, tam, at;
+    enum os_status st;
+
+    *up = FILES_ROOT;
+    if (c == 0)
+        return OS_OK;
+    if ((st = leer_sector(f, lba_cluster(f, c), SECTOR_META, f->sector)) != OS_OK)
+        return st;
+    if (!dot_entry(f->sector + DIR_ENTRADA, 1))
+        return OS_CORRUPT;
+    above = le16(f->sector + DIR_ENTRADA + DIR_FSTCLUSLO);
+    if (above == 1 || above > f->clusters + 1)
+        return OS_CORRUPT;
+    for (dir_start(&p, above);; ) {
+        if ((st = dir_lba(f, &p, &lba)) != OS_OK)
+            return st == OS_NOT_FOUND ? OS_CORRUPT : st;
+        if ((st = leer_sector(f, lba, SECTOR_META, f->sector)) != OS_OK)
+            return st;
+        for (k = 0; k < DIR_POR_SECTOR; k++) {
+            const uint8_t *d = f->sector + k * DIR_ENTRADA;
+
+            if (d[0] == 0)
+                return OS_CORRUPT;
+            if (skipped_entry(d) || !(d[DIR_ATTR] & ATTR_DIRECTORY) || (above != 0 && dot_entry(d, p.e + k)) ||
+                le16(d + DIR_FSTCLUSLO) != c)
+                continue;
+            if ((st = entry_data(f, d, &clus, &tam, &at)) != OS_OK)
+                return st;
+            *up = IDENTITY(above, p.e + k);
+            return take_use(f, *up, lba, k * DIR_ENTRADA, clus, tam, at);
+        }
+        if ((st = dir_next(f, &p)) != OS_OK)
+            return st;
+    }
+}
+
 /* pfs.h (Spec SG, R3; 4.6): one write, the 11 bytes of the name; every other byte of the entry stays. */
 static enum os_status rename(void *ctx, uint32_t id, const char *n, uint32_t largo)
 {
     struct files_fat16 *f = ctx;
-    const struct fat16_entrada *s = file_slot(f, id);
+    const struct fat16_entrada *s = live_slot(f, id);
     char corto[11];
     uint32_t i;
     enum os_status st = stored_name(n, largo, corto);
@@ -1644,7 +1922,7 @@ static enum os_status rename(void *ctx, uint32_t id, const char *n, uint32_t lar
     if (st != OS_OK)
         return st;
     if (s == 0)
-        return OS_INTERNAL;   /* not reached: the LFS passes a file of buscar */
+        return OS_INTERNAL;   /* not reached: the LFS passes an id of buscar */
     if ((st = leer_sector(f, s->lba, SECTOR_META, f->sector)) != OS_OK)
         return st;
     for (i = 0; i < 11; i++)
@@ -1773,6 +2051,9 @@ void files_fat16_pfs(struct files_fat16 *f, uint32_t modo, struct files_pfs *pfs
     pfs->tam = tam;
     pfs->leer = leer;
     pfs->crear = escritura ? crear : crear_lectura;
+    pfs->make_dir = escritura ? make_dir : 0;
+    pfs->empty = empty;
+    pfs->parent = parent;
     pfs->quitar = escritura ? quitar : quitar_lectura;
     pfs->crecer = escritura ? crecer : crecer_lectura;
     pfs->truncar = escritura ? truncar : truncar_lectura;

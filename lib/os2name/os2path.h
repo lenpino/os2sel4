@@ -101,6 +101,17 @@ enum os2name_motivo os2path_resolve(const struct os2path_map *map, const struct 
  */
 uint32_t os2path_to_neutral(const struct os2path_map *map, const char *full, uint32_t len, char *out);
 
+/*
+ * 1 if the neutral path a (alen bytes) names the directory top (tlen bytes) or
+ * something below it (Spec SG, R4): component by component, ignoring ASCII case
+ * and one dot at the end of a component, as FAT does. os2 only compares paths of
+ * a volume that files has just refused to change.
+ */
+int os2path_below(const char *a, uint32_t alen, const char *top, uint32_t tlen);
+
+/* 1 if the last component of the name in (n bytes) is «.» or «..». */
+int os2path_ends_in_dots(const char *in, uint32_t n);
+
 /* The current directory of the drive of full becomes full (os2path_resolve gave it, and files said it is a directory). */
 void os2path_set_dir(struct os2path_cwd *cwd, const char *full, uint32_t len);
 

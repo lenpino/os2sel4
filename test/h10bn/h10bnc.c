@@ -145,7 +145,7 @@ static enum os_status siguiente(const char *dir, uint32_t *cursor, struct entrad
     enum os_status st;
 
     e->largo = 0;
-    st = gen_files_list(GEN_SERVER_FILES, *cursor, dir, largo_de(dir), &next, end, attr, size, &asignado, &valid,
+    st = gen_files_list(GEN_SERVER_FILES, os_procid(0), 0, *cursor, dir, largo_de(dir), &next, end, attr, size, &asignado, &valid,
                         &written, e->nombre, sizeof e->nombre - 1, &e->largo);
     if (st == OS_OK)
         *cursor = next;

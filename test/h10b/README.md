@@ -24,11 +24,9 @@ binaries of `out/s0/h10/` that ran in ArcaOS: their SHA-256 is in
 
 `scripts/h10b.py disco` writes a copy of the H9 template
 (`test/fixtures/h9/plantilla`) with `\H10R1` and the four binaries of R1
-(`H10DIR.EXE`, `H10FIND.EXE`, `H10EXEC.EXE`, `H10KID.EXE`). It also creates
-the directories that the probes create with `DosCreateDir`, which is a
-provisional entry in os2sel4 (precision 2): `\H10R1\A`, `\H10R1\A\SUB`,
-`\H10R1\F`, `\H10R1\F\SUB`, `\H10A`, `\H10C`, `\H10C\SUB` and `\H10F`. The
-probes create every file themselves, so the disk changes during the run.
+(`H10DIR.EXE`, `H10FIND.EXE`, `H10EXEC.EXE`, `H10KID.EXE`). The probes
+create every other file and, since R4 of Spec SG, every other directory
+themselves, so the disk changes during the run.
 
 ## Cases
 

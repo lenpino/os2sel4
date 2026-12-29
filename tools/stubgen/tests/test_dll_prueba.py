@@ -40,12 +40,14 @@ class DllDePrueba(unittest.TestCase):
         # DosExit (234) is exported through its wrapper (decision 1 of R1): still one entry.
         locales = sorted(e.ordinal for e in doscalls.exports if e.clase == "local")
         # Since Spec H10 (H10b), 255, 264, 265 and 274 (guest/doscalls/dirs.c) and 228 (searchp.c).
-        # Since Spec SG (R2), 110, 223, 259 and 279 (guest/doscalls/fileman.c); since R3, 218, 219 and 271.
-        self.assertEqual(locales, [110, 218, 219, 223, 228, 255, 259, 264, 265, 271, 274, 279, 354, 355, 356, 357, 378, 425, 426, 454, 455])
+        # Since Spec SG (R2), 110, 223, 259 and 279 (guest/doscalls/fileman.c); since R3, 218, 219 and 271;
+        # since R4, 226 and 270.
+        self.assertEqual(locales, [110, 218, 219, 223, 226, 228, 255, 259, 264, 265, 270, 271, 274, 279, 354, 355, 356, 357,
+                                   378, 425, 426, 454, 455])
         # Since Spec H6 (R2), the provisional entries of N4 (decision 5 of H6); 357 is local since H7b (R1).
-        # Since H10b, 263, 264, 265, 274 and 275 are no longer provisional, and 270 and 278 are.
+        # Since H10b, 263, 264, 265, 274 and 275 are no longer provisional, and 278 is.
         provisionales = sorted(e.ordinal for e in doscalls.exports if e.clase == "provisional")
-        self.assertEqual(len(provisionales), 5)   # 223, 259 and 279 are local since Spec SG (R2), 218 and 219 since R3
+        self.assertEqual(len(provisionales), 4)   # 223, 259 and 279 are local since Spec SG (R2), 218 and 219 since R3, 270 since R4
         self.assertEqual(exportados, sorted(remotos + locales + provisionales))
 
 

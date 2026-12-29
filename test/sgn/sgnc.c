@@ -1,7 +1,8 @@
 /*
- * Native client of Spec SG, R2 and R3 (D-352): files.remove, files.stat,
- * io.stat, files.rename, files.set_stat and io.set_stat without the facade, over the disk of scripts/sgn.py, and over the volumes ram
- * and bootfs. One boot; one line per datum on COM2, with neutral statuses
+ * Native client of Spec SG, R2 to R4 (D-352): files.remove, files.stat,
+ * io.stat, files.rename, files.set_stat, io.set_stat, files.make_dir and
+ * files.remove_dir without the facade, over the disk of scripts/sgn.py, and
+ * over the volumes ram and bootfs. One boot; one line per datum on COM2, with neutral statuses
  * (os_status_name):
  *   SGN stat name="<path>" st=<st> attr=0x<8 hex> valid=<n> size=<n> allocated=<n>
  *       created=<ns> accessed=<ns> written=<ns>
@@ -11,6 +12,8 @@
  *   SGN rename name="<path>" to="<path>" users=<deny|free|none> st=<st>
  *   SGN set name="<path>" mask=0x<8 hex> attr=0x<8 hex> written=<ns> st=<st>
  *   SGN hset name="<path>" ...     the same, by handle
+ *   SGN mkdir|rmdir name="<path>" st=<st>
+ *   SGN hold|release|list name="<path>" st=<st>    what only the personality may do
  * The first line is «SGN inicio», the last «SGN fin lineas=<n>». scripts/sgn.py
  * checks them. At the end the client faults at H9CN_DIR_FALLO, which the
  * personality waits for (test/h9cn/h9cnper.c, built with the names of sgn).
@@ -251,7 +254,7 @@ static void change(const char *a, const char *b)
 static void refusals(void)
 {
     static const char *const pairs[][2] = {
-        { "/disk", "/disk/X" }, { "/disk/SUB", "/disk/SUB2" }, { "/disk/SUB/EA.TXT", "/disk/SUB/EA2.TXT" },
+        { "/disk", "/disk/X" }, { "/disk/SUB", "/disk/SUB2" }, { "/disk/SUB2", "/disk/SUB" }, { "/disk/SUB/EA.TXT", "/disk/SUB/EA2.TXT" },
         { "/disk/SUB/LONGNA~1.TXT", "/disk/SUB/X" }, { "/disk/SUB/NO.TXT", "/disk/SUB/X" },
         { "/disk/NO/A.TXT", "/disk/NO/B.TXT" }, { "/disk/SUB/RO.TXT", "/disk/NO/B.TXT" },
         { "/disk/SUB/RO.TXT", "/disk/SUB/EA.TXT" }, { "/disk/SUB/RO.TXT", "/disk/RO.TXT" },
@@ -276,6 +279,64 @@ static void refusals(void)
     set_path(sub, ALONE, ATTRS, GEN_FILES_ATTR_HIDDEN, 0);
     stat_path(sub);
     set_path(sub, ALONE, ATTRS, GEN_FILES_ATTR_DIRECTORY, 0);
+}
+
+static void named(const char *what, const char *name, enum os_status st)
+{
+    begin(what, name);
+    put_text("st", os_status_name(st));
+    end();
+}
+
+static void mkdir_it(const char *name)
+{
+    named("mkdir", name, gen_files_make_dir(GEN_SERVER_FILES, name, length(name)));
+}
+
+static void rmdir_it(const char *name)
+{
+    named("rmdir", name, gen_files_remove_dir(GEN_SERVER_FILES, name, length(name)));
+}
+
+/*
+ * R4. The personality holds /disk/DIRS/HELD, as the current directory of a
+ * process, and a search of /disk/DIRS/GONE (test/h9cn/h9cnper.c).
+ */
+static void directories(void)
+{
+    static const char *const made[] = { "/disk", "/disk/DIRS", "/disk/SUB/RO.TXT", "/disk/NO/D", "/disk/SUB/RO.TXT/D",
+                                        "/disk/A|B", "/ram/D", "/bootfs/D", "/none/D", "/disk/DIRS/NEW",
+                                        "/disk/DIRS/new", "/disk/DIRS/NEW/IN" };
+    static const char *const removed[] = { "/disk", "/disk/SUB/RO.TXT", "/disk/DIRS/NO", "/disk/NO/D", "/bootfs/sgnc",
+                                           "/none/D", "/disk/DIRS", "/disk/DIRS/HELD", "/disk/DIRS/NEW" };
+    char entry[16];
+    uint32_t h = 0, next = 0, last = 0, attr = 0, valid = 0, n = 0, i;
+    uint64_t file = 0, size = 0, allocated = 0, written = 0;
+    const char *const gone = "/disk/DIRS/GONE";
+
+    for (i = 0; i < sizeof made / sizeof made[0]; i++)
+        mkdir_it(made[i]);
+    for (i = 0; i < sizeof removed / sizeof removed[0]; i++)
+        rmdir_it(removed[i]);
+    rename_it("/disk/DIRS/HELD", "/disk/DIRS/X", "deny");
+    rename_it("/disk/DIRS", "/disk/X", "deny");             /* above a protected directory */
+    rename_it("/disk/DIRS/NEW", "/disk/DIRS/NEW/IN/X", "none");
+    rename_it("/disk/DIRS/NEW", "/disk/X", "none");
+    rename_it("/disk/DIRS/NEW", "/disk/DIRS/NEW2", "none");
+    stat_path("/disk/DIRS/NEW2/IN");
+    rmdir_it("/disk/DIRS/NEW2/IN");
+    rmdir_it("/disk/DIRS/NEW2");
+    stat_path("/disk/DIRS/NEW2");
+    /* The holds of the processes are of the personality: 1 may be a number of one. */
+    named("hold", gone, gen_files_hold(GEN_SERVER_FILES, os_procid(1), GEN_FILES_HOLD_DIRECTORY, gone, length(gone),
+                                       &h, &file, &size));
+    named("release", gone, gen_files_release(GEN_SERVER_FILES, os_procid(1), 1));
+    named("list", gone, gen_files_list(GEN_SERVER_FILES, os_procid(1), 1, 0, 0, 0, &next, &last, &attr, &size,
+                                       &allocated, &valid, &written, entry, sizeof entry, &n));
+    /* A search protects nothing. The new directory takes the name, the entry and the cluster of the old one. */
+    rmdir_it(gone);
+    mkdir_it(gone);
+    mkdir_it("/disk/DIRS/GONE/WRONG");
 }
 
 static struct objclient_ent routes[GEN_MAX_HANDLES];
@@ -326,6 +387,7 @@ int main(void)
         set_handle("console", os_handle_make(H9CN_HANDLE_CONSOLA, 0), ATTRS, 0, 0);
         set_handle("pipe", hw, ATTRS, 0, 0);
         set_handle("closed", os_handle_make(77, 0), ATTRS, 0, 0);
+        directories();
         kal42_puts("SGN fin lineas=");
         kal42_put_dec(lines + 1);
         kal42_puts("\n");

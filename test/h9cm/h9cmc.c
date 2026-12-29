@@ -167,7 +167,7 @@ static void list_phase(const char *id)
         uint64_t size, allocated, written;
         char name[64];
 
-        require(id, gen_files_list(GEN_SERVER_FILES, cursor, dir, sizeof dir - 1, &next, &end, &attr, &size,
+        require(id, gen_files_list(GEN_SERVER_FILES, os_procid(0), 0, cursor, dir, sizeof dir - 1, &next, &end, &attr, &size,
                                    &allocated, &valid, &written, name, sizeof name, &len), 0, 0);
         cursor = next;
         calls++;
