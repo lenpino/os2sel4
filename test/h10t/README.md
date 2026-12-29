@@ -87,9 +87,11 @@ difference fails, and no rule is added to make a run pass.
   runs them with E:\ as the current directory.
 - `H10KID cd` changes the drive and the directory of the child; `CD` and
   `CD E:` show that the interpreter keeps its own.
-- `ECHO lleno> E:\H10R1\LLENO\NUEVO.TXT`: error 82 (D-339, 5). The host
-  checks that the cluster of `LLENO` is equal to the one before the boot
-  and that `NUEVO.TXT` does not exist.
+- `ECHO lleno> E:\H10R1\LLENO\NUEVO.TXT`: the directory grows by one cluster
+  (Spec SG, 4.6; D-352, 9). The host checks the bytes of `NUEVO.TXT`, that the
+  second cluster of `LLENO` holds only its entry, and that the first one is
+  equal to the one before the boot. Until R4 of Spec SG the session gave error
+  82 there (D-339, 5, replaced by D-352).
 - `ECHO x | H10KID r s2.interno > E:\NOPIPE.TXT`: the error of S1 for an
   internal command in a pipe; the host checks that `NOPIPE.TXT` does not
   exist, and the session asks `TYPE` for it.
