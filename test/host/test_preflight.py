@@ -309,6 +309,30 @@ class RealTree(Base):
             for c in (c for c in conditions if c["tipo"] == name):
                 self.assertEqual(preflight.TYPES[name][0](c, preflight.Context(ROOT)), [], c["id"])
 
+    def test_docker_credenciales(self):
+        """The credential helper of Docker Desktop blocks, only on macOS, and its commands solve it."""
+        c = next(c for c in preflight.load_catalog(ROOT / "scripts/preflight.toml") if c["id"] == "docker-credenciales")
+        home, tools = self.tmp / "home", self.tmp / "bin"
+        (home / ".docker/contexts/meta").mkdir(parents=True)
+        tools.mkdir()
+        config = home / ".docker/config.json"
+        config.write_text('{"auths": {"x": {}}, "credsStore": "desktop", "currentContext": "desktop-linux"}')
+        old = dict(os.environ)
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(old)))
+        os.environ.update(HOME=str(home), PATH=f"{tools}:{old['PATH']}")
+        os.environ.pop("DOCKER_CONFIG", None)
+        for system, blocked in (("Linux", 0), ("Darwin", 1)):
+            (tools / "uname").write_text(f"#!/bin/sh\necho {system}\n")
+            (tools / "uname").chmod(0o755)
+            found = preflight.check_comando(c, self.ctx())
+            self.assertEqual(len(found), blocked)
+        subprocess.run(["bash", "-c", found[0]["comandos"][0]], cwd=self.root, check=True)
+        os.environ["DOCKER_CONFIG"] = str(self.root / "out/docker-config")
+        self.assertEqual(preflight.check_comando(c, self.ctx()), [])
+        self.assertEqual(json.loads((self.root / "out/docker-config/config.json").read_text()),
+                         {"currentContext": "desktop-linux"})
+        self.assertTrue((self.root / "out/docker-config/contexts/meta").is_dir())
+
     def test_ci_no_empieza(self):
         """The real ci.sh, with a condition that fails: exit 3 and out/ci untouched."""
         for name in ("ci.sh", "common.sh", "preflight.py"):

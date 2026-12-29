@@ -108,19 +108,21 @@ def finding(detail, *commands):
 
 def check_comando(c, ctx):
     """«shell» ends with 0 (bash; $ROOT is the repository) and, with «salida», its output matches;
-    with «vacia», every line of its output is a finding."""
+    with «vacia», every line of its output is a finding. «ordenes» are the commands that solve it."""
+    orders = c.get("ordenes", [])
     r = subprocess.run(["bash", "-c", c["shell"]], cwd=ctx.root, env={**os.environ, "ROOT": str(ctx.root)},
                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                        errors="replace", timeout=c.get("limite_s", 30))
     lines = [x for x in r.stdout.splitlines() if x.strip()]
     if r.returncode != 0:
-        return [finding(x) for x in lines] or [finding(f"la orden terminó con {r.returncode} y sin salida")]
+        return [finding(x, *orders) for x in lines] or \
+            [finding(f"la orden terminó con {r.returncode} y sin salida", *orders)]
     if c.get("vacia"):
-        return [finding(x) for x in lines]
+        return [finding(x, *orders) for x in lines]
     if "salida" in c:
         wanted = ctx.expand(c["salida"])
         if not re.search(wanted, r.stdout.strip()):
-            return [finding(f"se obtuvo «{' | '.join(lines[:3])}» y se esperaba «{wanted}»")]
+            return [finding(f"se obtuvo «{' | '.join(lines[:3])}» y se esperaba «{wanted}»", *orders)]
     return []
 
 
@@ -433,7 +435,7 @@ def check_fechas(c, ctx):
 
 
 TYPES = {   # type: (function, required parameters, optional parameters)
-    "comando": (check_comando, {"shell"}, {"salida", "vacia", "limite_s"}),
+    "comando": (check_comando, {"shell"}, {"salida", "vacia", "limite_s", "ordenes"}),
     "archivos": (check_archivos, {"rutas"}, set()),
     "texto": (check_texto, {"archivos"}, {"exigido", "prohibido"}),
     "programas": (check_programas, {"nombres"}, set()),

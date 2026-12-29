@@ -258,14 +258,44 @@ acepta = "usuario"
 id = "docker"
 titulo = "Docker responde"
 tipo = "comando"
-shell = "docker info --format 'servidor {{.ServerVersion}}'"
+# Not «docker info»: it can call the credential helper (see docker-credenciales).
+shell = "docker version --format 'servidor {{.Server.Version}}'"
 salida = '^servidor \d'
 nivel = "bloquea"
 donde = "host"
 porque = "Todos los pasos de compilación y análisis corren en el contenedor."
 antecedente = "docs/conocimiento/T1-R4/continuacion.md: el primer arranque se detuvo porque el socket de Docker no existía."
 resuelve = "agente"
-pasos = ["En macOS, inicie Docker Desktop con «open -a Docker» y espere a que «docker info» responda."]
+pasos = [
+    "En macOS, inicie Docker Desktop con «open -a Docker» y espere hasta dos minutos a que «docker version» responda.",
+    "Si queda a medio arrancar, pida al usuario que lo abra: el 29 de diciembre de 2026 solo funcionó así.",
+]
+
+[[condicion]]
+id = "docker-credenciales"
+titulo = "Docker no usa el auxiliar de credenciales de Docker Desktop"
+tipo = "comando"
+# Reads the configuration and does not run the helper: running it is what
+# makes macOS ask.
+shell = '''[ "$(uname)" = Darwin ] || exit 0
+f=${DOCKER_CONFIG:-$HOME/.docker}/config.json
+[ -f "$f" ] || exit 0
+! grep -qE '"[^"]+"[[:space:]]*:[[:space:]]*"desktop"' "$f" || { echo "$f usa docker-credential-desktop"; exit 1; }'''
+ordenes = [
+    '''mkdir -p out/docker-config && cp -R ~/.docker/contexts ~/.docker/cli-plugins out/docker-config/ 2>/dev/null; python3 -c 'import json,os; c=json.load(open(os.path.expanduser("~/.docker/config.json"))); json.dump({k: c[k] for k in ("currentContext", "cliPluginsExtraDirs") if k in c}, open("out/docker-config/config.json", "w"))' ''',
+    'export DOCKER_CONFIG="$PWD/out/docker-config"',
+]
+nivel = "bloquea"
+donde = "host"
+porque = "Cada compilación abre ese programa. Si lo lanza un agente, macOS pide permiso y la compilación queda detenida hasta que alguien responde."
+antecedente = "29 de diciembre de 2026, R5 de SG en el iMac: 111 procesos detenidos, 131 s por compilación en vez de 9 s, y una corrida de 3 horas en vez de 1."
+resuelve = "agente"
+pasos = [
+    "Cree una configuración temporal con la primera orden. No contiene credenciales; las imágenes del proyecto son públicas.",
+    "Repita ci.sh con DOCKER_CONFIG definida, en la misma terminal u orden: cada orden nueva del agente empieza sin ella.",
+    "No cambie ~/.docker ni los permisos de macOS.",
+]
+acepta = "agente"
 
 [[condicion]]
 id = "programas-del-host"
