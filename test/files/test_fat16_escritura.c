@@ -524,7 +524,7 @@ static void modo_lectura(void)
     CHECK_EQ(abrir_p(P1, 1, "/disk/H9A.TXT", REEMPLAZA, W, 100, NULL), OS_ACCESS_DENIED);
     /* The operations of the PFS refuse by themselves, below the LFS. */
     CHECK_EQ(files_existe(&fs, "/disk/H9A.TXT", 13, &id), OS_OK);
-    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "X.TXT", 5, &id), OS_ACCESS_DENIED);
+    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "X.TXT", 5, 0, &id), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.quitar(pfs.ctx, 0), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.crecer(pfs.ctx, 0, 5000), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.truncar(pfs.ctx, 0), OS_ACCESS_DENIED);
@@ -873,7 +873,7 @@ static void orden(void)
     CHECK_EQ(ram.nzonas - m, 1);
     CHECK_EQ(ram.zonas[m], Z_DATOS);
     m = ram.nzonas;
-    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "NUEVO.TXT", 9, &id), OS_OK);
+    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "NUEVO.TXT", 9, 0, &id), OS_OK);
     CHECK_EQ(ram.nzonas - m, 2);   /* the end mark in the next entry, then the entry (BUG-021) */
     CHECK_EQ(ram.zonas[m], Z_RAIZ);
     CHECK_EQ(ram.zonas[m + 1], Z_RAIZ);
@@ -2741,7 +2741,7 @@ static void pfs_bounds(void)
     CONSISTENTE();
 
     /* Empty file: 0 and 0 OK, 0 and 1 INTERNAL, for both. */
-    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "VACIO.TXT", 9, &empty), OS_OK);
+    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "VACIO.TXT", 9, 0, &empty), OS_OK);
     CHECK_EQ(pfs.tam(pfs.ctx, empty), 0);
     memcpy(copy, ram.d, (size_t)DISCO * BLQ_SECTOR);
     esc = ram.escrituras;

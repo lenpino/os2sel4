@@ -160,9 +160,9 @@ static enum os_status tarde_buscar(void *ctx, uint32_t dir, const char *n, uint3
     return st;
 }
 
-static enum os_status tarde_crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id)
+static enum os_status tarde_crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep, uint32_t *id)
 {
-    enum os_status st = tarde_real.crear(ctx, dir, n, largo, id);
+    enum os_status st = tarde_real.crear(ctx, dir, n, largo, keep, id);
 
     tarde_recordar(st, n, largo, id);
     return st;

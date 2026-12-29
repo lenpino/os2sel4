@@ -284,8 +284,11 @@ December 2026); the rest of the file is not translated.
 - **Rename.** One write, as a file. A target below the directory itself gives
   `OS_INVALID_REQUEST`; another directory, `OS_NOT_SUPPORTED`.
 - **A full subdirectory grows** by one cluster of zeros, when a file or a directory is
-  made in it, up to 65 536 entries. The new cluster is not counted in the reservations of
-  the opens (D-255): like any allocation, it can leave less space for them.
+  made in it, up to 65 536 entries.
+- **Reservations.** The cluster of a new directory, and the one of a directory that grows,
+  never take the space that a write in progress has reserved (D-255, 3), nor the one of the
+  file that is made: `OS_NO_MEMORY`, with nothing written. The LFS passes to `crear` and
+  `make_dir` how many bytes must stay free, and the PFS, which knows what it takes, compares.
 - **Two kinds of hold.** `HOLD_DIRECTORY` protects a directory: its removal, and the
   rename of it or of a directory above it, give `OS_BUSY` to every client.
   `HOLD_SEARCH` protects nothing. It follows its directory through a rename, and the

@@ -242,7 +242,7 @@ static void step(void)
     }
     st = told(pfs.buscar(pfs.ctx, dir, name, (uint32_t)strlen(name), &id, &attr));
     if (st == OS_NOT_FOUND)
-        st = told(pfs.crear(pfs.ctx, dir, name, (uint32_t)strlen(name), &id));
+        st = told(pfs.crear(pfs.ctx, dir, name, (uint32_t)strlen(name), 0, &id));
     if (st != OS_OK)
         return;
     size = pfs.tam(pfs.ctx, id);

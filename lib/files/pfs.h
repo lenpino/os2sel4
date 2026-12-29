@@ -138,12 +138,18 @@ struct files_pfs {
      * OS_NOT_FOUND.
      */
     enum os_status (*buscar)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id, uint32_t *attr);
+    /*
+     * keep, in crear and make_dir: bytes of the free space that the request must
+     * leave free, the ones that the LFS promised to others (D-255, 3). It counts
+     * only if the request takes space for a directory. The PFS answers it because
+     * only the PFS knows what a directory takes.
+     */
     /* An empty file named n in the directory dir (the caller checked that none
      * exists): OS_OK and *id, with one use, or the status of the failure
      * (OS_NO_MEMORY without a free entry in ram, or without space for the
      * directory to grow; OS_DIRECTORY_FULL for a directory that cannot grow).
      * Not called on a read-only volume. */
-    enum os_status (*crear)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id);
+    enum os_status (*crear)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep, uint32_t *id);
     /*
      * An empty directory named n in the directory dir (Spec SG, R4; 4.6). The
      * caller checked that no entry has that name. Its entry is written last, so
@@ -152,7 +158,7 @@ struct files_pfs {
      * with nothing written; or the status of another failure. Null if the
      * volume has no directories, or is read-only.
      */
-    enum os_status (*make_dir)(void *ctx, uint32_t dir, const char *n, uint32_t largo);
+    enum os_status (*make_dir)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep);
     /*
      * OS_OK if the directory id holds nothing (Spec SG, R4), or OS_NOT_EMPTY; or
      * OS_ACCESS_DENIED if it holds something that no enumeration shows and that

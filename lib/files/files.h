@@ -264,7 +264,8 @@ enum os_status files_list_hold(const struct files_fs *fs, os_procid_t proc, uint
  * OS_ALREADY_EXISTS (an entry has the name, or it is the root); OS_ACCESS_DENIED
  * (a read-only volume); OS_NOT_SUPPORTED (a volume without directories);
  * OS_DIRECTORY_FULL (its parent has no free entry and cannot grow);
- * OS_NO_MEMORY (no space); or the statuses of files_existe but OS_NOT_FOUND.
+ * OS_NO_MEMORY (no space, apart from what the writes in progress reserved: D-255,
+ * 3); or the statuses of files_existe but OS_NOT_FOUND.
  * Every check comes before the first write.
  */
 enum os_status files_make_dir(struct files_fs *fs, const char *ruta, uint32_t largo);

@@ -339,6 +339,77 @@ static void last_entry_of_a_cluster(void)
     }
 }
 
+/* Leaves n free clusters in the volume. */
+static void leave_free(uint32_t n)
+{
+    uint32_t c;
+
+    for (c = 2; c < fat.clusters + 2u; c++) {
+        if (fat_value(FAT1, c) != 0)
+            continue;
+        if (n > 0)
+            n--;
+        else
+            fat_both(c, 0xFFF7);
+    }
+    forget_copies();
+    fat.free_known = 0;
+}
+
+/*
+ * A directory never takes the space that a write in progress reserved (D-255, 3; review of R4,
+ * 2.2). The write has two parts of one cluster; the other process asks between them.
+ */
+static void directory_and_reservations(void)
+{
+    static const struct {
+        int full, file;
+        uint32_t takes;    /* clusters of the request */
+    } cases[] = { { 0, 0, 1 }, { 1, 0, 2 }, { 1, 1, 1 } };
+    static uint8_t data[CLUSTER_BYTES];
+    uint32_t k, spare, writes;
+    uint64_t n;
+
+    memset(data, 'D', sizeof data);
+    for (k = 0; k < sizeof cases / sizeof cases[0]; k++) {
+        for (spare = 0; spare <= cases[k].takes; spare++) {
+            enum os_status want = spare == cases[k].takes ? OS_OK : OS_NO_MEMORY, st;
+
+            prepare();
+            if (cases[k].full)
+                fill_sub();
+            leave_free(2 + spare);
+            CHECK_EQ(open_h(1, "/disk/W.TXT", CREATE, RW), OS_OK);
+            CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), data, sizeof data, 2 * sizeof data, 0, &n), OS_OK);
+            writes = disk.writes;
+            if (cases[k].file) {
+                st = open_p(P2, 2, "/disk/SUB/NEW", CREATE, RW, 0);
+                files_cerrar(&fs, P2, hd(2));
+            } else {
+                st = mk("/disk/SUB/NEW");
+            }
+            CHECK_EQ(st, want);
+            CHECK(want == OS_OK || disk.writes == writes);
+            CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), data, sizeof data, 2 * sizeof data, sizeof data,
+                                    &n), OS_OK);
+            CHECK_EQ(n, sizeof data);
+            files_cerrar(&fs, P1, hd(1));
+            CHECK_EQ(uses_total(), 0);
+        }
+    }
+    /* A file made with a size in a full directory: with no room for both, nothing is written. */
+    for (spare = 0; spare < 2; spare++) {
+        prepare();
+        fill_sub();
+        leave_free(2 + spare);
+        disk.writes = 0;
+        CHECK_EQ(open_p(P1, 1, "/disk/SUB/NEW", CREATE, RW, 2 * CLUSTER_BYTES), spare ? OS_OK : OS_NO_MEMORY);
+        CHECK(spare || disk.writes == 0);
+        files_cerrar(&fs, P1, hd(1));
+        CHECK_EQ(uses_total(), 0);
+    }
+}
+
 /* The two FAT sectors of the old last cluster and of the new one: the end mark is written before the link. */
 static void grow_two_fat_sectors(void)
 {
@@ -861,6 +932,7 @@ int main(void)
     PRUEBA(grow_directory);
     PRUEBA(grow_two_fat_sectors);
     PRUEBA(last_entry_of_a_cluster);
+    PRUEBA(directory_and_reservations);
     PRUEBA(remove_directory);
     PRUEBA(remove_refusals);
     PRUEBA(rename_directory);

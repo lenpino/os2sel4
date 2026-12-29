@@ -316,7 +316,7 @@ static void identity_table_full(void)
     }
     disk.writes = 0;
     CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "H9A.TXT", 7, &id, &attr), OS_QUOTA_EXCEEDED);
-    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "Z.TXT", 5, &id), OS_QUOTA_EXCEEDED);
+    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "Z.TXT", 5, 0, &id), OS_QUOTA_EXCEEDED);
     CHECK_EQ(disk.writes, 0);
     CHECK_EQ(exists("/disk/SUB/A.TXT", &k), OS_QUOTA_EXCEEDED);
     for (k = 0; k < FAT16_IDS_MAX; k++)

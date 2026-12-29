@@ -1169,9 +1169,10 @@ static enum os_status next_entry(struct files_fat16 *f, const struct dir_pos *p,
 
 /*
  * The cluster that a directory takes, in *c: the first free one, as in crecer.
- * NO_MEMORY, with nothing written, unless the volume has n free ones.
+ * NO_MEMORY, with nothing written, unless the volume has n free ones and, apart
+ * from them, the keep bytes of pfs.h.
  */
-static enum os_status find_cluster(struct files_fat16 *f, uint32_t n, uint32_t *c)
+static enum os_status find_cluster(struct files_fat16 *f, uint32_t n, uint64_t keep, uint32_t *c)
 {
     enum os_status st;
 
@@ -1179,7 +1180,7 @@ static enum os_status find_cluster(struct files_fat16 *f, uint32_t n, uint32_t *
     fat_soltar(&f->fat_b);
     if ((st = know_free(f)) != OS_OK)
         return st;
-    if (f->free_clusters < n)
+    if (f->free_clusters < n || (uint64_t)(f->free_clusters - n) * bytes_por_cluster(f) < keep)
         return OS_NO_MEMORY;
     if ((st = siguiente_libre(f, f->hint, c)) != OS_OK)
         return st;
@@ -1249,18 +1250,19 @@ static enum os_status find_free(struct files_fat16 *f, uint32_t clus0, struct fr
 /*
  * One more cluster, of zeros, for the full subdirectory of w (Spec SG, 4.6;
  * D-352, 9), whose first entry becomes w. The volume must have n free
- * clusters, what the whole request takes: NO_MEMORY, with nothing written.
+ * clusters, what the whole request takes, and keep bytes more: NO_MEMORY, with
+ * nothing written.
  * DIRECTORY_FULL for the root, which has a fixed place (p. 22), and for a
  * directory that would pass 65 536 entries (p. 25).
  */
-static enum os_status grow_dir(struct files_fat16 *f, struct free_entry *w, uint32_t n)
+static enum os_status grow_dir(struct files_fat16 *f, struct free_entry *w, uint32_t n, uint64_t keep)
 {
     uint32_t c = 0;
     enum os_status st;
 
     if (w->p.clus0 == 0 || w->p.e + f->sec_por_cluster * DIR_POR_SECTOR > DIR_ENTRIES_MAX)
         return OS_DIRECTORY_FULL;
-    if ((st = find_cluster(f, n, &c)) != OS_OK)
+    if ((st = find_cluster(f, n, keep, &c)) != OS_OK)
         return st;
     if ((st = ceros_en_cluster(f, c, 0)) != OS_OK)
         return st;
@@ -1324,7 +1326,7 @@ static enum os_status write_new_entry(struct files_fat16 *f, const struct free_e
  * only the directory is written. QUOTA_EXCEEDED, before anything is written,
  * with the table of identities full.
  */
-static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id)
+static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep, uint32_t *id)
 {
     struct files_fat16 *f = ctx;
     struct free_entry w;
@@ -1341,7 +1343,7 @@ static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t lar
     *id = IDENTITY(clus0, w.p.e + (st == OS_OK ? w.k : 0));
     if (!slot_available(f, *id))
         return OS_QUOTA_EXCEEDED;
-    if (st == OS_DIRECTORY_FULL && (st = grow_dir(f, &w, 1)) != OS_OK)
+    if (st == OS_DIRECTORY_FULL && (st = grow_dir(f, &w, 1, keep)) != OS_OK)
         return st;
     if ((st = write_new_entry(f, &w, corto, ATTR_ARCHIVE, 0)) != OS_OK)
         return st;
@@ -1355,7 +1357,7 @@ static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t lar
  * failure can leave a lost cluster, or the parent one cluster longer, but never
  * an entry without its directory.
  */
-static enum os_status make_dir(void *ctx, uint32_t dir, const char *n, uint32_t largo)
+static enum os_status make_dir(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep)
 {
     static const char dot[11] = {'.', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
     static const char dot_dot[11] = {'.', '.', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
@@ -1371,10 +1373,10 @@ static enum os_status make_dir(void *ctx, uint32_t dir, const char *n, uint32_t 
         return st;
     st = find_free(f, clus0, &w);
     if (st == OS_DIRECTORY_FULL)
-        st = grow_dir(f, &w, 2);   /* the cluster of the parent and the one of the new directory */
+        st = grow_dir(f, &w, 2, keep);   /* the cluster of the parent and the one of the new directory */
     if (st != OS_OK)
         return st;
-    if ((st = find_cluster(f, 1, &c)) != OS_OK)
+    if ((st = find_cluster(f, 1, keep, &c)) != OS_OK)
         return st;
     if ((st = ceros_en_cluster(f, c, BLQ_SECTOR)) != OS_OK)
         return st;
@@ -1991,8 +1993,9 @@ static enum os_status libre(void *ctx, uint64_t *bytes)
 
 /* --- Interface: the read-only mode (D-334, 12) ----------------------------------------- */
 
-static enum os_status crear_lectura(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id)
+static enum os_status crear_lectura(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep, uint32_t *id)
 {
+    (void)keep;
     (void)ctx;
     (void)dir;
     (void)n;

@@ -446,6 +446,7 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
     uint32_t acc = modo & FILES_ACCESO_MASCARA, n = modo & FILES_NIEGA_MASCARA, i, id = 0, attr = 0;
     uint32_t o = FILES_MAX_ABIERTOS, act;
     const struct files_pfs *pfs = &fs->vol[vol].pfs;
+    uint64_t toma = 0;   /* bytes of whole units that a new or replaced file takes */
     int existe, held;
     enum os_status st;
 
@@ -494,7 +495,7 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
     }
     /* Size of a new or replaced file: cbFile, against the space of the volume. */
     if (act != GEN_OBJREF_ACTION_EXISTED) {
-        uint64_t antes = existe ? pfs->tam(pfs->ctx, id) : 0, libre = 0, toma = 0;
+        uint64_t antes = existe ? pfs->tam(pfs->ctx, id) : 0, libre = 0;
 
         st = OS_OK;
         if (cbfile > pfs->cap->tam_max || !growth_space(&fs->vol[vol], antes, cbfile, &toma)) {
@@ -508,9 +509,11 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
             goto release;
     }
     /* The status of the PFS, unchanged (D-333, 5): ram answers NO_MEMORY
-     * without a free entry, a FAT volume also a full directory or a failure. */
+     * without a free entry, a FAT volume also a full directory or a failure. A
+     * directory that grows leaves the space of the file and of the writes in
+     * progress (D-255, 3). */
     if (!existe) {
-        if ((st = pfs->crear(pfs->ctx, dir, nombre, nlargo, &id)) != OS_OK)
+        if ((st = pfs->crear(pfs->ctx, dir, nombre, nlargo, fs->vol[vol].reservado + toma, &id)) != OS_OK)
             return st;
         held = 1;
     }
@@ -831,7 +834,8 @@ enum os_status files_make_dir(struct files_fs *fs, const char *ruta, uint32_t la
         if (pfs->cap->solo_lectura)
             st = OS_ACCESS_DENIED;
         else
-            st = pfs->make_dir != 0 ? pfs->make_dir(pfs->ctx, dir, n, n_len) : OS_NOT_SUPPORTED;
+            st = pfs->make_dir != 0 ? pfs->make_dir(pfs->ctx, dir, n, n_len, fs->vol[vol].reservado)
+                                    : OS_NOT_SUPPORTED;
     }
     release_id(fs, vol, dir);
     return st;

@@ -117,13 +117,14 @@ static enum os_status buscar(void *ctx, uint32_t dir, const char *n, uint32_t la
     return OS_NOT_FOUND;
 }
 
-static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id)
+static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep, uint32_t *id)
 {
     struct files_ram *r = ctx;
     struct files_archivo *a;
     uint32_t i;
 
     (void)dir;   /* FILES_ROOT: the only directory */
+    (void)keep;  /* it never grows */
     for (i = 0; i < FILES_MAX_ARCHIVOS && r->arch[i].usado; i++)
         ;
     if (i == FILES_MAX_ARCHIVOS)
