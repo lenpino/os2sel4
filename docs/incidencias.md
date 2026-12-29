@@ -609,6 +609,10 @@ A defect of the tools: a false failure, not a defect of os2sel4.
 - **Second appearance:** 23 December 2026, stage d1 of H10d: also `h8` and
   `h9`, in A and in B. The list of the mitigation is not fixed: compare
   `out/build-*` with the lists of `ci.sh` each time.
+- **Third appearance:** 28 December 2026, R2 of Spec SG: 9 false findings, for
+  `gen_files_const.h` missing. The images rebuilt were `h8`, `h9`, `h9cm` and `i8`
+  in A and in B, and `h10am`, `h10amd`, `h10bi`, `h10ds` and `h10mx` in B. The
+  analysis then passed with no change in the code.
 - **Status:** open. `scripts/ci.sh` does not change.
 
 ## I-14. RF = 1 outside a REP at the gate of H10d, attributed to nested VT-x

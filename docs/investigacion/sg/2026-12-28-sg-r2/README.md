@@ -54,6 +54,15 @@ R3 closes, by the same approval:
    values.
 4. `test_remove.c` has the cases of section 2.2 of the review.
 
+## `scripts/ci.sh`
+
+The five steps pass in the iMac, but not in one run. The first run passed
+`test-host`, `build-A` and `build-B`, and failed in `analisis` because of I-13
+(`docs/incidencias.md`). After the old images were rebuilt, `check-analisis.sh` and
+`check-arquitectura.sh` ended with 0: no new finding. No versioned file changed
+between both. The logs are in `out/ci-sg-r2-intento1/`,
+`out/ci-sg-r2-analisis.log` and `out/ci-sg-r2-arquitectura.log`.
+
 ## Not verified in R2
 
 - `DosSetPathInfo` and `DosSetFileInfo` are of R3, so the files of the probe had

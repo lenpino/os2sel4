@@ -1,7 +1,7 @@
 # Spec SG: file management calls
 
-- Status: **approved** by the promoter on 28 December 2026, with D-352. R1 is closed and
-  R2 is authorized. R3b is deferred and needs its own approval.
+- Status: **approved** by the promoter on 28 December 2026, with D-352. R1 and
+  R2 are closed (`docs/investigacion/sg/2026-12-28-sg-r2/README.md`). R3b is deferred and needs its own approval.
 - Depends on: Spec SC closed (`9b9d7cc`).
 - Applicable decisions: D-04, D-96, D-101, D-162, D-186, D-201, D-255, D-288,
   D-289, D-293, D-318, D-323, D-324, D-325, D-330, D-333, D-334, D-339, D-344,
