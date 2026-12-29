@@ -2,8 +2,9 @@
 
 `DosCreateDir`, `DosDeleteDir`, the rename of a directory inside its parent, the
 protection of current directories, the search bound to its directory and the growth of a
-full subdirectory work in B, and the neutral operations in A and B. **The round waits for
-review.** R3b stays out, and R5 is not started.
+full subdirectory work in B, and the neutral operations in A and B. **Approved by the promoter on
+29 December 2026**, with the corrections of section 7 and the differences of section 3. R3b
+stays out, and R5 is not started.
 
 | Test | Result |
 | --- | --- |
@@ -74,8 +75,8 @@ one more write in each copy of the FAT.
 
 ## 3. Differences with ArcaOS
 
-Every one has a rule with fixed values in `test/sg/image/diferencias.toml`. None is approved
-here.
+Every one has a rule with fixed values in `test/sg/image/diferencias.toml`. The promoter
+accepted them with the round, on 29 December 2026.
 
 **Declared in Spec SG, seen now for directories:**
 
@@ -151,7 +152,7 @@ of their own.
 | Point | Result |
 | --- | --- |
 | 2.1. `make_dir` could write in the chain of another file | Corrected: I-18 of `docs/incidencias.md` |
-| 2.2. A new directory could take the space reserved for a write | Corrected, by the recommendation of the review; the promoter did not decide it yet |
+| 2.2. A new directory could take the space reserved for a write | Corrected, by the recommendation of the review; accepted by the promoter with the round |
 | 2.3. What a failure leaves | The text below |
 
 **2.1.** The cause that the review gives is right, and it was reproduced on the host. The case
