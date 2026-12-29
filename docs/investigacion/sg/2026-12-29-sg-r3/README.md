@@ -16,7 +16,7 @@ The runs are of the iMac of the promoter. `manifiesto.txt` is the COM1 of the fi
 of `sg`, of the commit `b337093`: 11 lines failed there. One came from the order of the rules,
 three from rules that were missing, and seven are the case of section 2. The second run and
 `ci.sh` are of `e820795`, with the same code of the system and the corrected rules. `contraste.txt` is the output of
-`scripts/sg_contrastar.py` over it with the rules of this round.
+`scripts/sg_contrastar.py` over that manifest with the rules of this round.
 
 **What the 1624 equal data contain.** 196 are headers and preparation. 72 are the state
 of the files whose move to another directory is refused. 13 are cases of directories,
