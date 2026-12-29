@@ -107,8 +107,8 @@ names are in the directory, and the order of the others is the same.
 8. **A child that cannot take the hold** of an inherited directory still starts, and its
    directory is not protected. COM2 says «os2: directorio actual sin retener». No run of
    the contrast has that line.
-9. **The growth of a directory** takes a free cluster without looking at the
-   reservations of open files (D-255).
+9. **Reservations.** A new directory, or the growth of one, gives «no space» if it would take
+   the clusters that a write in progress reserved (D-255, 3). ArcaOS was not asked [INF].
 
 **Architecture.** No new difference with OS/2 PPC was found in the text of the spec and the
 code. The private research was not consulted.
@@ -125,7 +125,8 @@ system changed for them.
 
 ## 5. Tests
 
-- **Host.** `test_dirs.c` is new: 14 cases, 10 889 checks. Five operations fail in each
+- **Host.** `test_dirs.c` is new: 16 cases, 11 070 checks with the
+  corrections of section 7. Five operations fail in each
   write, lost or done, and in each read. After each failure the volume is mounted again:
   the request had its whole effect or none, only lost clusters stay, and a search never
   shows another directory. Also: the same name, the same entry and the same cluster used
@@ -142,3 +143,31 @@ system changed for them.
   which is secondary evidence. The values are observed in ArcaOS (`docs/fuentes.md`).
 - `scripts/ci.sh --run` was not run for the round. It is of R5.
 - The cases marked above as not asked to ArcaOS.
+
+## 7. Corrections after the independent review
+
+The review of 29 December 2026 recommends approving R4 with corrections. They are in commits
+of their own.
+
+| Point | Result |
+| --- | --- |
+| 2.1. `make_dir` could write in the chain of another file | Corrected: I-18 of `docs/incidencias.md` |
+| 2.2. A new directory could take the space reserved for a write | Corrected, by the recommendation of the review; the promoter did not decide it yet |
+| 2.3. What a failure leaves | The text below |
+
+**2.1.** The cause that the review gives is right, and it was reproduced on the host. The case
+that `test_dirs.c` did not have is now `last_entry_of_a_cluster`. The other operations of
+`fat16.c` were read, and none has the same pattern.
+
+**2.2.** `crear` and `make_dir` of the PFS get one more argument: the bytes that must stay free.
+The LFS gives the reservations of D-255, and the size of the file that it makes. D-255 does not
+change, and no other part of File Services does. It is one commit, which can be reverted
+alone. Without it, a directory made between two parts of a `DosWrite` left that write partial.
+
+**2.3. The limit of «only lost clusters».** The rule of 4.6 holds: no entry reaches a free
+cluster. But a failure between the two copies of the FAT, in any change of a chain, leaves
+them different. Then `files` refuses to take a cluster whose two copies differ (D-334, 13):
+after a new mount, making a directory or writing a new file can give `CORRUPT`,
+until an external tool repairs the disk. The review saw it with the removal of a directory whose
+write of FAT2 failed. The files that exist can be read, and deleted if their own chain is equal in both
+copies. It is the limit that D-334 accepts, older than R4.
