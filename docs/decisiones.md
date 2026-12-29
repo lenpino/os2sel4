@@ -737,3 +737,9 @@ this record on 28 December 2026. The original text:
 | ID | Decision | Status |
 | --- | --- | --- |
 | D-353 | Objective and principles of the project: the statement above. The other documents cite it and do not copy it. Precisions: (1) **Product.** D-96 stays in force. os2sel4 is a modern implementation of OS/2 on seL4, and not a generic operating system with a compatibility layer; the neutral services and the evolution to 64 bits are part of its architecture. (2) **Criteria.** Every architectural decision also considers robustness, security, testability and ease of diagnosis. (3) **Compatibility.** D-99 and D-178 do not change. (4) **OS/2 PPC.** The discrepancies are treated as the precision of D-186 says, and the knowledge obtained by reverse engineering follows the precisions of D-04 and D-162. The number D-352 is reserved for the spec SG. Relation with OS/2 PPC: it is the main architectural reference. | Approved (28 December 2026) |
+
+### Concurrency and performance
+
+| ID | Decision | Status |
+| --- | --- | --- |
+| D-354 | Exceptions for the AHCI probe (Spec SB; applies D-232 and D-239, as D-314 and D-326). The probe of the image `ahci` is a root task without servers. It creates its notification, its counter thread, its page tables and its frames, and attends the interrupt of the AHCI controller. Two exceptions are added in `docs/reglas-arquitectura.toml`, limited to its file: A4, `seL4_Untyped_Retype`, and A3, `seL4_Wait` and `seL4_Poll`. It is not a precedent for the disk server. The probe stays as versioned evidence; if it is removed, its exceptions leave in the same commit. Relation with OS/2 PPC: not applicable. | Approved (29 December 2026) |
