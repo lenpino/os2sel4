@@ -56,7 +56,7 @@ cc -std=c11 -O2 -Wall -Wextra -Werror -o "$COMPROBADOR" "$ROOT/test/comprobador/
     "$ROOT/test/comprobador/comprobador.c"
 
 rm -f "$DISCO" "$ANTES" "$DISCOS/$IMAGEN-$CONFIG.vmdk"
-python3 -I "$ROOT/scripts/h10b.py" disco "$DISCO" > "$CORRIDA/disco.txt"
+python3 -I "$ROOT/scripts/h10b.py" disco-nativo "$DISCO" > "$CORRIDA/disco.txt"
 cp "$DISCO" "$ANTES"
 sha antes "$DISCO"
 rm -f "$LOG" "$COM1_LOG"

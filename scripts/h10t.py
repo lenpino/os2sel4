@@ -26,8 +26,9 @@ transcripcion compares a transcript with its expected bytes (S2 and S3).
 imagen checks the disk after boot N: the host checker of test/comprobador/,
 the SHA-256 of the binaries of R1 and of SESION.TXT read from the image, and
 the files of the boot. Boot 1: SH.TXT (s1), SH2.TXT (transcripcion), the
-bytes of E:\\ECO.TXT, no E:\\NOPIPE.TXT and no E:\\H10R1\\LLENO\\NUEVO.TXT, and
-the cluster of LLENO\\ equal to the one of ANTES. Boot 2: SH3.TXT
+bytes of E:\\ECO.TXT, no E:\\NOPIPE.TXT, and LLENO\\ grown by one cluster that
+holds only NUEVO.TXT, with its first cluster equal to the one of ANTES (Spec
+SG, 4.6; D-352, 9). Boot 2: SH3.TXT
 (transcripcion), and SAL.TXT, KID.TXT and ECO.TXT with the expected bytes and
 equal to those of IMG1. With --salida, the transcripts are copied there.
 """
@@ -69,6 +70,7 @@ HORA_PUNTOPUNTO = (20 << 11) | (27 << 5)
 HORA_DLL = (19 << 11) | (27 << 5)
 
 LLENO = "H10R1\\LLENO"
+NUEVO = b"lleno\r\n"   # what S2 writes in LLENO\NUEVO.TXT
 
 
 def sha(b):
@@ -143,7 +145,7 @@ def disco(salida):
         d.directorio(padre, nombre)
     for padre, nombre, datos in archivos:
         d.archivo(padre, nombre, datos)
-    # LLENO: «.», «..» and 62 empty files take its 64 entries (D-339, 5).
+    # LLENO: «.», «..» and 62 empty files take its 64 entries.
     for k in range(d.tam // 32 - 2):
         d.archivo(LLENO, f"F{k:02d}.TXT", b"")
     fechar(d.img, entrada_de(d, "H10R1\\G1", "."), HORA_PUNTO)
@@ -379,13 +381,17 @@ def cmd_imagen(args):
             res.falla("imagen: no está E:\\ECO.TXT")
         else:
             contrastar_texto(res, "ECO.TXT", eco, (ESPERADO / "ECO.TXT").read_bytes())
-        for ruta in ("NOPIPE.TXT", f"{LLENO}\\NUEVO.TXT"):
-            (res.ok if buscar(v, ruta) is None else res.falla)(f"imagen: E:\\{ruta} "
-                                                               + ("no existe" if buscar(v, ruta) is None
-                                                                  else "existe"))
+        hay = buscar(v, "NOPIPE.TXT") is not None
+        (res.falla if hay else res.ok)(f"imagen: E:\\NOPIPE.TXT {'existe' if hay else 'no existe'}")
+        nuevo = leer_archivo(v, f"{LLENO}\\NUEVO.TXT")
+        (res.ok if nuevo == NUEVO else res.falla)(f"imagen: E:\\{LLENO}\\NUEVO.TXT={nuevo}, se espera {NUEVO}")
+        cadena = v.cadena(struct.unpack("<H", buscar(v, LLENO)[26:28])[0])
+        segundo = [n for _, n in entradas(v, cadena[1])] if len(cadena) == 2 else None
+        (res.ok if segundo == ["NUEVO.TXT"] else res.falla)(f"imagen: E:\\{LLENO} tiene {len(cadena)} clústeres "
+                                                            f"(se esperan 2); entradas del segundo: {segundo}")
         antes = h9a.Volumen(Path(args.antes).read_bytes())
         igual = cluster_dir(v, LLENO) == cluster_dir(antes, LLENO)
-        (res.ok if igual else res.falla)(f"imagen: el clúster de E:\\{LLENO} "
+        (res.ok if igual else res.falla)(f"imagen: el primer clúster de E:\\{LLENO} "
                                          + ("es igual al de antes del arranque" if igual else "cambió"))
     else:
         datos = transcripcion("H10R1\\SH3.TXT")

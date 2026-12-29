@@ -24,7 +24,6 @@ C:\H10R1
 [C:\H10R1]CD E:
 E:\
 [C:\H10R1]ECHO lleno> E:\H10R1\LLENO\NUEVO.TXT
-H10SH: cannot open E:\H10R1\LLENO\NUEVO.TXT: error 82
 [C:\H10R1]ECHO x | H10KID r s2.interno > E:\NOPIPE.TXT
 H10SH: an internal command cannot be used in a pipe
 [C:\H10R1]TYPE E:\NOPIPE.TXT

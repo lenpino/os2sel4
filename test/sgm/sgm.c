@@ -111,6 +111,7 @@ static void window(char op, const char *size)
 /*
  * Each size of the table with the buffer against the end of the only page of its object, so that one byte too
  * many is an exception; the byte before it is a guard. Size 100 has only the 24 bytes of the table inside.
+ * The file is open only during the calls by handle: a set by path on an open file gives 32 (section 5).
  */
 static void page_end(void)
 {
@@ -124,8 +125,7 @@ static void page_end(void)
     ULONG h, action, i, k, bad = 0;
     FS3 f;
 
-    if (h10_write_file("E:\\PAGE.TXT", "0123456789", 10) != 0 || DosAllocMem((void **)&b, PAGE, PAG_READ | PAG_WRITE | PAG_COMMIT) != 0
-        || DosOpen("E:\\PAGE.TXT", &h, &action, 0, FILE_NORMAL, OPEN_ACTION_OPEN_IF_EXISTS, OPEN_RW_DENYNONE, 0) != 0) {
+    if (h10_write_file("E:\\PAGE.TXT", "0123456789", 10) != 0 || DosAllocMem((void **)&b, PAGE, PAG_READ | PAG_WRITE | PAG_COMMIT) != 0) {
         s0_dec("page", "prepared", 0);
         return;
     }
@@ -143,6 +143,8 @@ static void page_end(void)
             if (k >= 2)
                 for (j = 0; j < t[i].inside && j < sizeof f; j++)
                     at[j] = ((unsigned char *)&f)[j];
+            if (k % 2 && DosOpen("E:\\PAGE.TXT", &h, &action, 0, FILE_NORMAL, OPEN_ACTION_OPEN_IF_EXISTS, OPEN_RW_DENYNONE, 0) != 0)
+                bad++;
             if (k == 0)
                 rc = DosQueryPathInfo("E:\\PAGE.TXT", 1, at, t[i].n);
             else if (k == 1)
@@ -151,6 +153,8 @@ static void page_end(void)
                 rc = DosSetPathInfo("E:\\PAGE.TXT", 1, at, t[i].n, 0);
             else
                 rc = DosSetFileInfo(h, 1, at, t[i].n);
+            if (k % 2)
+                DosClose(h);
             s0_dec(calls[k], t[i].cb, rc);
             bad += rc != want || at[-1] != 0xA5;
             /* The query wrote the size of the file, at its place, only if it succeeded. */
@@ -158,7 +162,6 @@ static void page_end(void)
                 bad += (at[12] == 10) != (want == 0);
         }
     }
-    DosClose(h);
     s0_dec("page", "bad", bad);
 }
 
