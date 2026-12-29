@@ -8,12 +8,14 @@ between directories (R3b) stays out, and R4 is not started.
 | Test | Result |
 | --- | --- |
 | `test-sgn.sh A` and `B` | 110 lines, all expected; A = B; host checker, 0 findings |
-| `test-sg.sh B` | 1624 data equal to ArcaOS; every difference has a rule, after the rules of the first run were corrected |
+| `test-sg.sh B` | 1624 data equal to ArcaOS; 0 without a rule in the second run |
 | `test-h10b.sh B` | every difference classified, as before R3 |
-| `scripts/ci.sh` | pending in the iMac |
+| `scripts/ci.sh` | the five steps pass in one run, with no new finding of the analysis |
 
 The runs are of the iMac of the promoter. `manifiesto.txt` is the COM1 of the first run
-of `sg`, of the commit `b337093`. `contraste.txt` is the output of
+of `sg`, of the commit `b337093`: 11 lines failed there. One came from the order of the rules,
+three from rules that were missing, and seven are the case of section 2. The second run and
+`ci.sh` are of `e820795`, with the same code of the system and the corrected rules. `contraste.txt` is the output of
 `scripts/sg_contrastar.py` over it with the rules of this round.
 
 **What the 1624 equal data contain.** 196 are headers and preparation. 72 are the state
