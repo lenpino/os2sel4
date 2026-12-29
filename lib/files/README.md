@@ -210,6 +210,8 @@ December 2026); the rest of the file is not translated.
   `BLQ_OK` does the copy take the new bytes. No byte waits in memory.
 - **Failures.** A failed write forgets every copy, because what the disk holds is
   in doubt. A failed read adds none.
+  If it was the write of a directory entry, the copy of its size, first cluster and
+  attributes is in doubt too, and is read again before its next use (I-17).
 - **What it costs.** A read failure, or damage of the disk, under a sector that
   has a copy is not seen until that sector is read again. A chain that needs
   more than 32 sectors of the two FATs gets no benefit when it is written; the

@@ -153,6 +153,7 @@ struct fat16_entrada {
     uint16_t primero;   /* DIR_FstClusLO; DIR_FstClusHI is never read (D-330) */
     uint8_t attr;      /* DIR_Attr */
     uint8_t removed;    /* 1 once quitar removed it */
+    uint8_t doubt;      /* 1 after a failed write of its entry: tam, primero and attr are read again before use */
 };
 
 struct files_fat16 {

@@ -665,3 +665,24 @@ A defect of the tools: a false failure, not a defect of os2sel4.
   and which error comes first if the file is also in use. os2sel4 creates the file, as
   before, and gives 32.
 - **Status:** corrected.
+
+## I-17. A write accepted after a failed change of the entry is lost
+
+- **Finding:** two users have a file of the FAT volume open. The second one replaces it, the
+  disk writes the entry but reports an error, and the replacement gives the error. The
+  first one then writes: it got 0, but the bytes went to the old clusters, which the
+  entry no longer has. The data were lost without an error.
+- **Appearance:** 29 December 2026, while the promoter's question on the review of R3 of
+  Spec SG was answered: which decisions use the copy of the metadata in memory. The
+  defect is older than SG. It was reproduced on the host.
+- **Cause:** `fat16.c` keeps the first cluster, the size and the attributes of a file in
+  use. After a write of the entry with an uncertain result, that copy could differ from
+  the disk. The loss of ARCHIVE that the review found has the same cause.
+- **Correction:** a failed write of the entry marks the copy as in doubt, and the next
+  operation on the file reads the entry again before it uses the copy (`settle`).
+  Tests: `test_remove.c` (`entry_in_doubt`) and `test_change.c` (`archive_after_failure`).
+- **Not affected:** the read-only attribute. Every check of it uses the attributes that
+  the lookup by name reads, and a failed write empties the cache of sectors.
+- **What stays:** a replacement whose result is uncertain can leave clusters marked as
+  used that no file has. They take space and damage nothing; the host checker reports them.
+- **Status:** corrected.

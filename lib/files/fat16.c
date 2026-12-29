@@ -498,6 +498,7 @@ static enum os_status take_use(struct files_fat16 *f, uint32_t id, uint32_t lba,
     s->tam = tam;
     s->attr = (uint8_t)attr;
     s->removed = 0;
+    s->doubt = 0;
     return OS_OK;
 }
 
@@ -644,6 +645,39 @@ static enum os_status entry_data(const struct files_fat16 *f, const uint8_t *d, 
     return OS_OK;
 }
 
+/*
+ * A failed write of the entry of s leaves in doubt what the disk holds: the
+ * old entry or the new one. The copy in s is then not used until the entry is
+ * read again (I-17). Every operation on an identity in use calls this
+ * first. It uses f->sector.
+ */
+static enum os_status settle(struct files_fat16 *f, struct fat16_entrada *s)
+{
+    uint32_t clus, tam, at;
+    enum os_status st;
+
+    if (!s->doubt)
+        return OS_OK;
+    if ((st = leer_sector(f, s->lba, SECTOR_META, f->sector)) != OS_OK)
+        return st;
+    if ((st = entry_data(f, f->sector + s->offset, &clus, &tam, &at)) != OS_OK)
+        return st;
+    s->primero = (uint16_t)clus;
+    s->tam = tam;
+    s->attr = (uint8_t)at;
+    s->doubt = 0;
+    return OS_OK;
+}
+
+/* The write of the sector of the entry of s, from f->sector. */
+static enum os_status write_entry(struct files_fat16 *f, struct fat16_entrada *s)
+{
+    enum os_status st = escribir_sector(f, s->lba, f->sector);
+
+    s->doubt = st != OS_OK;
+    return st;
+}
+
 /* --- Interface: lookup and read -------------------------------------------------- */
 
 /*
@@ -704,9 +738,12 @@ static struct fat16_entrada *file_slot(struct files_fat16 *f, uint32_t id)
 
 static uint64_t tam(void *ctx, uint32_t id)
 {
-    const struct fat16_entrada *s = find_slot(ctx, id);
+    struct fat16_entrada *s = find_slot(ctx, id);
 
-    return s != 0 && !s->removed ? s->tam : 0;
+    if (s == 0 || s->removed)
+        return 0;
+    (void)settle(ctx, s);   /* if it fails, the operation that follows tries again and gives its error */
+    return s->tam;
 }
 
 /* The FAT1 entry of cluster c (p. 15 and 16), through the sector of the
@@ -737,16 +774,19 @@ static enum os_status entrada_fat(struct files_fat16 *f, uint32_t c, uint32_t *f
 static enum os_status leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, uint32_t n)
 {
     struct files_fat16 *f = ctx;
-    uint32_t bytes_clus = f->sec_por_cluster * BLQ_SECTOR, c, sig, k = 0, fat_loaded = 0, necesarios;
+    uint32_t bytes_clus = f->sec_por_cluster * BLQ_SECTOR, c, sig, k = 0, fat_loaded = 0, necesarios, doubt;
     uint64_t fin;
-    const struct fat16_entrada *s = file_slot(f, id);
+    struct fat16_entrada *s = file_slot(f, id);
     enum os_status st;
 
     if (n == 0)
         return OS_OK;
+    doubt = s != 0 && s->doubt;   /* the size that the LFS had may be another one */
+    if (s != 0 && (st = settle(f, s)) != OS_OK)
+        return st;
     /* pos + n is not added before the check: it could wrap (Spec H10, H10e, section 6). */
     if (s == 0 || pos > s->tam || n > s->tam - pos)
-        return OS_INTERNAL;   /* not reached: the LFS asks within the size of an id of buscar */
+        return doubt ? OS_IO_ERROR : OS_INTERNAL;   /* INTERNAL is not reached: the LFS asks within the size of an id of buscar */
     fin = pos + n;
     necesarios = (uint32_t)(((uint64_t)s->tam + bytes_clus - 1) / bytes_clus);
     c = s->primero;
@@ -1020,7 +1060,7 @@ static enum os_status reescribir_entrada(struct files_fat16 *f, struct fat16_ent
     poner16(d + DIR_FSTCLUSLO, primero);
     poner32(d + DIR_FILESIZE, tam);
     d[DIR_ATTR] |= ATTR_ARCHIVE;
-    if ((st = escribir_sector(f, s->lba, f->sector)) != OS_OK)
+    if ((st = write_entry(f, s)) != OS_OK)
         return st;
     s->primero = (uint16_t)primero;
     s->tam = tam;
@@ -1043,7 +1083,7 @@ static enum os_status set_archive(struct files_fat16 *f, struct fat16_entrada *s
     if ((st = leer_sector(f, s->lba, SECTOR_META, f->sector)) != OS_OK)
         return st;
     f->sector[s->offset + DIR_ATTR] |= ATTR_ARCHIVE;
-    if ((st = escribir_sector(f, s->lba, f->sector)) == OS_OK)
+    if ((st = write_entry(f, s)) == OS_OK)
         s->attr |= ATTR_ARCHIVE;
     return st;
 }
@@ -1181,6 +1221,8 @@ static enum os_status crecer(void *ctx, uint32_t id, uint64_t nuevo)
 
     if (s == 0)
         return OS_INTERNAL;   /* not reached: the LFS passes an id of buscar or crear */
+    if ((st = settle(f, s)) != OS_OK)
+        return st;
     if (nuevo <= s->tam)
         return OS_OK;
     if (nuevo > UINT32_MAX)
@@ -1261,14 +1303,17 @@ static enum os_status crecer(void *ctx, uint32_t id, uint64_t nuevo)
 static enum os_status escribir(void *ctx, uint32_t id, uint64_t pos, const uint8_t *buf, uint32_t n)
 {
     struct files_fat16 *f = ctx;
-    uint32_t ultimo = 0, k = 0, c, i, bc = bytes_por_cluster(f), v = 0;
+    uint32_t ultimo = 0, k = 0, c, i, bc = bytes_por_cluster(f), v = 0, doubt;
     uint64_t fin, tam_archivo, desde;
     struct fat16_entrada *s = file_slot(f, id);
     enum os_status st;
 
+    doubt = s != 0 && s->doubt;   /* the size that the LFS had may be another one */
+    if (s != 0 && (st = settle(f, s)) != OS_OK)
+        return st;
     /* pos + n is not added before the check: it could wrap (Spec H10, H10e, section 6). */
     if (s == 0 || pos > s->tam || n > s->tam - pos)
-        return OS_INTERNAL;   /* not reached: the LFS writes within the size */
+        return doubt ? OS_IO_ERROR : OS_INTERNAL;   /* INTERNAL is not reached: the LFS writes within the size */
     fin = pos + n;
     if (n == 0)
         return OS_OK;
@@ -1369,6 +1414,8 @@ static enum os_status truncar(void *ctx, uint32_t id)
 
     if (s == 0)
         return OS_INTERNAL;   /* not reached: the LFS passes an id of buscar */
+    if ((st = settle(f, s)) != OS_OK)
+        return st;
     if ((st = palabra_ea(f, s, &ea)) != OS_OK)
         return st;
     if (ea != 0)
@@ -1402,6 +1449,8 @@ static enum os_status quitar(void *ctx, uint32_t id)
 
     if (s == 0)
         return OS_INTERNAL;   /* not reached: the LFS passes an id of crear or buscar */
+    if ((st = settle(f, s)) != OS_OK)
+        return st;
     fat_soltar(&f->fat_a);
     fat_soltar(&f->fat_b);
     if ((st = cadena_exacta(f, s, &ultimo, &k)) != OS_OK)
@@ -1515,12 +1564,14 @@ static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct fil
 static enum os_status stat(void *ctx, uint32_t id, struct files_stat *o)
 {
     struct files_fat16 *f = ctx;
-    const struct fat16_entrada *s = find_slot(f, id);
+    struct fat16_entrada *s = find_slot(f, id);
     const uint8_t *d;
     enum os_status st;
 
     if (s == 0 || s->removed)
         return OS_INTERNAL;   /* not reached: the LFS asks for an id that it uses */
+    if ((st = settle(f, s)) != OS_OK)
+        return st;
     if ((st = leer_sector(f, s->lba, SECTOR_META, f->sector)) != OS_OK)
         return st;
     d = f->sector + s->offset;
@@ -1636,10 +1687,8 @@ static enum os_status set_stat(void *ctx, uint32_t id, uint32_t mask, const stru
         poner16(d + DIR_WRTTIME, wt);
         poner16(d + DIR_WRTDATE, wd);
     }
-    if ((st = escribir_sector(f, s->lba, f->sector)) == OS_OK)
+    if ((st = write_entry(f, s)) == OS_OK)
         s->attr = d[DIR_ATTR];
-    else
-        s->attr &= (uint8_t)~ATTR_ARCHIVE;   /* the disk may have it clear: the next write of data sets it again */
     return st;
 }
 

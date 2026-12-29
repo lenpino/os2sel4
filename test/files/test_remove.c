@@ -250,6 +250,52 @@ static void replace_needs_write(void)
     CONSISTENT();
 }
 
+/* ---- I-17: a failed write of the entry leaves the copy of the size and the first cluster in doubt */
+
+static void entry_in_doubt(void)
+{
+    static const enum fault how[2] = { WRITE_DONE, WRITE_LOST };
+    static const char *const path = "/disk/SUB/A.TXT";
+    struct files_stat s;
+    uint32_t k;
+
+    for (k = 0; k < 2; k++) {
+        /* Another user replaces the file, and the write of the entry, the first one, fails. */
+        prepare();
+        CHECK_EQ(open_h(1, path, OPEN, RW), OS_OK);
+        set_fault(how[k], 1);
+        CHECK_EQ(open_h(2, path, REPLACE, RW), OS_IO_ERROR);
+        set_fault(WRITE_LOST, 0);
+        CHECK_EQ(files_stat_handle(&fs, os_procid_index(P1), hd(1), &s), OS_OK);
+        CHECK_EQ(s.size, how[k] == WRITE_DONE ? 0 : 5);   /* what the disk has */
+        CHECK_EQ(write_all(1, "HOLA"), OS_OK);
+        files_cerrar(&fs, P1, hd(1));
+        mount_disk();
+        CHECK_EQ(files_stat(&fs, path, 15, &s), OS_OK);
+        CHECK_EQ(s.size, how[k] == WRITE_DONE ? 4 : 5);   /* the accepted write is on the disk */
+        CHECK(memcmp(cluster(sub_entry(2)[26] | (uint32_t)sub_entry(2)[27] << 8), "HOLA", 4) == 0);
+    }
+    /* One read fails too: the write gives the error or is done, and the disk agrees with the answer. */
+    for (k = 1; k <= 4; k++) {
+        enum os_status st;
+
+        prepare();
+        CHECK_EQ(open_h(1, path, OPEN, RW), OS_OK);
+        set_fault(WRITE_DONE, 1);
+        CHECK_EQ(open_h(2, path, REPLACE, RW), OS_IO_ERROR);
+        set_fault(READ_FAILS, k);
+        st = write_all(1, "HOLA");
+        CHECK(st == OS_OK || st == OS_IO_ERROR);
+        set_fault(WRITE_LOST, 0);
+        CHECK_EQ(files_stat(&fs, path, 15, &s), OS_OK);
+        CHECK_EQ(s.size, sub_entry(2)[28]);
+        CHECK(st != OS_OK || s.size == 4);
+        CHECK_EQ(write_all(1, "HOLA"), OS_OK);
+        files_cerrar(&fs, P1, hd(1));
+    }
+    CHECK_EQ(uses_total(), 0);
+}
+
 /* ---- extended attributes and long names (Spec SG, 4.6 and 4.7) */
 
 static uint8_t sum_of(const uint8_t *name)
@@ -492,6 +538,7 @@ int main(void)
     PRUEBA(removable_in_use);
     PRUEBA(read_only);
     PRUEBA(replace_needs_write);
+    PRUEBA(entry_in_doubt);
     PRUEBA(not_whole);
     PRUEBA(failure_in_each_access);
     PRUEBA(metadata);
