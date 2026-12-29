@@ -1137,7 +1137,9 @@ static enum os_status write_end_mark(struct files_fat16 *f, uint32_t lba, uint32
 /*
  * The place of the entry after the one at index k of the sector of p, in
  * the same directory: *hay 0 if the directory ends there (the last entry of
- * the root, or of the last cluster of a subdirectory).
+ * the root, or of the last cluster of a subdirectory). The request can have
+ * used the FAT buffer since p stopped (know_free reads the whole FAT1 through
+ * it), so the sector that p says is there is not trusted.
  */
 static enum os_status next_entry(struct files_fat16 *f, const struct dir_pos *p, uint32_t lba, uint32_t k,
                                         uint32_t *has_next, uint32_t *next_lba, uint32_t *next_offset)
@@ -1151,6 +1153,7 @@ static enum os_status next_entry(struct files_fat16 *f, const struct dir_pos *p,
         *next_offset = (k + 1) * DIR_ENTRADA;
         return OS_OK;
     }
+    q.fat_loaded = 0;
     if ((st = dir_next(f, &q)) != OS_OK)
         return st;
     st = dir_lba(f, &q, next_lba);

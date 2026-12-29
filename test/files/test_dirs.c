@@ -109,17 +109,22 @@ static uint32_t free_cluster(void)
     return c;
 }
 
-/* Fills SUB, 128 entries, with empty files. */
-static void fill_sub(void)
+/* Fills the entries of SUB up to the entry `end`, of its 128, with empty files. */
+static void fill_sub_to(uint32_t end)
 {
-    char n[12];
+    char n[24];
     uint32_t e;
 
-    for (e = 4; e < 128; e++) {
+    for (e = 4; e < end; e++) {
         snprintf(n, sizeof n, "F%03u    TXT", (unsigned)e);
         put_entry(sub_entry(e), n, 0x20, 0, 0);
     }
     forget_copies();
+}
+
+static void fill_sub(void)
+{
+    fill_sub_to(128);
 }
 
 /* 1 if the only damage is lost clusters and copies of the FAT that differ. */
@@ -278,6 +283,60 @@ static void grow_directory(void)
     fill_sub();
     REFUSED(mk("/disk/SUB/D"), OS_DIRECTORY_FULL);
     REFUSED(open_h(1, "/disk/SUB/D", CREATE, RW), OS_DIRECTORY_FULL);
+}
+
+/*
+ * The new entry is the last one of a cluster (review of R4, 2.1). The next cluster of the
+ * directory comes from the FAT, whose buffer the count of the free clusters also uses: SUB has a
+ * third cluster or not, the count is known or not, and the last sector of the FAT, the one that
+ * the count leaves in the buffer, has the chain of a file at the place of cluster 18.
+ */
+static void last_entry_of_a_cluster(void)
+{
+    uint32_t known, third, file, next, victim = 3000, tail, d = 0, k;
+    uint64_t space = 0;
+
+    for (known = 0; known < 2; known++) {
+        for (third = 0; third < 2; third++) {
+            for (file = 0; file < 2; file++) {
+                prepare();
+                fill_sub_to(127);
+                tail = (fat.clusters + 1u) / 256u * 256u + 18u;
+                CHECK(tail < fat.clusters + 2u && fat_value(FAT1, tail) == 0 && fat_value(FAT1, victim) == 0);
+                fat_both(tail, victim);
+                fat_both(victim, 0xFFFF);
+                put_entry(root_entry(first_free_root_entry()), "TAIL    BIN", 0x20, tail, 2u * CLUSTER_BYTES);
+                memset(cluster(tail), 'T', CLUSTER_BYTES);
+                memset(cluster(victim), 'V', CLUSTER_BYTES);
+                next = 3001;
+                if (third) {
+                    fat_both(18, next);
+                    fat_both(next, 0xFFFF);
+                    memset(cluster(next), 0, CLUSTER_BYTES);
+                    memset(cluster(next) + 32, 0xAA, 32);   /* a residual entry after the end */
+                }
+                mount_disk();
+                if (known)
+                    CHECK_EQ(pfs.libre(pfs.ctx, &space), OS_OK);
+                CHECK_EQ(fat.free_known, known);
+                disk.writes = 0;
+                if (file) {
+                    CHECK_EQ(open_h(1, "/disk/SUB/NEW", CREATE, RW), OS_OK);
+                    files_cerrar(&fs, P1, hd(1));
+                } else {
+                    CHECK_EQ(mk("/disk/SUB/NEW"), OS_OK);
+                }
+                CHECK_EQ(disk.writes, (file ? 1u : 4u + 3u) + third);   /* the end mark only with a next entry */
+                CHECK_EQ(exists("/disk/SUB/NEW", &d), OS_OK);
+                CHECK(memcmp(sub_entry(127), "NEW        ", 11) == 0);
+                for (k = 0; k < CLUSTER_BYTES && cluster(victim)[k] == 'V' && cluster(tail)[k] == 'T';)
+                    k++;
+                CHECK_EQ(k, CLUSTER_BYTES);
+                CONSISTENT();
+                CHECK_EQ(uses_total(), 0);
+            }
+        }
+    }
 }
 
 /* The two FAT sectors of the old last cluster and of the new one: the end mark is written before the link. */
@@ -801,6 +860,7 @@ int main(void)
     PRUEBA(make_refusals);
     PRUEBA(grow_directory);
     PRUEBA(grow_two_fat_sectors);
+    PRUEBA(last_entry_of_a_cluster);
     PRUEBA(remove_directory);
     PRUEBA(remove_refusals);
     PRUEBA(rename_directory);

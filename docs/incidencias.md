@@ -686,3 +686,25 @@ A defect of the tools: a false failure, not a defect of os2sel4.
 - **What stays:** a replacement whose result is uncertain can leave clusters marked as
   used that no file has. They take space and damage nothing; the host checker reports them.
 - **Status:** corrected.
+
+## I-18. Making a directory could write in the chain of another file
+
+- **Finding:** `make_dir` of the FAT volume wrote the end mark of the parent in the wrong
+  cluster. It needs a parent with two clusters or more, whose first free entry is the last
+  one of a cluster from the second on, and a count of free clusters that is not known (after
+  each boot, and after a failed write of the FAT). With a file in the last sector of the
+  FAT, the request gave success and zeroed the first byte of a cluster of that file. The host
+  checker finds nothing. Without such a file, it gave `CORRUPT` on a healthy volume.
+- **Appearance:** 29 December 2026, in the independent review of R4 of Spec SG, before the
+  round was approved. Reproduced on the host, not in an image.
+- **Cause:** `find_free` leaves a sector of the FAT in `sector_fat` and notes its number.
+  Then `know_free` reads the whole FAT1 through the same buffer, and `next_entry` trusted the
+  note. It took the next cluster of the directory from the last sector of the FAT.
+- **Correction:** `next_entry` does not trust the note, whoever calls it.
+  Test: `test_dirs.c` (`last_entry_of_a_cluster`), with the count known and not, a third
+  cluster and not, and a file and a directory; without the correction it fails.
+- **The other operations** were read. The creation of a file reaches `next_entry` with the
+  count untouched, or after `grow_dir`, which already cleared the note. A removal and a
+  growth count the clusters before or after they use the buffer, and never in between. The
+  other walks of a directory start and end inside one step.
+- **Status:** corrected.
