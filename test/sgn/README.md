@@ -26,7 +26,7 @@ built with the names of sgn. Production and the other images do not change.
 
 ## Cases (R3)
 
-- **Rename.** The root, a directory, extended attributes, a long name, missing
+- **Rename.** The root, a directory there and back, extended attributes, a long name, missing
   names, an existing target, another directory, another volume, a name that is
   not valid, `bootfs`, the same name in another case, and a read-only file there
   and back.
@@ -36,6 +36,21 @@ built with the names of sgn. Production and the other images do not change.
   `MODE_DENY_REMOVE`, without it, and after the last close; a write inside the
   size, which sets ARCHIVE and keeps the date; the set through a handle with
   and without write access, the console, a pipe and a closed handle.
+
+## Cases (R4)
+
+The personality holds two directories for the client, as `os2` does for an OS/2 process
+(`NATIVE_HOLD` and `NATIVE_SEARCH` of `test/h9cn/h9cnper.c`).
+
+- **Make and remove.** Names that exist, are missing or are not valid, in `disk`, `ram` and
+  `bootfs`; a directory with another one inside.
+- **A protected directory** of another process: the client cannot remove it, rename it or
+  rename the directory above it.
+- **Rename** into itself, to another directory, and in place.
+- **Holds.** `hold`, `release` and `list` with a hold are refused to the client.
+- **A search** of a directory that the client removes and makes again, with the same name
+  and a directory inside: at the end, the personality sees that its search found nothing.
+  Then it releases the protected directory and removes it.
 
 `scripts/test-sgn.sh A|B` builds the disk with `scripts/sgn.py`, boots once,
 compares every line with the values that the script derives, checks that the

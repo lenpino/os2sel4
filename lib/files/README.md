@@ -22,11 +22,13 @@ símbolos externos que `lib/objref`, el lector CPIO `roottask/cpio.c` y
   `/<volume>/<c1>/.../<cn>`. The LFS walks the components; the PFS looks up
   one name in one directory (`buscar(dir, name)`), with `FILES_ROOT` for the
   root. A component before the last that is missing or a file gives
-  `PATH_NOT_FOUND`; a directory is never opened nor held (`ACCESS_DENIED`);
+  `PATH_NOT_FOUND`; a directory is never opened (`ACCESS_DENIED`), and only a hold of its
+  own kind holds it (Spec SG, R4, below);
   `files_existe` answers `dir = 1` for a directory, the root included. «.»
   and «..» are resolved by the OS/2 facade before the path reaches `files`.
   `files_list` enumerates one entry per call from a cursor that the caller
-  keeps: `files` keeps no state of a search.
+  keeps. With a path, `files` keeps no state of a search; the searches of
+  OS/2 use a hold (below).
 - **Identities (D-344, 8):** the identity a PFS gives is opaque to the LFS.
   Every `OS_OK` of `buscar` or `crear` gives one use, and the LFS returns it
   with `release` when its user ends: an open object at its last reference, a
@@ -169,7 +171,7 @@ December 2026); the rest of the file is not translated.
   upper-case name, attribute 0x20, the date of D-325 in the write fields,
   0 elsewhere. `EA DATA. SF` and word 0x14 are never written; a file whose
   word 0x14 is not 0 is not replaced (`ACCESS_DENIED`). A full root gives
-  `DIRECTORY_FULL` (82). A failure of the view stops the request where it
+  `DIRECTORY_FULL` (82); a full subdirectory grows (Spec SG, R4). A failure of the view stops the request where it
   happened; nothing is undone (D-323).
 - **Tests.** `test/files/test_fat16_escritura.c`, with the host checker of
   `test/comprobador/` on every resulting volume. The rows are «H9c R2: …» of
@@ -222,7 +224,7 @@ December 2026); the rest of the file is not translated.
   request, and covers the failures, the capacity and a chain longer than the
   cache.
 
-## Removal, rename and metadata (Spec SG, R2 and R3; D-352)
+## Removal, rename and metadata (Spec SG, R2 to R4; D-352)
 
 - **`files_remove`** removes a file by its path. A read-only file, a directory,
   a file of a read-only volume, and an entry that FAT16 cannot remove whole
@@ -253,8 +255,7 @@ December 2026); the rest of the file is not translated.
   the entry. The file keeps its place, and with it its identity, so it can be
   renamed while it is open, unless a user asked for `MODE_DENY_REMOVE`. An
   existing name is never replaced. An entry with extended attributes or a long
-  name is refused, as in a removal. Another directory (R3b) and a directory
-  (R4) give `OS_NOT_SUPPORTED`.
+  name is refused, as in a removal. Another directory gives `OS_NOT_SUPPORTED` (R3b).
 - **`files_set_stat` and `files_set_stat_handle`** (R3) change the attributes
   and the times that a mask names, in one write of the entry. By path, the
   caller is a user of the file for the time of the request, with the access and
@@ -269,3 +270,33 @@ December 2026); the rest of the file is not translated.
 - Host tests: `test/files/test_remove.c` and `test_change.c`, with a fault in
   every access to the disk: a write that is lost, a write that is done and
   gives an error, and a read that fails.
+
+### Directories (R4)
+
+- **`files_make_dir`** makes an empty directory; `ram` has none and gives
+  `OS_NOT_SUPPORTED`. In FAT16 the order is: a cluster with zeros, `.` and `..`; FAT1;
+  FAT2; and the entry, last. A failure can leave a lost cluster, but never an entry
+  without its directory. The free clusters that the request needs are counted
+  first (`OS_NO_MEMORY`).
+- **`files_remove_dir`** removes an empty one, with the order of a file. An entry of any
+  kind gives `OS_NOT_EMPTY`; one that no enumeration shows, of a long name or a volume
+  label, `OS_ACCESS_DENIED`. The read-only attribute does not refuse it, as in ArcaOS.
+- **Rename.** One write, as a file. A target below the directory itself gives
+  `OS_INVALID_REQUEST`; another directory, `OS_NOT_SUPPORTED`.
+- **A full subdirectory grows** by one cluster of zeros, when a file or a directory is
+  made in it, up to 65 536 entries. The new cluster is not counted in the reservations of
+  the opens (D-255): like any allocation, it can leave less space for them.
+- **Two kinds of hold.** `HOLD_DIRECTORY` protects a directory: its removal, and the
+  rename of it or of a directory above it, give `OS_BUSY` to every client.
+  `HOLD_SEARCH` protects nothing. It follows its directory through a rename, and the
+  removal ends it in the same request: `files` deletes its identity, and from then on it
+  lists nothing. So it never reaches a new directory with the same name, entry or
+  cluster. `files_release` frees one of either kind, and its number is not valid again.
+- **What is above a directory in use.** For the rename of a directory, `files` follows the
+  parents of each protected user of the volume to the root (`parent` of the PFS). The
+  walk has as many steps as a path can have, so a damaged volume ends it with
+  `OS_CORRUPT`.
+- **Capacity.** `FILES_MAX_DIR_HOLDS` is 193: 16 processes, each with a current directory
+  in 4 volumes and 8 searches, and one more for a change of directory. They have their own
+  part of the table, so files and directories do not take the place of each other.
+- Host tests: `test/files/test_dirs.c`, with the same faults in every access.

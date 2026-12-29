@@ -59,7 +59,7 @@ pasa al modo neutral de `objref.open` con `os2name_modo` (conversión
 - Host tests in `test/os2name/test_os2path.c`, with the cases of H10 R1
   (`DIR.TXT`) as the oracle.
 
-## Files by path and metadata (Spec SG, R2 and R3; D-352)
+## Files by path and metadata (Spec SG, R2 to R4; D-352)
 
 - `OS2PATH_OBJECT` of the resolver names a file or a directory, the root
   included, for the calls that query or change it by path. The APIRETs of each
@@ -75,5 +75,10 @@ pasa al modo neutral de `objref.open` con `os2name_modo` (conversión
   is the 3rd of March, or the 2nd in a leap year: the neutral time is a count.
 - Every open and hold of the personality asks for `MODE_DENY_REMOVE`, so a file
   in use gives 32 to `DosDelete`, `DosMove` and `DosSetPathInfo`, as in ArcaOS.
-- Host tests: `test/os2name/test_os2stat.c` and the cases of `OS2PATH_OBJECT`
+- `os2find` keeps the number of a hold of `files`, and no path (R4): `hold`, `list` and
+  `release` are the operations that `os2` gives it. A search holds its directory from
+  `DosFindFirst` to `DosFindClose`, or to the `DosFindFirst` that takes its handle.
+- `os2path_below` and `os2path_ends_in_dots` (R4) only choose an APIRET after `files`
+  refused, or before a removal that ArcaOS refuses by its name.
+- Host tests: `test/os2name/test_os2stat.c`, `test_os2find.c` and the cases of `OS2PATH_OBJECT`
   in `test_os2path.c`.

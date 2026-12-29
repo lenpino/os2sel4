@@ -108,4 +108,6 @@ solo los stubs exportados.
   the date of the last write; the other two dates have no effect, as in ArcaOS.
   `DosSetFileInfo` adds ARCHIVE. A handle that cannot change its metadata is
   asked again with `DOS_STAT_FILE`, to give 6 for a device and 1 for a file of a
-  volume without metadata.
+  volume without metadata. Since R4 it also has `DosCreateDir` (270) and
+  `DosDeleteDir` (226), over `DOS_CREATE_DIR` (`0xFFE6`) and `DOS_DELETE_DIR`
+  (`0xFFE7`). Extended attributes in `DosCreateDir` give 87, provisional, as in `DosOpen`.

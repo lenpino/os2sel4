@@ -18,9 +18,10 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   servidor (D-256, 3).
 - **Directories and enumeration (Spec H10, H10b; D-344, 3 and 4; in
   English):** paths have components (`lib/files/README.md`). `files.list`
-  answers one entry of a directory from a cursor that the caller keeps;
-  `files` keeps no state of a search. Its callers are the personality and
-  native clients; `hold`, `exists` and `read` stay with the personality.
+  answers one entry of a directory from a cursor that the caller keeps.
+  Its callers are the personality and
+  native clients; `hold`, `release`, `exists` and `read` stay with the
+  personality, and so does `list` with a hold (Spec SG, R4).
 - **Apertura (D-256, D-281):** `objects` llama a `objref.open` con un handle
   ya reservado. `files` interpreta la ruta `/<volumen>/<nombre>`, la
   disposición y el modo neutros de `idl/core/objref.toml` y `cbFile`, y
@@ -111,7 +112,7 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   written as `files: medida op=open|read|write|list ciclos=<n>` when the
   process ends (`proclife.exit`).
 
-## Removal, rename and metadata (Spec SG, R2 and R3; D-352)
+## Removal, rename and metadata (Spec SG, R2 to R4; D-352)
 
 `files.remove`, `files.stat` and `io.stat` give `files_remove`, `files_stat` and
 `files_stat_handle` of `lib/files`. `io.stat` needs the right `QUERY`. The
@@ -121,3 +122,9 @@ servers `console` and `pipes`, whose objects have no metadata, answer it with
 `files.rename`, `files.set_stat` and `io.set_stat` (R3) give `files_rename`,
 `files_set_stat` and `files_set_stat_handle`. `io.set_stat` needs the right
 `WRITE`; `console` and `pipes` answer it with `OS_NOT_SUPPORTED` too.
+
+`files.make_dir` and `files.remove_dir` (R4) give `files_make_dir` and `files_remove_dir`, for
+any client. `files.hold` has two modes for a directory, `HOLD_DIRECTORY` and `HOLD_SEARCH`;
+`files.release` frees a hold before the end of its process; and `files.list` with a hold
+continues a search. The server refuses that form to a caller that is not the
+personality, because the holds are of its processes.

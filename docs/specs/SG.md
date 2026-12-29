@@ -2,7 +2,8 @@
 
 - Status: **approved** by the promoter on 28 December 2026, with D-352. R1 and
   R2 are closed (`docs/investigacion/sg/2026-12-28-sg-r2/README.md`). R3 is closed,
-  approved on 29 December 2026 (`docs/investigacion/sg/2026-12-29-sg-r3/README.md`). R3b is
+  approved on 29 December 2026 (`docs/investigacion/sg/2026-12-29-sg-r3/README.md`). R4 is
+  done and waits for review (`docs/investigacion/sg/2026-12-29-sg-r4/README.md`). R3b is
   deferred and needs its own approval.
 - Depends on: Spec SC closed (`9b9d7cc`).
 - Applicable decisions: D-04, D-96, D-101, D-162, D-186, D-201, D-255, D-288,

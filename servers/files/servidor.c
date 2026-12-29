@@ -280,9 +280,9 @@ enum os_status kal42_ipc_files_exists(const struct gen_caller *caller, const uin
  * the hold of another process gets nothing.
  */
 enum os_status kal42_ipc_files_list(const struct gen_caller *caller, os_procid_t proc, uint32_t hold, uint32_t cursor,
-                                    const uint8_t *name, uint32_t name_len, uint32_t *next, uint32_t *end, uint32_t *attr, uint64_t *size,
-                                    uint64_t *allocated, uint32_t *valid, uint64_t *written, uint8_t *entry,
-                                    uint32_t entry_cap, uint32_t *entry_len)
+                                    const uint8_t *name, uint32_t name_len, uint32_t *next, uint32_t *end,
+                                    uint32_t *attr, uint64_t *size, uint64_t *allocated, uint32_t *valid,
+                                    uint64_t *written, uint8_t *entry, uint32_t entry_cap, uint32_t *entry_len)
 {
     struct files_entry e;
     enum os_status st;

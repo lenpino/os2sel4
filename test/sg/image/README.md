@@ -9,17 +9,13 @@ the servers of `h10b`, and `SG.EXE` in the bootfs.
 | `diferencias.toml` | Every difference with ArcaOS and its class |
 | `servers.toml`, `CMakeLists.txt` | The image |
 
-`SGR1.EXE` and `SGR3.EXE` themselves do not load before R4, because they import
-`DosDeleteDir`. `SG.EXE` compiles the same source with that call giving 1.
-`DosCreateDir` is a provisional entry that gives 1, so `scripts/sg.py` makes the
-directories on the disk. The probes make every file, with its attributes and its
-date. R4 removes what is left of this.
+The disk is the H9 template (`scripts/sg.py`). The probes make every directory and every
+file, with its attributes and its date.
 
-## Cases (R2 and R3)
+## Cases (R2 to R4)
 
-- The groups a, b, e, f, g, h and i of `sgr1.c`, one process each, as in ArcaOS.
-  The groups c, d and j are of R4, and z, the full root, too: it needs
-  `DosCreateDir`.
+- The eleven groups of `sgr1.c`, one process each, as in ArcaOS. The groups c, d, j and
+  z, the full root, are of R4.
 - The 13 cases of `sgr3.c`, one process each.
 
 One process per group matters. A `DosOpen` that fails leaves 0 in the handle, and
