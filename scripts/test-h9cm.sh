@@ -4,12 +4,14 @@
 # the disk (test/h9cm/README.md). It measures performance and depends on the
 # machine, so it is not part of scripts/ci.sh, like test-h10am.sh.
 #
-# Usage: scripts/test-h9cm.sh A|B [RUNS [DISK]]
+# Usage: scripts/test-h9cm.sh A|B [RUNS [DISK [IMAGE]]]
 #   RUNS  boots of the image, 1 by default, each one on a fresh disk.
 #   DISK  plantilla (default): the H9 template, first free cluster 17;
 #         lejos: the same with the first free cluster at 60 000.
+#   IMAGE  h9cm (default), or h9cms: the same image with the time stamps of
+#         files (Spec SB, criterion 2; scripts/test-lb-perturba.sh).
 #
-# Requires the image of scripts/build.sh A|B h9cm. After each boot the host
+# Requires the image of scripts/build.sh A|B IMAGE. After each boot the host
 # checker of test/comprobador/ must find nothing in the image written, and the
 # images of every boot must be equal. The runs go to
 # out/corridas/h9cm/<date and time>-<config>-<disk>/: COM1 and COM2 of each
@@ -26,14 +28,16 @@ RUNS=${2:-1}
 [[ "$RUNS" =~ ^[1-9][0-9]*$ ]] || die "corridas inválidas: $RUNS"
 DISK_KIND=${3:-plantilla}
 case "$DISK_KIND" in plantilla|lejos) ;; *) die "disco inválido: $DISK_KIND (use plantilla o lejos)" ;; esac
+IMAGE=${4:-h9cm}
+case "$IMAGE" in h9cm|h9cms) ;; *) die "imagen inválida: $IMAGE (use h9cm o h9cms)" ;; esac
 in_container && die "test-h9cm.sh corre en macOS"
 
-IMG="$ROOT/out/$CONFIG-h9cm"
-[ -f "$IMG/kernel.elf32" ] || die "falta out/$CONFIG-h9cm; ejecute scripts/build.sh $CONFIG h9cm"
+IMG="$ROOT/out/$CONFIG-$IMAGE"
+[ -f "$IMG/kernel.elf32" ] || die "falta out/$CONFIG-$IMAGE; ejecute scripts/build.sh $CONFIG $IMAGE"
 TEMPLATE="$ROOT/test/fixtures/h9/plantilla"
 DISKS="$ROOT/out/discos-h9cm"
 DISK="$DISKS/h9cm-$CONFIG-$DISK_KIND.img"
-RUN_DIR="$ROOT/out/corridas/h9cm/$(date +%Y-%m-%dT%H%M%S)-$CONFIG-$DISK_KIND"
+RUN_DIR="$ROOT/out/corridas/h9cm/$(date +%Y-%m-%dT%H%M%S)-$CONFIG-$DISK_KIND$([ "$IMAGE" = h9cm ] || echo "-$IMAGE")"
 LOG="$IMG/serial.log"
 COM1_LOG="$IMG/com1.log"
 VMRUN=${VMRUN:-"/Applications/VMware Fusion.app/Contents/Library/vmrun"}
@@ -66,7 +70,7 @@ boot() {
     rm -f "$LOG" "$COM1_LOG"
     if [ "$CONFIG" = A ]; then
         local qmp="$IMG/qmp.sock" qpid
-        "$ROOT/scripts/run-qemu.sh" --imagen h9cm --qmp "$qmp" --disco "$DISK" > "$RUN_DIR/run-qemu-$1.txt" 2>&1 &
+        "$ROOT/scripts/run-qemu.sh" --imagen "$IMAGE" --qmp "$qmp" --disco "$DISK" > "$RUN_DIR/run-qemu-$1.txt" 2>&1 &
         qpid=$!
         sleep 1
         wait_end 300 || rc=1
@@ -144,7 +148,7 @@ fi
     echo "cambios sin commit:"
     git -C "$ROOT" status --short
 } > "$RUN_DIR/commit.txt"
-(cd "$ROOT" && shasum -a 256 "out/$CONFIG-h9cm/kernel.elf32" "out/$CONFIG-h9cm/roottask.elf") > "$RUN_DIR/sha256.txt"
+(cd "$ROOT" && shasum -a 256 "out/$CONFIG-$IMAGE/kernel.elf32" "out/$CONFIG-$IMAGE/roottask.elf") > "$RUN_DIR/sha256.txt"
 python3 -I "$ROOT/scripts/h9cm.py" resumen --json "$RUN_DIR/resumen.json" "${LOGS[@]}" | tee "$RUN_DIR/resumen.txt" || RC=1
 echo "rc=$RC" >> "$RUN_DIR/resumen.txt"
 echo "test-h9cm: corrida guardada en ${RUN_DIR#"$ROOT"/} (rc=$RC)"
