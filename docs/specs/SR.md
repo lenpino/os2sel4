@@ -1,8 +1,7 @@
 # Spec SR: suspended requests in `files` and `objects`
 
-- Status: **architectural direction approved** by the promoter on 30 December 2026. This version
-  adds the five precisions that the promoter asked for before R1. It waits for the definitive approval
-  of the spec and of its decision. Nothing of it is authorized to be implemented.
+- Status: **approved** by the promoter on 30 December 2026, with its decision, D-358. Only round R1
+  is authorized. R2, R3 and R4 wait for the review and approval of the previous one.
 - Origin: the approved design [os2sel4: concurrency and performance
   design](https://claude.ai/artifact/LmgmPCR9L82wzj8PPcJ5jJ), section 3 and stage 3, which goes
   before the disk server by decision of the promoter (30 December 2026, after SB2).
@@ -10,7 +9,7 @@
   not depend on it.
 - Applicable decisions: D-99, D-143, D-186, D-200, D-201, D-222, D-223, D-255, D-256, D-287,
   D-293, D-296, D-320, D-323, D-324, D-331, D-334, D-351, D-352, D-353, D-356.
-- Proposed decision: section 10.
+- Recorded decision: D-358 (section 10).
 
 **Summary.** Today `files` does not attend to anybody while it waits for the disk. With this spec
 a request that has to wait is set aside, and `files` goes on with the requests of other volumes.
@@ -504,13 +503,17 @@ On 30 December 2026 the promoter approved the direction of this spec, and answer
 2. **One request at a time in each volume, also for reads.** Accepted as an initial decision, open to
    review by evidence (section 3.7).
 
-There are no more questions. Two consequences of the precisions must be known on approval: `files`
-asks for 8 MB of own memory instead of 4 (section 3.4). `objects` implements `xfer.drain`, and the
-personality drains every thread that it stops (section 5). The next free number is D-358.
+On the same day the promoter gave the definitive approval, and accepted the 8 MB of own memory of
+`files` (section 3.4) and the drain in `objects` and for every stopped thread (section 5). It adds:
 
-## 10. Text of the proposed decision
+- **In R1**: special attention to the ABI in the change of stack, the protection against overflow, the
+  sanitizers and the recovery of resources under saturation. The tests of the lines consider that an
+  endless series of ends of processes could starve the rest.
+- **In R2**: check that the validations of an operation between two volumes stay equivalent.
 
-> **D-xxx.** Suspended requests in `files` and `objects` (Spec SR; replaces the synchrony of `files` of
+## 10. Text of the decision
+
+> **D-358.** Suspended requests in `files` and `objects` (Spec SR; replaces the synchrony of `files` of
 > D-255 (4), D-256 (3) and D-324, and D-296 (3) in what it says of `files`; precises D-223 and D-252 (5)
 > for `objects`; applies D-200 and D-201). (1) Each server keeps one thread. A request that waits for a
 > block, in `files`, or for the owner, in `objects`, is suspended with its own stack, and the server
