@@ -135,9 +135,9 @@ clock moves in steps of 2 ms, and not the operation [INF]. In B, G2a with DMA di
 the full result and the adjusted one; that is informative.
 
 **Decided (D-356):** 4 ms for both, as an experimental limit. The original 2 and 1 ms stay as
-architectural goals, subject to a future validation with more precise instruments. 4 ms is
-the smallest whole number of ms whose half is above the value without load of every boot of A, by the approved rule [CALC]. The difference between
-boots, up to 0.23 ms, is then under 10 %.
+architectural goals, subject to a future validation with more precise instruments. 4 ms is the
+smallest whole number of ms whose half is above the value without load of every boot of A, by
+the approved rule [CALC]. The difference between boots, up to 0.23 ms, is then under 10 %.
 
 **The condition of G5.** The control shows that five pairs can move a phase by more than 4 %
 without any change. **Decided (D-356):** a comparison for G5

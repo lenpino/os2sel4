@@ -64,7 +64,7 @@ if [ "$CONFIG" = A ]; then
     kill "$QPID" 2>/dev/null || true
     wait "$QPID" 2>/dev/null || true
     trap - EXIT
-    sed -n 's/^QEMU: .*(\(.*\))$/\1/p' "$CORRIDA/run-qemu.txt" > "$CORRIDA/maquina.txt"
+    grep -o 'QEMU emulator version [0-9.]*' "$CORRIDA/run-qemu.txt" | head -1 > "$CORRIDA/maquina.txt" || true
 else
     [ -x "$VMRUN" ] || die "no existe vmrun en «${VMRUN}»"
     rm -rf "$IMG/vm"
