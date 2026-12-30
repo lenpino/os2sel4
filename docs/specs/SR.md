@@ -101,7 +101,8 @@ without a change for the clients.
 | With a handle or a hold: `read`, `write`, `seek`, `flush`, `io.stat`, `io.set_stat`, `release`, `drop` | The volume of the object |
 | `rename` | That of the first path; if the second one names another volume, then that one (below) |
 | `drop_all`, `proclife.exit` | Each volume where the process has something, one step in each (below) |
-| `io.query`, `objref.add`, `objref.collect`, `xfer.drain` | None: they only read or count in tables of the LFS |
+| `io.query`, `objref.add` of a new reference, `objref.collect`, `xfer.drain` | None: they only read or count in tables of the LFS |
+| `objref.add` in place of another reference (R2) | The volume of the reference that it replaces, which closes |
 | Refused on arrival, by an invalid path or handle | None: it answers at once |
 
 `flush` reaches no PFS today [OBS], but takes the turn. So it still answers after the writes that
@@ -135,6 +136,8 @@ arrival. Then the rest, in order of arrival. A step that enters never stops the 
   in line, the first ordinary request goes. With a limit of 4, the request in position k of the line
   (from 0) begins after 5 × (k + 1) starts at most, whatever arrives later. The limit is an argument
   of the library (`first_limit`), and R2 fixes the value of `files`.
+- **The value for `files` is 4** (R2). The end of a process has two steps in a volume, so 4 are two
+  whole ends. The figures are in the report of R2.
 - **Its places are reserved**: one for each process and volume. `proc` asks for `drop_all` and `exit`
   of a process one after the other [OBS], so they never coincide.
 
@@ -162,7 +165,8 @@ of `ram` may now run in the middle of an `open` of the disk. Therefore:
 
 [OBS] One case is known today. `open_in` in `lib/files/files.c` chooses a free object, calls the PFS,
 and marks the object as used only at the end. With this spec it marks it as reserved before the
-first call. R2 begins with the complete list of these points, and each one has a test.
+first call. R2 begins with the complete list of these points, and each one has a test. The list is in the
+report of R2, `docs/investigacion/sr/2026-12-30-sr-r2/`.
 
 ### 3.4 Stacks and limits
 
@@ -390,6 +394,9 @@ the order of exit [OBS]. A test checks it.
 **Order of the end of a process**, in `files`:
 
 1. On arrival, and without waiting: all its requests in line are removed, and their callers dropped.
+   *Precision of R2:* what a server asked for the process, as a hold of the personality, is not removed,
+   because that server waits for the answer. It goes before the step of its volume, so the step finds
+   what it took. Behind the step it would leave a hold of a process that has ended.
 2. A step enters in the first class of each volume where the process has an object, a hold, a
    reservation **or a running request**. With the last one, an open that ends now is also closed.
 3. If there is no step, it answers at once.
