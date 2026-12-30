@@ -3,10 +3,10 @@
 D-350; test/h10t/README.md).
 
 Usage:
-  h10t.py disco SALIDA
+  h10t.py disco SALIDA [--lleno]
   h10t.py s1 SH.TXT
   h10t.py transcripcion OBTENIDA ESPERADA
-  h10t.py imagen IMG --arranque 1|2 --antes ANTES [--tras1 IMG1] [--comprobador PROG] [--salida DIR]
+  h10t.py imagen IMG --arranque 1|2|3 --antes ANTES [--tras1 IMG1] [--comprobador PROG] [--salida DIR]
 
 disco builds, from the H9 template (test/fixtures/h9/plantilla, checked
 against its SHA-256), the FAT16 disk of h10t, which the image maps as C: and
@@ -18,11 +18,17 @@ H10ADOS.EXE of H10a. Every binary is checked against its SHA-256 before it
 is written. The entries that «DIR G1» lists get the dates seen in ArcaOS;
 the others have the write date of D-325.
 
+With --lleno it is the disk of boot 3, a full volume as H10VOL.EXE leaves it
+in ArcaOS (Spec H10SH, 5 and 7): \\SUBF\\, one cluster with 62 empty files,
+\\HOLGURA.TXT of 1100 bytes, and \\L000.DAT, which takes every cluster but one.
+That one is for the transcript SH5.TXT, whose first line takes it, so no
+cluster is free when the session runs its first command.
+
 s1 contrasts the transcript of S1 with SH.TXT of R1 line by line. The only
 differences allowed are E1, E2 and E3 of section 4, and the version that VER
 writes (Spec H10SH, 7 and 8); any other fails.
 
-transcripcion compares a transcript with its expected bytes (S2, S3 and S4).
+transcripcion compares a transcript with its expected bytes (S2 to S5).
 
 imagen checks the disk after boot N: the host checker of test/comprobador/,
 the SHA-256 of the binaries and of SESION.TXT read from the image, and the
@@ -31,7 +37,10 @@ bytes of E:\\ECO.TXT, no E:\\NOPIPE.TXT, and LLENO\\ grown by one cluster that
 holds only NUEVO.TXT, with its first cluster equal to the one of ANTES (Spec
 SG, 4.6; D-352, 9). Boot 2: SH3.TXT
 (transcripcion), and SAL.TXT, KID.TXT and ECO.TXT with the expected bytes and
-equal to those of IMG1. With --salida, the transcripts are copied there.
+equal to those of IMG1. Boot 3: SH5.TXT (transcripcion), no free cluster,
+SUBF\\ still of one cluster, with NUEVO.TXT, empty, only in the entry of the
+deleted F000, HOLGURA.TXT grown inside its last cluster, and none of the names
+that the session was refused or deleted. With --salida, the transcripts are copied there.
 """
 
 import argparse
@@ -137,13 +146,28 @@ def entrada_de(d, padre, nombre):
     raise SystemExit(f"h10t: no está {padre}\\{nombre}")
 
 
-def disco(salida):
+HOLGURA = b"h" * 1100   # HOLGURA.TXT as H10VOL.EXE leaves it
+
+
+def disco(salida, lleno):
     img, esperado = h9a.leer_plantilla(PLANTILLA)
     if sha(img) != esperado:
         print("h10t: la plantilla no tiene el SHA-256 registrado", file=sys.stderr)
         return 1
     archivos = fuentes()
     d = h10b.Disco(bytearray(img))
+    if lleno:
+        d.directorio("", "H10R1")
+        d.archivo("H10R1", "H10SH.EXE", next(x for _, n, x in archivos if n == "H10SH.EXE"))
+        d.archivo("H10R1", "S5.TXT", (T / "S5.TXT").read_bytes())
+        d.archivo("", "HOLGURA.TXT", HOLGURA)
+        d.directorio("", "SUBF")
+        for k in range(d.tam // 32 - 2):
+            d.archivo("SUBF", f"F{k:03d}", b"")
+        d.archivo("", "L000.DAT", bytes((len(d.libres) - 1) * d.tam))
+        Path(salida).write_bytes(d.img)
+        print(f"h10t: {salida} sha256={sha(d.img)} clusteres_libres={len(d.libres)}")
+        return 0
     for padre, nombre in (("", "H10R1"), ("H10R1", "G1"), ("H10R1", "F"), ("H10R1\\F", "SUB"), ("H10R1", "LLENO")):
         d.directorio(padre, nombre)
     for padre, nombre, datos in archivos:
@@ -352,6 +376,26 @@ def cmd_transcripcion(args):
     return res.rc
 
 
+def imagen_llena(res, v, antes):
+    """What S5 left on the full volume."""
+    def ver(bien, m):
+        (res.ok if bien else res.falla)(f"imagen: {m}")
+
+    libres = [sum(x.entrada(c) == 0 for c in range(2, x.clusters + 2)) for x in (antes, v)]
+    ver(libres == [1, 0], f"clústeres libres antes y después: {libres} (se espera [1, 0])")
+    n = len(v.cadena(struct.unpack("<H", buscar(v, "SUBF")[26:28])[0]))
+    ver(n == 1, f"E:\\SUBF tiene {n} clústeres (se espera 1)")
+    a, b = cluster_dir(antes, "SUBF"), cluster_dir(v, "SUBF")
+    cambian = [i for i in range(len(a) // 32) if a[32 * i:32 * i + 32] != b[32 * i:32 * i + 32]]
+    e = buscar(v, "SUBF\\NUEVO.TXT")
+    ver(cambian == [2] and e is not None and e == b[64:96] and e[26:32] == bytes(6),
+        f"E:\\SUBF: cambian las entradas {cambian} (se espera la 2, NUEVO.TXT vacío)")
+    ver(leer_archivo(v, "HOLGURA.TXT") == HOLGURA + b"tres\r\n", "E:\\HOLGURA.TXT creció dentro de su último clúster")
+    ver(leer_archivo(v, "L000.DAT") == leer_archivo(antes, "L000.DAT"), "E:\\L000.DAT igual a antes de la corrida")
+    hay = [x for x in ("RAIZD", "S5A.TXT", "S5B.TXT", "SUBF\\SUB") if buscar(v, x) is not None]
+    ver(not hay, f"no quedan nombres rechazados o eliminados: {hay}")
+
+
 def cmd_imagen(args):
     res = Res()
     img = Path(args.img).read_bytes()
@@ -366,7 +410,7 @@ def cmd_imagen(args):
     r1 = dict(sha_r1(), **{"H10SH.EXE": H10SH_SHA})
     for ruta, clave in (("H10R1\\H10SH.EXE", "H10SH.EXE"), ("H10R1\\H10KID.EXE", "H10KID.EXE"),
                         ("H10R1\\F\\SUB\\H10KID.EXE", "H10KID.EXE"), ("H10R1\\G1\\H10DA.DLL", "G1/H10DA.DLL"),
-                        ("H10R1\\SESION.TXT", "SESION.TXT")):
+                        ("H10R1\\SESION.TXT", "SESION.TXT"))[:1 if args.arranque == 3 else None]:
         datos = leer_archivo(v, ruta)
         h = sha(datos) if datos is not None else "(no está)"
         (res.ok if h == r1[clave] else res.falla)(f"imagen: {ruta} sha256={h} (se espera {r1[clave][:8]}…)")
@@ -410,6 +454,12 @@ def cmd_imagen(args):
         igual = cluster_dir(v, LLENO) == cluster_dir(antes, LLENO)
         (res.ok if igual else res.falla)(f"imagen: el primer clúster de E:\\{LLENO} "
                                          + ("es igual al de antes del arranque" if igual else "cambió"))
+    elif args.arranque == 3:
+        datos = transcripcion("H10R1\\SH5.TXT")
+        if datos is not None:
+            contrastar_texto(res, "SH5.TXT", datos, (ESPERADO / "SH5.TXT").read_bytes())
+        antes = h9a.Volumen(Path(args.antes).read_bytes())
+        imagen_llena(res, v, antes)
     else:
         datos = transcripcion("H10R1\\SH3.TXT")
         if datos is not None:
@@ -433,6 +483,7 @@ def main(argv):
     s = p.add_subparsers(dest="orden", required=True)
     d = s.add_parser("disco")
     d.add_argument("salida")
+    d.add_argument("--lleno", action="store_true")
     a = s.add_parser("s1")
     a.add_argument("obtenido")
     t = s.add_parser("transcripcion")
@@ -440,14 +491,14 @@ def main(argv):
     t.add_argument("esperada")
     i = s.add_parser("imagen")
     i.add_argument("img")
-    i.add_argument("--arranque", type=int, choices=(1, 2), required=True)
+    i.add_argument("--arranque", type=int, choices=(1, 2, 3), required=True)
     i.add_argument("--antes", required=True)
     i.add_argument("--tras1")
     i.add_argument("--comprobador")
     i.add_argument("--salida")
     args = p.parse_args(argv[1:])
     if args.orden == "disco":
-        return disco(args.salida)
+        return disco(args.salida, args.lleno)
     return {"s1": cmd_s1, "transcripcion": cmd_transcripcion, "imagen": cmd_imagen}[args.orden](args)
 
 

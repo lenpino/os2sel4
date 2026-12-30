@@ -7,7 +7,7 @@ D-350). They run without an image:
     pass (E2), but not a change of order inside one process; the values of
     E3 inside their limits pass, outside them they fail; a changed line, a
     missing line and an extra line fail;
-  - S2, S3 and S4: the expected transcripts against themselves pass; a changed
+  - S2 to S5: the expected transcripts against themselves pass; a changed
     line, a missing line and an extra line fail;
   - ECO.TXT: one changed byte fails.
 """
@@ -119,7 +119,7 @@ class Contraste(unittest.TestCase):
         self.assertEqual(p.returncode, 1, p.stdout)
 
     def test_transcripciones(self):
-        for nombre in ("SH2.TXT", "SH3.TXT", "SH4.TXT"):
+        for nombre in ("SH2.TXT", "SH3.TXT", "SH4.TXT", "SH5.TXT"):
             esperado = ESPERADO / nombre
             t = lineas(esperado.read_bytes())
             p = self.texto(esperado.read_bytes(), esperado)

@@ -410,6 +410,52 @@ static void directory_and_reservations(void)
     }
 }
 
+/*
+ * I-20 (Spec H10SH, 5; D-355, 8): a new file in a full subdirectory gives DIRECTORY_FULL when
+ * no cluster is free, with the count of the free ones known or not. The other rows stay
+ * NO_MEMORY: a directory, a file with a size, and free clusters promised to a write (which
+ * directory_and_reservations also covers). Nothing is written.
+ */
+static void full_subdirectory_without_space(void)
+{
+    static uint8_t data[CLUSTER_BYTES];
+    uint32_t known;
+    uint64_t n = 0;
+
+    for (known = 0; known < 2; known++) {
+        prepare();
+        fill_sub();
+        leave_free(0);
+        if (known)
+            CHECK_EQ(pfs.libre(pfs.ctx, &n), OS_OK);
+        CHECK_EQ(fat.free_known, known);
+        REFUSED(open_h(1, "/disk/SUB/NEW", CREATE, RW), OS_DIRECTORY_FULL);
+        REFUSED(open_h(1, "/disk/SUB/NEW", CREATE, RW), OS_DIRECTORY_FULL);   /* and again */
+        REFUSED(open_p(P1, 1, "/disk/SUB/NEW", CREATE, RW, 1), OS_NO_MEMORY);
+        REFUSED(mk("/disk/SUB/NEW"), OS_NO_MEMORY);
+        REFUSED(open_h(1, "/disk/SUB/NEW", OPEN, RW), OS_NOT_FOUND);
+        CHECK_EQ(open_h(1, "/disk/NEW", CREATE, RW), OS_OK);   /* the root has entries */
+        files_cerrar(&fs, P1, hd(1));
+        /* A removed entry is a place again. */
+        CHECK_EQ(files_remove(&fs, "/disk/SUB/F010.TXT", 18), OS_OK);
+        CHECK_EQ(open_h(1, "/disk/SUB/NEW", CREATE, RW), OS_OK);
+        files_cerrar(&fs, P1, hd(1));
+        CHECK_EQ(uses_total(), 0);
+    }
+    /* The only free cluster is promised to a write; when the write has it, none is free. */
+    prepare();
+    fill_sub();
+    leave_free(2);
+    CHECK_EQ(open_h(1, "/disk/W.TXT", CREATE, RW), OS_OK);
+    CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), data, sizeof data, 2 * sizeof data, 0, &n), OS_OK);
+    REFUSED(open_p(P2, 2, "/disk/SUB/NEW", CREATE, RW, 0), OS_NO_MEMORY);
+    CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), data, sizeof data, 2 * sizeof data, sizeof data, &n),
+             OS_OK);
+    REFUSED(open_p(P2, 2, "/disk/SUB/NEW", CREATE, RW, 0), OS_DIRECTORY_FULL);
+    files_cerrar(&fs, P1, hd(1));
+    CHECK_EQ(uses_total(), 0);
+}
+
 /* The two FAT sectors of the old last cluster and of the new one: the end mark is written before the link. */
 static void grow_two_fat_sectors(void)
 {
@@ -933,6 +979,7 @@ int main(void)
     PRUEBA(grow_two_fat_sectors);
     PRUEBA(last_entry_of_a_cluster);
     PRUEBA(directory_and_reservations);
+    PRUEBA(full_subdirectory_without_space);
     PRUEBA(remove_directory);
     PRUEBA(remove_refusals);
     PRUEBA(rename_directory);

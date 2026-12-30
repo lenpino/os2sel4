@@ -196,7 +196,7 @@
 #               (test/h10ds/); generated code in out/gen-h10ds/; images in
 #               out/B-h10ds/ (scripts/test-h10ds.sh)
 #   h10t        image of Spec H10, H10e (B only): the servers of h10b and the
-#               launcher H10T.EXE, which runs the sessions S1 to S4 of
+#               launcher H10T.EXE, which runs the sessions S1 to S5 of
 #               H10SH.EXE from the disk (test/h10t/); generated code in
 #               out/gen-h10t/; images in out/B-h10t/. It needs a disk image
 #               (scripts/test-h10t.sh)

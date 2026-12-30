@@ -146,8 +146,9 @@ struct files_pfs {
      */
     /* An empty file named n in the directory dir (the caller checked that none
      * exists): OS_OK and *id, with one use, or the status of the failure
-     * (OS_NO_MEMORY without a free entry in ram, or without space for the
-     * directory to grow; OS_DIRECTORY_FULL for a directory that cannot grow).
+     * (OS_NO_MEMORY without a free entry in ram, or if the space for the
+     * directory to grow is there but keep needs it; OS_DIRECTORY_FULL for a
+     * directory that cannot grow, also because the volume has no space at all).
      * Not called on a read-only volume. */
     enum os_status (*crear)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep, uint32_t *id);
     /*

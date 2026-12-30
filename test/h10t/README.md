@@ -4,7 +4,7 @@ Spec H10, section H10e, sections 3 and 4; D-350 (2 and 5).
 
 `h10t` (B only) repeats, without keys, the session of H10 R1 that ran in
 ArcaOS with `H10SH.EXE` 0.1, now with `H10SH.EXE` 0.2 (Spec H10SH; D-355; its
-SHA-256 is `H10SH_SHA` of `scripts/h10t.py`), and adds three more sessions. It is built by `scripts/build.sh B h10t` from
+SHA-256 is `H10SH_SHA` of `scripts/h10t.py`), and adds four more sessions. It is built by `scripts/build.sh B h10t` from
 `servers.toml` and `CMakeLists.txt`, and run by `scripts/test-h10t.sh B`,
 also from `scripts/ci.sh --run` (D-350, 5).
 
@@ -22,8 +22,8 @@ keys.
 | File | Content |
 | --- | --- |
 | `h10t.c` | `H10T.EXE`, the launcher |
-| `S2.TXT`, `S3.TXT`, `S4.TXT` | The scripts of the sessions S2, S3 and S4 |
-| `esperado/SH2.TXT`, `esperado/SH3.TXT`, `esperado/SH4.TXT` | Their expected transcripts, written before the first run |
+| `S2.TXT` to `S5.TXT` | The scripts of the sessions S2 to S5 |
+| `esperado/SH2.TXT` to `esperado/SH5.TXT` | Their expected transcripts, written before the first run |
 | `esperado/ECO.TXT`, `SAL.TXT`, `KID.TXT` | The expected bytes of the files that the sessions write by redirection |
 | `servers.toml`, `CMakeLists.txt` | The image |
 
@@ -41,7 +41,8 @@ that waits (`EXEC_SYNC`). The handles are redirected and put back as
 starts no server.
 
 The startup list carries no arguments, so the launcher chooses the boot by
-what the disk holds: if `C:\H10R1\SH.TXT` exists, it is boot 2 and runs S3;
+what the disk holds: if `C:\H10R1\S5.TXT` exists, it is boot 3 and runs S5;
+if `C:\H10R1\SH.TXT` exists, it is boot 2 and runs S3;
 otherwise boot 1, which runs S1, S2 and then S4. Its lines on COM1 are
 `S0 H10T.<case> <field>=<value>`, the last one `S0 H10T.fin ok=1`.
 
@@ -67,6 +68,13 @@ The paths of R1 are those of the session in ArcaOS
 (`docs/investigacion/h10/2026-12-17-r1/arcaos.md`). The entries that
 `DIR G1` lists (`.`, `..` and `H10DA.DLL`) get the dates seen in ArcaOS,
 2026-12-17 20:25, 20:27 and 19:27; every other entry has the date of D-325.
+
+**The full disk of boot 3** (`h10t.py disco SALIDA --lleno`; Spec H10SH, 5) is
+another copy of the template, with the names that `H10VOL.EXE` leaves in ArcaOS:
+`\SUBF\`, one cluster with 62 empty files; `\HOLGURA.TXT`, 1100 bytes; and
+`\L000.DAT`, which takes every cluster but one. That one goes to the transcript
+with its first line, so none is free when the first command runs. The
+transcript must stay under one cluster, 2048 bytes.
 
 ## The sessions
 
@@ -118,8 +126,16 @@ of ArcaOS yet.
 `esperado/SH3.TXT`, and the three files read from the image must have the
 expected bytes and be equal to those after boot 1.
 
+**Boot 3, S5** (Spec H10SH, 5; I-20). `S5.TXT` on the full disk: a new file in
+the full `SUBF` gives 82, by `ECHO` and by `TYPE`; `MD` gives 112, there and in
+the root; an output without space gives `H10SH: write: error 112`; an append that
+fits in the last cluster works; and a deleted entry is a place again. The same
+script is for R3, after `H10VOL.EXE`. `SH5.TXT` must equal `esperado/SH5.TXT`,
+written before the first run. In ArcaOS the 82 is observed and the 112 of `MD` is
+not. The host then checks `SUBF`, `HOLGURA.TXT`, `L000.DAT` and the free clusters.
+
 After each boot, `scripts/h10t.py imagen` runs the host checker of
-`test/comprobador/` on the image, and checks the SHA-256 of `H10SH.EXE`,
+`test/comprobador/` on the image, and checks the SHA-256 of `H10SH.EXE` and, in boots 1 and 2, of
 both `H10KID.EXE`, `G1\H10DA.DLL` and `SESION.TXT` read from it.
 `test/host/test_h10t_contraste.py` tests the checks on the outputs of R1
 and on the expected files: a changed line, a missing line, an extra line

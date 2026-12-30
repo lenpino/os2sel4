@@ -1322,8 +1322,10 @@ static enum os_status write_new_entry(struct files_fat16 *f, const struct free_e
  * A new empty file in the directory dir (D-333, 3; D-334, 8): its first free
  * entry, the name in ASCII upper case (observed: H9c R1, case b), attribute
  * 0x20, first cluster 0 and size 0 (p. 17). DIRECTORY_FULL without a free entry
- * in the root (D-334, 9); a full subdirectory grows first (D-352, 9). Otherwise
- * only the directory is written. QUOTA_EXCEEDED, before anything is written,
+ * in the root (D-334, 9); a full subdirectory grows first (D-352, 9), and gives
+ * DIRECTORY_FULL too if the volume has no free cluster (I-20; D-355, 8). With free
+ * ones that are not enough apart from keep, it stays NO_MEMORY. Otherwise only
+ * the directory is written. QUOTA_EXCEEDED, before anything is written,
  * with the table of identities full.
  */
 static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep, uint32_t *id)
@@ -1344,7 +1346,7 @@ static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t lar
     if (!slot_available(f, *id))
         return OS_QUOTA_EXCEEDED;
     if (st == OS_DIRECTORY_FULL && (st = grow_dir(f, &w, 1, keep)) != OS_OK)
-        return st;
+        return st == OS_NO_MEMORY && f->free_clusters == 0 ? OS_DIRECTORY_FULL : st;
     if ((st = write_new_entry(f, &w, corto, ATTR_ARCHIVE, 0)) != OS_OK)
         return st;
     return take_use(f, *id, w.lba, w.k * DIR_ENTRADA, 0, 0, ATTR_ARCHIVE);

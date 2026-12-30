@@ -1351,3 +1351,6 @@ int main(void)
     DosUnsetExceptionHandler(&reg);
     return 0;
 }
+
+/* C fixes no size for int: another one stops the build. */
+typedef char ulong_has_32_bits[sizeof(ULONG) == 4 ? 1 : -1];

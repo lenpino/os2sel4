@@ -114,4 +114,5 @@ not exist or a program that is not found, has already opened its redirections, a
 - What `DosWrite` leaves in the count with APIRET 95 stays [UNK]: the interpreter does not use it.
 
 **PPC (D-186).** No new difference. **Extension.** Nothing is specific to x86. `ULONG` is now
-`unsigned int`, 32 bits on every compiler, instead of `unsigned long`.
+`unsigned int` instead of `unsigned long`. It has 32 bits in the usual models of x86, x86-64 and ARM64,
+but C does not promise it; since R2 the build stops if it has another size.

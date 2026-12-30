@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # One run of the image h10t over its disk (Spec H10, H10e, sections 3 and 4;
-# D-350; B only): two boots on the same disk. Called by scripts/test-h10t.sh.
+# D-350; B only): two boots on the same disk, and a
+# third one on a full disk (Spec H10SH, 5). Called by scripts/test-h10t.sh.
 #
 # Usage: scripts/h10t_correr.sh B
 #
 # The disk is built from test/fixtures/h9/plantilla/ (scripts/h10t.py disco)
 # in out/discos-h10t/ at the start of every run, and kept after each boot
 # (h10t-B-tras<N>.img). Boot 1 runs the sessions S1, S2 and S4, boot 2 the
-# session S3; H10T.EXE chooses by what the disk holds. After each boot the
+# session S3, boot 3 the session S5; H10T.EXE chooses by what the disk holds. After each boot the
 # host checks the image (scripts/h10t.py imagen: the host checker of
 # test/comprobador/, built here with the cc of macOS, the SHA-256 of the
 # binaries, the transcripts and the files of the sessions). The run is
 # kept in out/corridas/h10t/<date and time>-B/: COM2 and COM1 of each boot,
 # the transcripts read from the image, the checks (resumen-<N>.txt), the
-# SHA-256 of the images and the commit. Exits with 0 if both boots ended and
+# SHA-256 of the images and the commit. Exits with 0 if the three boots ended and
 # every check passed.
 
 set -euo pipefail
@@ -108,7 +109,13 @@ arrancar() {
 }
 
 RC=0
-for N in 1 2; do
+for N in 1 2 3; do
+    if [ "$N" = 3 ]; then   # the same raw file, with the bytes of the full disk
+        ANTES="$DISCOS/$BASE-antes3.img"
+        python3 -I "$ROOT/scripts/h10t.py" disco "$ANTES" --lleno > "$CORRIDA/disco-3.txt"
+        cat "$ANTES" > "$DISCO"
+        sha antes-3 "$DISCO"
+    fi
     echo "== $IMAGEN $CONFIG: arranque $N"
     arrancar "$N" || RC=1
     cp "$DISCO" "$DISCOS/$BASE-tras$N.img"
@@ -133,7 +140,7 @@ for N in 1 2; do
         fi
         # The lines of the launcher (COM1): the boot it chose and every session.
         grep -a '^S0 H10T\.' "$CORRIDA/com1-$N.log" > "$CORRIDA/lanzador-$N.txt" || true
-        if [ "$N" = 1 ]; then SESIONES="s1 s2 s4"; else SESIONES="s3"; fi
+        case $N in 1) SESIONES="s1 s2 s4" ;; 2) SESIONES="s3" ;; *) SESIONES="s5" ;; esac
         if grep -aqx "S0 H10T.inicio arranque=$N" "$CORRIDA/lanzador-$N.txt"; then
             echo "ok     H10T eligió el arranque $N"
         else

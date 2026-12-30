@@ -2,8 +2,8 @@
 
 Version 0.2 of the interpreter adds `DEL`, `REN`, `MD` and `RD`, and corrects BUG-025, BUG-026 and the three defects of I-15. It uses only calls that os2sel4 already has. The new binary replaces 0.1, so it needs one ArcaOS session.
 
-- **Status:** **approved** by the promoter on 30 December 2026, with I-20 (R2). R1 is implemented; its seven
-  precisions are approved, and the two corrections of its review wait for approval
+- **Status:** **approved** by the promoter on 30 December 2026, with I-20 (R2). R1 is approved, with
+  its seven precisions and the corrections of its review
   (`docs/investigacion/h10sh/2026-12-30-r1/README.md`).
 - **Base:** `main` at `d54e256`, with Spec SG closed.
 - **Decisions that apply:** D-04, D-96, D-186, D-293, D-328, D-334, D-336, D-337, D-341, D-348, D-350, D-352, D-353.
@@ -185,7 +185,9 @@ If ArcaOS shows another value for `DosCreateDir`, it goes back to the promoter b
 | R1 | The interpreter: section 4, with host tests, and the images `h10t`, `h10` and `h10ds` prepared | Cloud. The runs in B need the iMac | Review by the promoter |
 | R2 | I-20, with host tests | Cloud | Review, with R1 or apart |
 | R3 | One ArcaOS session with the final binary | VM of the promoter | Analysis; any difference without a rule |
-| R4 | `scripts/ci.sh --run`, `test-h10ds`, `test-sg` and `test-sgn`, demonstration by hand, closing report | iMac | Closing |
+| R4 | The interactive tests of Ctrl+C below, `scripts/ci.sh --run`, `test-h10ds`, `test-sg` and `test-sgn`, demonstration by hand, closing report | iMac | Closing |
+
+**Required before H10SH closes** (promoter, 30 December 2026): Ctrl+C from the real keyboard during `TYPE` and at the question of `DEL`, in os2sel4; the contrast with ArcaOS in R3; and the whole validation of R4. The simulated tests do not replace the first ones: they must cross the keyboard driver, the console, the delivery of signals, the I/O and the interpreter. At the question of `DEL`, Ctrl+C must delete nothing and leave the interpreter ready for the next command. If R3 shows a difference in a delete during a search, the first step is to know if it belongs to the interpreter or to File Services; the interpreter does not hide it.
 
 R1 does not use the iMac while a performance measurement runs there.
 

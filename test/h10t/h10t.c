@@ -9,6 +9,8 @@
  *
  * The startup list carries no arguments, so the boot is chosen by what the
  * volume holds (as H9CR3.EXE, test/h9c/h9cr3.c):
+ *   C:\H10R1\S5.TXT exists   boot 3, on the full disk: session S5, S5.TXT
+ *                            into SH5.TXT (Spec H10SH, 5)
  *   C:\H10R1\SH.TXT exists   boot 2: session S3, S3.TXT into SH3.TXT
  *   otherwise                boot 1: session S1, SESION.TXT into SH.TXT,
  *                            then session S2, S2.TXT into SH2.TXT, and
@@ -97,18 +99,27 @@ static void sesion(const char *caso, const char *entrada, const char *salida)
     s0_hex(caso, "code_result", r.codeResult);
 }
 
-ULONG __syscall sonda(const S0_ENTRADA *e)
+static int existe(const char *ruta)
 {
     ULONG h;
-    APIRET rc;
+
+    if (abrir(ruta, OPEN_ACTION_OPEN_IF_EXISTS | OPEN_ACTION_FAIL_IF_NEW, LEER, &h) != 0)
+        return 0;
+    DosClose(h);
+    return 1;
+}
+
+ULONG __syscall sonda(const S0_ENTRADA *e)
+{
+    ULONG n;
 
     (void)e;
     s0_ini("H10T");
-    rc = abrir("C:\\H10R1\\SH.TXT", OPEN_ACTION_OPEN_IF_EXISTS | OPEN_ACTION_FAIL_IF_NEW, LEER, &h);
-    if (rc == 0)
-        DosClose(h);
-    s0_dec("inicio", "arranque", rc == 0 ? 2 : 1);
-    if (rc == 0) {
+    n = existe("C:\\H10R1\\S5.TXT") ? 3 : existe("C:\\H10R1\\SH.TXT") ? 2 : 1;
+    s0_dec("inicio", "arranque", n);
+    if (n == 3) {
+        sesion("s5", "S5.TXT", "SH5.TXT");
+    } else if (n == 2) {
         sesion("s3", "S3.TXT", "SH3.TXT");
     } else {
         sesion("s1", "SESION.TXT", "SH.TXT");
