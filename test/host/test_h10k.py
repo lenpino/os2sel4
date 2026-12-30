@@ -18,18 +18,19 @@ import h9a_plantilla as h9a  # noqa: E402
 
 P = "[E:\\]"
 VER = "VER\r\nH10SH 0.2 (os2sel4), OS/2 version 20.45\r\n"
+AVISO = "H10SH: interrupted\r\n"
 PREG = "H10SH: delete all files of CTRLC\\%s\\* (Y/N)?"
 PUNTOS = "1980-01-01 00:00      <DIR>  .\r\n1980-01-01 00:00      <DIR>  ..\r\n"
 CINCO = PUNTOS + "".join(f"1980-01-01 00:00           7 F{k}.TXT\r\n" for k in range(5)) \
     + "5 file(s) 35 bytes, 2 dir(s)\r\n"
 
 
-def bueno(type1=None, del1="\r\n", dir1=CINCO):
+def bueno(type1=None, del1="\r\n" + AVISO, dir1=CINCO):
     grande = h10.grande().decode()
-    return ("[C:\\]E:\r\n" + P + h10k.TYPE + "\r\n" + (grande[:64 * 400 + 10] if type1 is None else type1)
-            + P + VER + P + h10k.TYPE + "\r\n" + grande[:64 * 9000]
+    return ("[C:\\]E:\r\n" + P + h10k.TYPE + "\r\n" + (grande[:64 * 400 + 10] + AVISO if type1 is None else type1)
+            + P + VER + P + h10k.TYPE + "\r\n" + grande[:64 * 9000] + AVISO
             + P + h10k.DEL_UNO + "\r\n" + PREG % "UNO" + del1 + P + h10k.DIR_UNO + "\r\n" + dir1
-            + P + h10k.DEL_UNO + "\r\n" + PREG % "UNO" + "Y\r\n" + P + h10k.DIR_UNO + "\r\n" + CINCO
+            + P + h10k.DEL_UNO + "\r\n" + PREG % "UNO" + "Y\r\n" + AVISO + P + h10k.DIR_UNO + "\r\n" + CINCO
             + P + h10k.DEL_DOS + "\r\n" + PREG % "DOS" + "Y\r\n" + P + h10k.DIR_DOS + "\r\n" + PUNTOS
             + "0 file(s) 0 bytes, 2 dir(s)\r\n" + P + VER + P + "EXIT\r\n")
 
@@ -47,20 +48,23 @@ class Com1(unittest.TestCase):
         self.comprobar(bueno())
 
     def test_type_entero(self):
-        self.comprobar(bueno(type1=h10.grande().decode()), "TYPE 1: TYPE escribió el archivo entero")
+        self.comprobar(bueno(type1=h10.grande().decode() + AVISO), "TYPE 1: TYPE escribió el archivo entero")
 
-    def test_type_con_mensaje(self):
-        self.comprobar(bueno(type1=h10.grande(400).decode() + "H10SH: TYPE: error 95\r\n"), "TYPE 1: la salida no es")
+    def test_type_sin_aviso(self):
+        self.comprobar(bueno(type1=h10.grande(400).decode()), "TYPE 1: la salida no termina en")
+
+    def test_type_con_otro_mensaje(self):
+        self.comprobar(bueno(type1=h10.grande(400).decode() + "H10SH: TYPE: error 95\r\n" + AVISO), "TYPE 1: la salida no es")
 
     def test_type_pierde_bytes(self):
         g = h10.grande(400).decode()
-        self.comprobar(bueno(type1=g[:640] + g[641:]), "TYPE 1: la salida no es")
+        self.comprobar(bueno(type1=g[:640] + g[641:] + AVISO), "TYPE 1: la salida no es")
 
     def test_del_borra(self):
         self.comprobar(bueno(dir1=PUNTOS + "0 file(s) 0 bytes, 2 dir(s)\r\n"), "DIR tras Ctrl+C")
 
-    def test_del_con_mensaje(self):
-        self.comprobar(bueno(del1="\r\nH10SH: error 95\r\n"), "Ctrl+C en la pregunta de DEL")
+    def test_del_con_otro_mensaje(self):
+        self.comprobar(bueno(del1="\r\nH10SH: error 95\r\n" + AVISO), "Ctrl+C en la pregunta de DEL")
 
     def test_interprete_bloqueado(self):
         self.comprobar(bueno().split(h10k.DIR_UNO)[0], "COM1: comandos")

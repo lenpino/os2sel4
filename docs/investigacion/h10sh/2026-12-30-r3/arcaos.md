@@ -55,7 +55,8 @@ RUN1
 ## 3. Second part, Ctrl+C with the keyboard
 
 Take a screenshot after each step, and write down what the table asks. In every
-step, press Ctrl+C **once**. If nothing happens in 5 seconds, press Enter once and write it
+step, press Ctrl+C **once**. In steps 2, 3 and 5 os2sel4 answers `H10SH: interrupted` and a new
+prompt. If nothing happens in 5 seconds, press Enter once and write it
 down.
 
 ```

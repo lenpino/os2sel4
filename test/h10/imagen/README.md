@@ -173,8 +173,8 @@ e2 (`docs/investigacion/h10/2026-12-25-h10e-e2/README.md`, section 14).
 | 11 | Ctrl+C at the prompt | Another prompt `[E:\]` on the next line, without a message | |
 | 12 | `H10KID sig demo.bucle bucle nada` (`bucle` twice); when `ESPERANDO: pulse Ctrl+C una vez` appears, Ctrl+C once, within 20 s | `H10SH: program ended, codeTerminate=3 codeResult=0`, then `[E:\]` | |
 | 13 | `VER` | `H10SH 0.2 (os2sel4), OS/2 version 20.45`: the interpreter goes on | |
-| 14 | `TYPE CTRLC\GRANDE.TXT`; while the numbered lines go by, Ctrl+C once | The lines stop before `LINEA 065536`, without a message, and `[E:\]` comes back | |
-| 15 | `DEL CTRLC\UNO\*`; at the question `(Y/N)?`, press `Y` without Enter, and then Ctrl+C once. Then `DIR CTRLC\UNO` and Enter | After Ctrl+C, `[E:\]` without a message; `DIR` answers with `F0.TXT` to `F4.TXT` and `5 file(s) 35 bytes, 2 dir(s)` | |
+| 14 | `TYPE CTRLC\GRANDE.TXT`; while the numbered lines go by, Ctrl+C once | The lines stop before `LINEA 065536`, then `H10SH: interrupted` and `[E:\]` | |
+| 15 | `DEL CTRLC\UNO\*`; at the question `(Y/N)?`, press `Y` without Enter, and then Ctrl+C once. Then `DIR CTRLC\UNO` and Enter | After Ctrl+C, `H10SH: interrupted` and `[E:\]`; `DIR` answers with `F0.TXT` to `F4.TXT` and `5 file(s) 35 bytes, 2 dir(s)` | |
 | 16 | `EXIT` | No prompt; the screen stays so (section 9) | |
 
 The ten lines of `DIR` in step 4, in this order (the date and time of the files

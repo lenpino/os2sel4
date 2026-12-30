@@ -34,10 +34,10 @@ fixed time.
 
 | Case | Keys | What must be seen |
 | --- | --- | --- |
-| 1 | `TYPE CTRLC\GRANDE.TXT`, and Ctrl+C at line 300 | `TYPE` stops before the end, without a message; `VER` answers |
-| 2 | The same, and Ctrl+C at line 8000 | `TYPE` stops before the end, without a message |
-| 3 | `DEL CTRLC\UNO\*`, and Ctrl+C at `(Y/N)?` | No message; `DIR` shows the five files |
-| 4 | The same, with `Y` typed and not entered, and Ctrl+C | No message; `DIR` shows the five files |
+| 1 | `TYPE CTRLC\GRANDE.TXT`, and Ctrl+C at line 300 | `TYPE` stops before the end and says `H10SH: interrupted`; `VER` answers |
+| 2 | The same, and Ctrl+C at line 8000 | `TYPE` stops before the end, with the same message |
+| 3 | `DEL CTRLC\UNO\*`, and Ctrl+C at `(Y/N)?` | `H10SH: interrupted`; `DIR` shows the five files |
+| 4 | The same, with `Y` typed and not entered, and Ctrl+C | `H10SH: interrupted`; `DIR` shows the five files |
 | 5 | `DEL CTRLC\DOS\*`, `Y` and Enter | The control: the question works, and `DIR` shows no file |
 | 6 | `VER` and `EXIT` | The interpreter answers, and ends with code 0 |
 
@@ -52,8 +52,8 @@ fixed time.
 - The disk: the host checker finds nothing, FAT1 equals FAT2, `UNO` and `GRANDE.TXT`
   have the bytes that the host wrote, and `DOS` is empty.
 
-`test/host/test_h10k.py` tests the checks: a `TYPE` that ends, one with a message, one
-that loses a byte, a `DEL` that deletes, one with a message, and an interpreter that
-stops answering, all fail.
+`test/host/test_h10k.py` tests the checks: a `TYPE` that ends, one without
+the message, one with another message, one that loses a byte, a `DEL` that deletes, one
+with another message, and an interpreter that stops answering, all fail.
 
 The run is kept in `out/corridas/h10k/<date and time>-B/`.
