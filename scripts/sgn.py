@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h9a_plantilla as h9a  # noqa: E402
 import h10b  # noqa: E402
 import h10bi  # noqa: E402
+from sparse_image import write_image  # noqa: E402
 
 CAMPO = re.compile(r'(\w+)=("(?:[^"\\]|\\.)*"|\S+)')
 CLUSTER = 2048
@@ -94,7 +95,7 @@ def disco(salida):
     d.directorio("", "DIRS")
     d.directorio("DIRS", "HELD")
     d.directorio("DIRS", "GONE")
-    Path(salida).write_bytes(d.img)
+    write_image(salida, d.img)
     print(f"sgn: {salida} sha256={hashlib.sha256(d.img).hexdigest()}")
     return 0
 

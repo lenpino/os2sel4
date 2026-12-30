@@ -58,6 +58,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h9a_plantilla as h9a  # noqa: E402
 import h10b  # noqa: E402
 import h10t  # noqa: E402
+from sparse_image import write_image  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 PLANTILLA = RAIZ / "test/fixtures/h9/plantilla"
@@ -101,7 +102,7 @@ def disco(salida):
             print(f"h10: {ruta} sha256={sha(datos)}, se esperaba {h}", file=sys.stderr)
             return 1
         d.archivo("", nombre, datos)
-    Path(salida).write_bytes(d.img)
+    write_image(salida, d.img)
     print(f"h10: {salida} sha256={sha(d.img)}")
     return 0
 
