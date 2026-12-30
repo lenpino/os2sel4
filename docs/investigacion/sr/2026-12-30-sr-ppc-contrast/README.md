@@ -53,9 +53,19 @@ These questions do not affect SR, and are noted for the first draft of that spec
   the disk (L1-T01, statements 8 and 9; PPC-SHUT-001, statement 4, `RE-C`).
 - The end of the system and the dismount with requests in progress (L1-T03, statements 1 to 5; PPC-SHUT-001,
   statement 3, `RE-C`). os2sel4 does neither today.
+  The records disagree with IBM on one point, and that spec must not settle it by the record alone: whether the file
+  server refuses the writes that arrive after the shutdown began (PPC-SHUT-001, statement 3 and its table against
+  *First Look*, p. 71).
 - The identity of the medium when an order is issued again (L1-T04, statements 4 to 6, `RE-C`).
 
 ## 5. Limits
+
+**Records in two passages.** Eight of the 13 records are split in two in the index, and a search gives only one. On
+30 December 2026, after a warning, the second passages of the six that this contrast uses were read: L1-T01,
+L1-T02, L1-T03, L1-T04, PPC-FS-001 and PPC-SHUT-001. They hold the copy studied, limits, and the comparison of the
+record with IBM. They have no other statement, and no conclusion of this contrast changes. The point on the
+shutdown in section 4 comes from there. The other seven are L1-T08 and PPC-CON-001, also split and not read, and
+five of one passage.
 
 `L1-T07`, `L1-T08` (memory) and `PPC-CON-001` (console) do not apply to SR and were not read for this
 contrast. The records come from one copy of the system, read without executing it. That nothing else
