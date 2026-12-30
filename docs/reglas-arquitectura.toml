@@ -128,6 +128,11 @@ allowed = ["lib/transport-sel4", "lib/srvloop", "roottask"]
   reason = "Sonda de R1 de H9, root task de la imagen h9: espera la IRQ 14 en su notificación y, con seL4_Poll, hace el control negativo de esa IRQ (D-326)."
 
   [[rule.exception]]
+  file = "test/ahci/arch/x86_64/sonda.c"
+  symbols = ["seL4_Wait", "seL4_Poll"]
+  reason = "AHCI probe, root task of the image ahci: it waits for the interrupt of the controller and, with seL4_Poll, makes its negative control (Spec SB; D-354)."
+
+  [[rule.exception]]
   file = "lib/boot/boot.c"
   symbols = ["seL4_Wait"]
   reason = "kal42_halt stops the thread by waiting on its own notification (D-239)."

@@ -1,6 +1,7 @@
 # SB1: the close
 
-**Needed from the promoter:** the approval of SB1, so that SB2 can begin.
+**Nothing is needed.** The promoter approved this close and authorized SB2, only for the
+probe, on 30 December 2026.
 
 **Summary.** The AHCI probe finds the controller, prepares it and receives the identification of
 the disk by DMA in QEMU with hvf and in VMware Fusion. Both passed in their first run. The disk
@@ -70,7 +71,7 @@ the same kind of raw image (section 4.1): `sata0.present = "TRUE"`, and `sata0:0
 | --- | --- |
 | Steps 1 and 2 in A and in B | Met |
 | `scripts/ci.sh` green over the code of `main` with SG | Met: «ci: OK» over `13c406d` on the iMac, in 51 minutes |
-| Review of the promoter | Pending |
+| Review of the promoter | Approved, 30 December 2026 |
 
 **`scripts/ci.sh`** [OBS]: host tests with the sanitizers in 33 of 33 suites, builds of A and B,
 static analysis without new findings, and architecture rules. The preflight met all its
