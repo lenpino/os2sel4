@@ -11,8 +11,8 @@
   D-320, D-323, D-324, D-326, D-331, D-351, D-353.
 - Recorded decisions: D-354, with the text of section 9, and D-356, with the result of
   the baseline.
-- Rounds closed: SB3, SB4 and SB1, on 30 December 2026. Open: SB2, authorized that day
-  only for the probe.
+- Rounds closed: SB3, SB4 and SB1, on 30 December 2026. SB2, authorized that day only for
+  the probe, is measured and waits for the review of the promoter.
 - The working document, with a summary in Spanish for the promoter: [Spec
   SB](https://claude.ai/artifact/Fnc7TmCg3ipXutjxyfxhNR).
 
