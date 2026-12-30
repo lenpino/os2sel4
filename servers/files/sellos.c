@@ -113,8 +113,11 @@ static void volcar(void)
         uint32_t label = req->label;                                                                  \
         int r;                                                                                        \
                                                                                                       \
-        ini(caller, label);                                                                           \
+        if (files_arriving())                                                                         \
+            ini(caller, label);                                                                       \
         r = gen_##nombre##_demux(caller, req, rep);                                                   \
+        if (files_goes_to_turn())                                                                     \
+            return r;   /* the record ends with its turn */                                           \
         fin();                                                                                        \
         if (al_terminar)                                                                              \
             volcar();                                                                                 \

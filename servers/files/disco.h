@@ -22,13 +22,14 @@
 #include <stdint.h>
 
 #include "files.h"
+#include "submit.h"
 
-/* Mounts disk in fs, or writes why not. Returns 1 if mounted. */
-int files_disco_montar(struct files_fs *fs);
+/* Mounts disk in fs, or writes why not. Returns 1 if mounted. Its requests wait for each block with waiter (Spec SR, 4.1). */
+int files_disco_montar(struct files_fs *fs, const struct blq_waiter *waiter);
 
-/* After a request: if the PFS of disk recorded a failure of the device
+/* After a request of the volume vol: if it is disk and its PFS of disk recorded a failure of the device
  * since the last call, writes its diagnostic record on COM2 (D-332, 3). */
-void files_disco_fallas(void);
+void files_disco_fallas(uint32_t vol);
 
 #ifdef OS2_FILES_MEDIDA
 /* The operations measured. */

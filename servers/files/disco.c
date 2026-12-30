@@ -12,6 +12,7 @@
 #include "fat16.h"
 #include "kal42_boot.h"
 #include "particion.h"
+#include "submit.h"
 
 #ifdef OS2_FILES_MEDIDA
 #include "clock.h"
@@ -26,6 +27,8 @@ _Static_assert(FILES_MAX_ABIERTOS + FILES_HOLDS + FILES_REQUEST_IDS <= FAT16_IDS
                "the identity table of the FAT PFS is smaller than its users");
 
 static struct ata_disco ata;
+static struct blq_immediate port;      /* the port driver, which completes at once */
+static struct blq_wait_view blocks;    /* and its requests, which may wait (Spec SR, 4.1) */
 static struct blq_particion part;
 static struct files_fat16 fat;
 static uint16_t ident[ATA_ID_PALABRAS];
@@ -264,7 +267,7 @@ static void lectura_envolver(const struct blq_dispositivo *debajo)
 }
 #endif
 
-int files_disco_montar(struct files_fs *fs)
+int files_disco_montar(struct files_fs *fs, const struct blq_waiter *waiter)
 {
     struct ata_puertos io;
     struct blq_diagnostico d;
@@ -283,7 +286,9 @@ int files_disco_montar(struct files_fs *fs)
     dec("sectores", ata.sectores);
     kal42_puts("\n");
     /* The only use of the raw device (D-331, precision of 11 December 2026). */
-    m = blq_particion_abrir(&part, &ata.dispositivo, &e, &d);
+    blq_immediate_init(&port, &ata.dispositivo);
+    blq_wait_view_init(&blocks, &port.async, waiter);
+    m = blq_particion_abrir(&part, &blocks.device, &e, &d);
     if (m != BLQ_MBR_OK)
         return sin_montar("mbr", m, m == BLQ_MBR_ERROR_DISPOSITIVO ? &d : 0);
 #ifdef OS2_FILES_FALLA_MARCA
@@ -318,9 +323,9 @@ int files_disco_montar(struct files_fs *fs)
     return 1;
 }
 
-void files_disco_fallas(void)
+void files_disco_fallas(uint32_t vol)
 {
-    if (vol_disco == FILES_MAX_VOLUMENES || fat.fallas == fallas_vistas)
+    if (vol != vol_disco || fat.fallas == fallas_vistas)
         return;
     fallas_vistas = fat.fallas;
     kal42_puts("files: disco falla");

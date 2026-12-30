@@ -7,9 +7,19 @@ D-280 a D-283, D-288, D-289), con dos volúmenes: `ram` (archivos en RAM) y
 incluye cabeceras de la personalidad OS/2 (A1): responde con estados neutros,
 y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
 
-- **Bucle único y síncrono (D-255, 4):** un solo hilo atiende un mensaje a
-  la vez y no difiere respuestas. Un trozo de una escritura o de una lectura
-  se completa antes del mensaje siguiente.
+- **One thread, one turn for each volume (Spec SR, R2; D-358; in English).** A request runs with the
+  turn of its volume, on the stack of that turn, and may wait there for a block of the disk. Meanwhile
+  the requests of the other volumes run (`lib/requests`, `lib/turns`). In one volume they go in order of
+  arrival, and a chunk of a write or a read is done whole before the next request (D-255).
+  - Without a turn: `io.query`, `xfer.drain`, `objref.add` of a new reference, and what is
+    refused by an invalid path or handle.
+  - `io` checks the handle on arrival and again with the turn. If the reference is of another
+    process by then, it gives `INVALID_HANDLE`.
+  - `rename` between two volumes looks for the source in the turn of the first and for the target in
+    that of the second, with the precedence of errors of always. It is refused in the end, as before.
+  - `drop_all` and `proclife.exit` are one step in each volume where the process has something, before the
+    requests in line. After `FIRST_LIMIT` (4) steps in a row an ordinary request goes.
+  - With the present port driver every block is complete on return, so no request waits yet.
 - **Protocolos:** `io` (`read`, `write`, `seek`, `query` y `flush`),
   `objref` (`open`, `drop` y `drop_all`; desde H7 R3, `add` agrega una
   referencia a un objeto ya abierto, para `DosDupHandle` y la herencia,

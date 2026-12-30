@@ -303,3 +303,21 @@ December 2026); the rest of the file is not translated.
   in 4 volumes and 8 searches, and one more for a change of directory. They have their own
   part of the table, so files and directories do not take the place of each other.
 - Host tests: `test/files/test_dirs.c`, with the same faults in every access.
+
+## Requests that wait (Spec SR, R2; D-358)
+
+A PFS may wait for a block, and meanwhile the requests of the other volumes run. The LFS keeps no
+thread and no line: `servers/files` runs each request with the turn of its volume. Here there is what
+that needs.
+
+- **The volume of a request**, from the tables only: `files_volume_of_path`, `_handle`, `_index` and
+  `_hold`. They call no PFS.
+- **Nothing is chosen before a wait and marked after it.** An open takes its object with `reserved`
+  before it calls the PFS. Nobody sees that object until the open ends, and a failure frees it.
+- **The parts of an operation on several volumes**, one for each volume: `files_rename_source` and
+  `files_rename_target`; `files_close_process_in` and `files_end_process_in`, for the volumes of
+  `files_volumes_of_process`; and `files_free_ended` for the searches that are in none.
+  `files_rename`, `files_cerrar_proceso` and `files_fin_proceso` are made of them.
+
+What the others may change while a request waits is in the report of R2,
+`docs/investigacion/sr/2026-12-30-sr-r2/`.

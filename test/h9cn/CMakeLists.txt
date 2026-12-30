@@ -6,7 +6,8 @@
 os2sel4_arch_dir(${CMAKE_SOURCE_DIR}/servers/files H9CN_FILES_ARCH)
 target_sources(files PRIVATE ${H9CN_FILES_ARCH}/ata_pio.c ${H9CN_FILES_ARCH}/ata_puertos.c
     ${CMAKE_SOURCE_DIR}/lib/bloques/bloques.c ${CMAKE_SOURCE_DIR}/lib/bloques/particion.c
-    ${CMAKE_SOURCE_DIR}/lib/files/fat16.c ${CMAKE_SOURCE_DIR}/servers/files/disco.c)
+    ${CMAKE_SOURCE_DIR}/lib/files/fat16.c ${CMAKE_SOURCE_DIR}/servers/files/disco.c
+    ${CMAKE_SOURCE_DIR}/lib/bloques/submit.c)
 target_include_directories(files PRIVATE ${H9CN_FILES_ARCH} ${CMAKE_SOURCE_DIR}/lib/bloques
     ${CMAKE_SOURCE_DIR}/servers/files)
 target_compile_definitions(files PRIVATE OS2_FILES_DISCO)

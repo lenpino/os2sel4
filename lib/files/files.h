@@ -100,6 +100,7 @@ struct files_volumen {
 
 struct files_abierto {
     int usado;
+    int reserved;                 /* taken by an open that has not ended: nobody sees it (Spec SR, 3.3) */
     uint32_t vol, id;             /* the file: its volume and its id in the PFS */
     uint32_t acceso;              /* GEN_OBJREF_MODE_READ and _WRITE */
     uint32_t niega;               /* GEN_OBJREF_MODE_DENY_* */
@@ -309,6 +310,15 @@ enum os_status files_remove(struct files_fs *fs, const char *ruta, uint32_t larg
  */
 enum os_status files_rename(struct files_fs *fs, const char *from, uint32_t from_len, const char *to, uint32_t to_len);
 
+/*
+ * The two steps of files_rename between two volumes (Spec SR, 3.1), each in its
+ * volume, for a caller that has one turn at a time: the walk of from, with *root 1
+ * if it is a root; and, only after an OS_OK, the walk of to and the refusal. Both
+ * paths have a volume (files_volume_of_path).
+ */
+enum os_status files_rename_source(const struct files_fs *fs, const char *from, uint32_t from_len, int *root);
+enum os_status files_rename_target(const struct files_fs *fs, const char *to, uint32_t to_len, int root);
+
 /* What files_set_stat and files_set_stat_handle can change (GEN_FILES_*). */
 #define FILES_SET_TIMES (GEN_FILES_VALID_CREATED | GEN_FILES_VALID_ACCESSED | GEN_FILES_VALID_WRITTEN)
 #define FILES_SET_MASK (FILES_SET_TIMES | GEN_FILES_SET_ATTRIBUTES)
@@ -360,6 +370,31 @@ void files_cerrar_proceso(struct files_fs *fs, os_procid_t proc);
 
 /* proclife.exit: files_cerrar_proceso and the holds of proc (D-289, 3). */
 void files_fin_proceso(struct files_fs *fs, os_procid_t proc);
+
+/*
+ * The volume of a request (Spec SR, 3.1), from the tables of the LFS only: no
+ * function of a PFS is called, so the caller needs no turn. With any other status
+ * the request itself fails with it before it reaches a PFS.
+ */
+enum os_status files_volume_of_path(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *vol);
+/* With the three checks of an operation on a handle; *proc is the process of the reference, with its generation. */
+enum os_status files_volume_of_handle(const struct files_fs *fs, uint32_t pid, os_handle_t h, uint32_t right,
+                                      uint32_t *vol, os_procid_t *proc);
+/* The volume of the reference that (proc, h) has or would replace, also of an open that has not ended. */
+enum os_status files_volume_of_index(const struct files_fs *fs, os_procid_t proc, os_handle_t h, uint32_t *vol);
+/* OS_NOT_FOUND also for a search whose directory was removed: it has no volume. */
+enum os_status files_volume_of_hold(const struct files_fs *fs, os_procid_t proc, uint32_t ret, uint32_t *vol);
+
+/*
+ * The end of a process by parts (Spec SR, 3.1 and 5): the volumes where proc has an
+ * object, a reservation or, with holds, a hold; and the part of files_cerrar_proceso
+ * and of files_fin_proceso in one volume. files_free_ended frees the ended
+ * searches, which are in no volume.
+ */
+uint64_t files_volumes_of_process(const struct files_fs *fs, os_procid_t proc, int holds);
+void files_close_process_in(struct files_fs *fs, os_procid_t proc, uint32_t vol);
+void files_end_process_in(struct files_fs *fs, os_procid_t proc, uint32_t vol);
+void files_free_ended(struct files_fs *fs, os_procid_t proc);
 
 /* xfer.drain: frees the reservation of (PID index, slot). */
 void files_drenar(struct files_fs *fs, uint32_t pid, uint32_t ranura);

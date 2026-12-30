@@ -17,6 +17,14 @@
 
 #include <stdint.h>
 
+/*
+ * Since Spec SR (R2) the demultiplexer sees a request twice, on arrival and with its
+ * turn, and a record covers both. It is right only with a driver that completes at
+ * once, as the port one: then nothing else runs between the two.
+ */
+int files_arriving(void);        /* the request arrives */
+int files_goes_to_turn(void);    /* it arrives, and what the demultiplexer returned is not its answer */
+
 /* The parts of the request in progress: the driver adds to them. */
 struct sellos_partes {
     uint64_t espera;      /* cycles waiting for the device, commands included */

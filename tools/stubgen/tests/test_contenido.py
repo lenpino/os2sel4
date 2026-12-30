@@ -573,7 +573,7 @@ class Contenido(unittest.TestCase):
                          {"time": 0, "pipes": 1, "objects": 2, "console": 3, "files": 4, "memory": 5})
         # Spec S10, R8 (D-209): the bank of the personality is os2_max_procs × (max_threads − 1).
         self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots},
-                         {"proc": 63, "time": 1024, "os2": 240, "console": 1024, "pipes": 1024})
+                         {"files": 1024, "proc": 63, "time": 1024, "os2": 240, "console": 1024, "pipes": 1024})
         # Spec H7, R4 (D-296, 2): only operations of io are deferred; pipes defers
         # both, and console io.read since H10c (D-347, 4).
         self.assertEqual({s.nombre: s.defers for s in srv.servidores if s.defers},

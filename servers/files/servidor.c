@@ -2,11 +2,18 @@
  * files server (Spec S12, R2; Spec H7, R1; D-140, D-254 to D-256, D-280 to
  * D-283, D-289): neutral, without the headers of the OS/2 personality (A1).
  * Two volumes: ram (files in RAM) and bootfs (the CPIO that the root task maps
- * read-only here too, D-280, 1). A single thread, every request answered
- * synchronously and none deferred (D-255, 4): a chunk of a write or a read is
- * done whole before the next message. The decisions on volumes, paths,
+ * read-only here too, D-280, 1). A single thread. Since Spec SR (R2; D-358) each
+ * volume has a turn: a request runs only with the turn of its volume, on the stack of
+ * that turn, and waits there for the blocks of the disk while the requests of the other
+ * volumes go on (lib/requests, lib/turns). A chunk of a write or a read is done whole
+ * before the next request of its volume. The decisions on volumes, paths,
  * sharing, holds, space and positions are in lib/files/ (pure, tested in the
  * host); this file only adapts the generated demultiplexers to it.
+ *
+ * Every handler that may reach a PFS begins with one of the functions of «Turns»
+ * below. On arrival it finds the volume and the handler returns, and with the turn the
+ * handler runs. A request without a volume, by an invalid path or handle, runs on
+ * arrival: the LFS refuses it before it calls any PFS.
  *
  * Open (D-256): objects calls objref.open with a handle it has reserved; the
  * open parameters are interpreted here. There is no objref.add for files.
@@ -29,7 +36,7 @@
  * With OS2_FILES_DISCO (images h9b and h9bn; Spec H9, «H9b», R3), files also
  * mounts the FAT16 volume of the disk as «disk» (disco.c), after ram and
  * bootfs; a refusal leaves it without disk, with its reason on COM2. After
- * every request that may reach disk, a failure of the device goes to COM2
+ * every request of disk, a failure of the device goes to COM2
  * with its record (D-332, 3). With OS2_FILES_MEDIDA (h9bn and h9cm only; D-324;
  * Spec SC, section 6), the cycles of objref.open, io.read, io.write and
  * files.list of /disk are recorded and written when the process ends.
@@ -48,6 +55,7 @@
 #include "gen_xfer_demux.h"
 #include "kal42_boot.h"
 #include "ram.h"
+#include "requests.h"
 #include "srvloop.h"
 
 #ifdef OS2_FILES_H9A
@@ -55,12 +63,12 @@
 #endif
 #ifdef OS2_FILES_DISCO
 #include "disco.h"
-#define DISCO_FALLAS() files_disco_fallas()
-#else
-#define DISCO_FALLAS() ((void)0)
 #endif
 #ifdef OS2_FILES_MEDIDA
 #include "clock.h"
+#endif
+#ifdef OS2_FILES_SELLOS
+#include "sellos.h"
 #endif
 
 /*
@@ -81,10 +89,19 @@ static struct files_ram ram;
 static struct files_bootfs bootfs;
 static uint32_t vol_ram;
 
+/* One turn for each volume, with the index of the volume. */
+_Static_assert(FILES_MAX_VOLUMENES <= GEN_REQUEST_STACKS_FILES, "a stack for each volume");
+static struct requests rq;
+static struct requests_running running[FILES_MAX_VOLUMENES];
+static struct turns_turn turns[FILES_MAX_VOLUMENES];
+static struct turns_link steps[FILES_MAX_VOLUMENES * GEN_MAX_TASKS];
+
 static int es_objects(const struct gen_caller *c)
 {
     return c->kind == GEN_KIND_SERVER && c->tid == 0 && c->pid == GEN_SERVER_OBJECTS;
 }
+
+static void end_done(void *ctx, uint32_t pid, uint32_t kind);
 
 /* An OS/2 thread or a native process; a server has no handles here. */
 static int es_proceso(const struct gen_caller *c)
@@ -96,6 +113,75 @@ static int es_proceso(const struct gen_caller *c)
 static int es_personalidad(const struct gen_caller *c)
 {
     return c->kind == GEN_KIND_SERVER && c->pid == GEN_SERVER_PERSONALITY;
+}
+
+/* The process that asks for something of its own; a path that a server asks for is of none. */
+static uint32_t process_of(const struct gen_caller *c)
+{
+    return es_proceso(c) ? c->pid : REQUESTS_NO_PID;
+}
+
+/* --- Turns (Spec SR, 3.1 and 3.6) --------------------------------------------------------- */
+
+/* The ends of a process, for step(). */
+enum end_kind { END_CLOSE, END_EXIT };
+
+/* On arrival, 1 if the request goes to the turn of the volume of the path: the handler returns. pid is the
+ * process it is for, or REQUESTS_NO_PID. */
+static int to_path(const uint8_t *name, uint32_t name_len, uint32_t pid)
+{
+    uint32_t vol = 0;
+
+    if (!requests_arriving(&rq) || files_volume_of_path(&fs, (const char *)name, name_len, &vol) != OS_OK)
+        return 0;
+    requests_need_turn(&rq, vol, pid, 0);
+    return 1;
+}
+
+/* The same with a hold of proc. */
+static int to_hold(os_procid_t proc, uint32_t hold)
+{
+    uint32_t vol = 0;
+
+    if (!requests_arriving(&rq) || files_volume_of_hold(&fs, proc, hold, &vol) != OS_OK)
+        return 0;
+    requests_need_turn(&rq, vol, os_procid_index(proc), 0);
+    return 1;
+}
+
+/* The same with the reference (proc, h), whatever its rights. */
+static int to_reference(os_procid_t proc, os_handle_t h)
+{
+    uint32_t vol = 0;
+
+    if (!requests_arriving(&rq) || files_volume_of_index(&fs, proc, h, &vol) != OS_OK)
+        return 0;
+    requests_need_turn(&rq, vol, os_procid_index(proc), 0);
+    return 1;
+}
+
+/*
+ * The same with a handle of the caller. The reference, the operation and the right are
+ * checked on arrival and, with the turn, again: 1 and OS_INVALID_HANDLE in *st if the
+ * handle is now of another process with the same index, so the request never acts on a
+ * file that is not the one it named.
+ */
+static int to_handle(const struct gen_caller *caller, os_handle_t h, uint32_t right, enum os_status *st)
+{
+    os_procid_t proc = os_procid(0);
+    uint32_t vol = 0;
+
+    *st = OS_OK;
+    if (files_volume_of_handle(&fs, caller->pid, h, right, &vol, &proc) != OS_OK)
+        return 0;   /* the LFS gives the same status */
+    if (requests_arriving(&rq)) {
+        requests_need_turn(&rq, vol, caller->pid, os_procid_v(proc));
+        return 1;
+    }
+    if (vol == requests_turn(&rq) && os_procid_v(proc) == requests_kept(&rq))
+        return 0;
+    *st = OS_INVALID_HANDLE;
+    return 1;
 }
 
 #ifdef OS2_FILES_VOLCADO
@@ -193,13 +279,14 @@ enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_
 
     if (!es_objects(caller))
         return OS_ACCESS_DENIED;
+    if (to_path(name, name_len, os_procid_index(proc)))
+        return OS_OK;
     st = files_abrir(&fs, proc, h, (const char *)name, name_len, disposition, mode, os_size_v(cbfile),
                      refuse_attrs, obj, rights, action);
 #ifdef OS2_FILES_MEDIDA
     if (files_disco_ruta(name, name_len))
         files_disco_medir(MEDIDA_OPEN, clock_arch_counter() - t);
 #endif
-    DISCO_FALLAS();
     return st;
 }
 
@@ -229,8 +316,9 @@ enum os_status kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t
     enum os_status st;
 
     (void)caller;
+    if (to_path(name, name_len, os_procid_index(proc)))
+        return OS_OK;
     st = files_retener(&fs, proc, (const char *)name, name_len, mode, hold, file, size);
-    DISCO_FALLAS();
     return st;
 }
 
@@ -238,6 +326,8 @@ enum os_status kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t
 enum os_status kal42_ipc_files_release(const struct gen_caller *caller, os_procid_t proc, uint32_t hold)
 {
     (void)caller;
+    if (to_hold(proc, hold))
+        return OS_OK;
     return files_release(&fs, proc, hold);
 }
 
@@ -253,8 +343,9 @@ enum os_status kal42_ipc_files_read(const struct gen_caller *caller, os_procid_t
     enum os_status st;
 
     (void)caller;
+    if (to_hold(proc, hold))
+        return OS_OK;
     st = files_leer_retenido(&fs, proc, hold, offset, buf, buf_cap, &m);
-    DISCO_FALLAS();
     *n = os_size(m);
     return st;
 }
@@ -265,9 +356,9 @@ enum os_status kal42_ipc_files_exists(const struct gen_caller *caller, const uin
 {
     enum os_status st;
 
-    (void)caller;
+    if (to_path(name, name_len, process_of(caller)))
+        return OS_OK;
     st = files_existe(&fs, (const char *)name, name_len, dir);
-    DISCO_FALLAS();
     return st;
 }
 
@@ -301,6 +392,8 @@ enum os_status kal42_ipc_files_list(const struct gen_caller *caller, os_procid_t
     *entry_len = 0;
     if (hold != 0 && !es_personalidad(caller))
         return OS_ACCESS_DENIED;
+    if (hold != 0 ? to_hold(proc, hold) : to_path(name, name_len, process_of(caller)))
+        return OS_OK;
 #ifdef OS2_FILES_MEDIDA
     t = clock_arch_counter();
 #endif
@@ -310,7 +403,6 @@ enum os_status kal42_ipc_files_list(const struct gen_caller *caller, os_procid_t
     if (hold != 0 ? files_disco_hold(&fs, hold) : files_disco_ruta(name, name_len))
         files_disco_medir(MEDIDA_LIST, clock_arch_counter() - t);
 #endif
-    DISCO_FALLAS();
     if (st != OS_OK || *end)
         return st;
     if (e.name_len > entry_cap)
@@ -331,9 +423,9 @@ enum os_status kal42_ipc_files_remove(const struct gen_caller *caller, const uin
 {
     enum os_status st;
 
-    (void)caller;
+    if (to_path(name, name_len, process_of(caller)))
+        return OS_OK;
     st = files_remove(&fs, (const char *)name, name_len);
-    DISCO_FALLAS();
     return st;
 }
 
@@ -342,9 +434,9 @@ enum os_status kal42_ipc_files_make_dir(const struct gen_caller *caller, const u
 {
     enum os_status st;
 
-    (void)caller;
+    if (to_path(name, name_len, process_of(caller)))
+        return OS_OK;
     st = files_make_dir(&fs, (const char *)name, name_len);
-    DISCO_FALLAS();
     return st;
 }
 
@@ -352,9 +444,9 @@ enum os_status kal42_ipc_files_remove_dir(const struct gen_caller *caller, const
 {
     enum os_status st;
 
-    (void)caller;
+    if (to_path(name, name_len, process_of(caller)))
+        return OS_OK;
     st = files_remove_dir(&fs, (const char *)name, name_len);
-    DISCO_FALLAS();
     return st;
 }
 
@@ -363,10 +455,21 @@ enum os_status kal42_ipc_files_rename(const struct gen_caller *caller, const uin
                                       const uint8_t *to, uint32_t to_len)
 {
     enum os_status st;
+    uint32_t vol = 0;
+    int root = 0;
 
-    (void)caller;
-    st = files_rename(&fs, (const char *)from, from_len, (const char *)to, to_len);
-    DISCO_FALLAS();
+    if (to_path(from, from_len, process_of(caller)))
+        return OS_OK;
+    if (requests_arriving(&rq) || files_volume_of_path(&fs, (const char *)to, to_len, &vol) != OS_OK)
+        return files_rename(&fs, (const char *)from, from_len, (const char *)to, to_len);
+    if (requests_stage(&rq) != 0)
+        return files_rename_target(&fs, (const char *)to, to_len, (int)requests_kept(&rq));
+    if (vol == requests_turn(&rq))
+        return files_rename(&fs, (const char *)from, from_len, (const char *)to, to_len);
+    /* Two volumes (Spec SR, 3.1): each path in the turn of its own, the source first. */
+    st = files_rename_source(&fs, (const char *)from, from_len, &root);
+    if (st == OS_OK)
+        requests_next_turn(&rq, vol, 1, (uint64_t)root);
     return st;
 }
 
@@ -394,9 +497,9 @@ enum os_status kal42_ipc_files_stat(const struct gen_caller *caller, const uint8
     struct files_stat s;
     enum os_status st;
 
-    (void)caller;
+    if (to_path(name, name_len, process_of(caller)))
+        return OS_OK;
     st = files_stat(&fs, (const char *)name, name_len, &s);
-    DISCO_FALLAS();
     return stat_out(st, &s, attr, valid, size, allocated, created, accessed, written);
 }
 
@@ -415,9 +518,9 @@ enum os_status kal42_ipc_files_set_stat(const struct gen_caller *caller, uint32_
     const struct files_stat s = change(attr, created, accessed, written);
     enum os_status st;
 
-    (void)caller;
+    if (to_path(name, name_len, process_of(caller)))
+        return OS_OK;
     st = files_set_stat(&fs, (const char *)name, name_len, mode, mask, &s);
-    DISCO_FALLAS();
     return st;
 }
 
@@ -427,24 +530,46 @@ enum os_status kal42_ipc_objref_add(const struct gen_caller *caller, os_procid_t
 {
     if (!es_objects(caller))
         return OS_ACCESS_DENIED;
+    /* It only counts, and needs no turn, unless it replaces a reference: that one closes. */
+    if (to_reference(proc, h))
+        return OS_OK;
     return files_agregar(&fs, proc, h, obj, rights);
 }
 
 enum os_status kal42_ipc_objref_drop(const struct gen_caller *caller, os_procid_t proc, os_handle_t h)
 {
-    if (es_objects(caller)) {
+    if (es_objects(caller) && !to_reference(proc, h)) {
         VOLCAR(proc, 0, h);
         files_cerrar(&fs, proc, h);
     }
     return OS_OK;
 }
 
+/*
+ * The end of proc, or of its handles (Spec SR, section 5): one step in each volume
+ * where it has something or runs a request. Its requests in line never run.
+ */
+static uint64_t ending[GEN_MAX_TASKS];   /* the process that ends in each index */
+
+static enum os_status end_process(os_procid_t proc, enum end_kind kind)
+{
+    uint32_t pid = os_procid_index(proc), n;
+
+    if (pid >= GEN_MAX_TASKS)
+        return OS_OK;   /* no process has it */
+    n = requests_end(&rq, pid, files_volumes_of_process(&fs, proc, kind == END_EXIT), kind);
+    if (n == TURNS_OWNER_BUSY)
+        strand_fatal("two ends of a process at the same time");   /* proc asks for one after the other */
+    ending[pid] = os_procid_v(proc);
+    if (n == 0 && kind == END_EXIT)
+        end_done(0, pid, kind);
+    return OS_OK;
+}
+
 enum os_status kal42_ipc_objref_drop_all(const struct gen_caller *caller, os_procid_t proc)
 {
-    if (es_objects(caller)) {
-        VOLCAR(proc, 1, os_handle(0));
-        files_cerrar_proceso(&fs, proc);
-    }
+    if (es_objects(caller))
+        return end_process(proc, END_CLOSE);
     return OS_OK;
 }
 
@@ -458,6 +583,8 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
 
     if (!es_proceso(caller))
         return OS_INVALID_HANDLE;
+    if (to_handle(caller, h, OBJREF_WRITE, &st))
+        return st;
 #ifdef OS2_FILES_MEDIDA
     {
         int de_disco = files_disco_handle(&fs, caller->pid, h);
@@ -470,7 +597,6 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
 #else
     st = files_escribir(&fs, caller->pid, caller->tid, h, buf, buf_len, os_size_v(total), os_size_v(chunk_off), &n);
 #endif
-    DISCO_FALLAS();   /* Spec H9, H9c R3: a failure of a write reaches COM2 at once (D-332, 3) */
     *written = os_size(n);
     return st;
 }
@@ -485,6 +611,8 @@ enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h,
     (void)chunk_off;
     if (!es_proceso(caller))
         return OS_INVALID_HANDLE;
+    if (to_handle(caller, h, OBJREF_READ, &st))
+        return st;
 #ifdef OS2_FILES_MEDIDA
     {
         int de_disco = files_disco_handle(&fs, caller->pid, h);
@@ -497,17 +625,18 @@ enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h,
 #else
     st = files_leer(&fs, caller->pid, h, buf, buf_cap, &m);
 #endif
-    DISCO_FALLAS();
     *n = os_size(m);
     return st;
 }
 
 enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h)
 {
-    enum os_status st = es_proceso(caller) ? files_vaciar(&fs, caller->pid, h) : OS_INVALID_HANDLE;
+    enum os_status st;
 
-    DISCO_FALLAS();
-    return st;
+    if (!es_proceso(caller))
+        return OS_INVALID_HANDLE;
+    /* It reaches no PFS, and takes its turn to answer after the writes that arrived before. */
+    return to_handle(caller, h, OBJREF_WRITE, &st) ? st : files_vaciar(&fs, caller->pid, h);
 }
 
 enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence,
@@ -518,6 +647,8 @@ enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h,
 
     if (!es_proceso(caller))
         return OS_INVALID_HANDLE;
+    if (to_handle(caller, h, OBJREF_SEEK, &st))
+        return st;
     st = files_mover(&fs, caller->pid, h, os_offset_v(off), whence, &p);
     *pos = os_offset(p);
     return st;
@@ -533,9 +664,12 @@ enum os_status kal42_ipc_io_stat(const struct gen_caller *caller, os_handle_t h,
                                  uint64_t *written)
 {
     struct files_stat s;
-    enum os_status st = es_proceso(caller) ? files_stat_handle(&fs, caller->pid, h, &s) : OS_INVALID_HANDLE;
+    enum os_status st = OS_INVALID_HANDLE;
 
-    DISCO_FALLAS();
+    if (es_proceso(caller) && !to_handle(caller, h, OBJREF_QUERY, &st))
+        st = files_stat_handle(&fs, caller->pid, h, &s);
+    else if (st == OS_OK)
+        return st;   /* on arrival */
     return stat_out(st, &s, attr, valid, size, allocated, created, accessed, written);
 }
 
@@ -543,20 +677,23 @@ enum os_status kal42_ipc_io_set_stat(const struct gen_caller *caller, os_handle_
                                      uint64_t created, uint64_t accessed, uint64_t written)
 {
     const struct files_stat s = change(attr, created, accessed, written);
-    enum os_status st = es_proceso(caller) ? files_set_stat_handle(&fs, caller->pid, h, mask, &s) : OS_INVALID_HANDLE;
+    enum os_status st;
 
-    DISCO_FALLAS();
-    return st;
+    if (!es_proceso(caller))
+        return OS_INVALID_HANDLE;
+    return to_handle(caller, h, OBJREF_WRITE, &st) ? st : files_set_stat_handle(&fs, caller->pid, h, mask, &s);
 }
 
 /* --- xfer and proclife (D-223, D-255, 3) ----------------------------------------------- */
 
-/* A single-loop server: receiving the message is the drain; the reservation
- * of the slot goes back. */
+/* The request of the slot in line never runs, and the one that runs goes on to its end:
+ * the answer to the drain waits for it (Spec SR, section 5). Then the reservation of the
+ * slot goes back; not before, because a write that runs is using it. */
 enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t proc, uint32_t slot)
 {
     (void)caller;
-    files_drenar(&fs, os_procid_index(proc), slot);
+    if (!requests_drain(&rq, os_procid_index(proc), slot))
+        files_drenar(&fs, os_procid_index(proc), slot);
     return OS_OK;
 }
 
@@ -564,12 +701,7 @@ enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t
 enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
     (void)caller;
-    VOLCAR(proc, 1, os_handle(0));
-    files_fin_proceso(&fs, proc);
-#ifdef OS2_FILES_MEDIDA
-    files_disco_medidas();
-#endif
-    return OS_OK;
+    return end_process(proc, END_EXIT);
 }
 
 #ifdef GEN_CHECK_STATUS
@@ -591,6 +723,130 @@ static const struct srv_service servicios[] = {
     { 13, gen_proclife_demux },
     { 19, gen_files_demux },
 };
+
+/* --- What lib/requests asks of this server ---------------------------------------------- */
+
+static int dispatch(void *ctx, const struct gen_caller *caller, const struct gen_msg *req, struct gen_msg *rep)
+{
+    (void)ctx;
+    return srv_dispatch(servicios, sizeof servicios / sizeof servicios[0], caller, req, rep);
+}
+
+static void step(void *ctx, uint32_t turn, uint32_t pid, uint32_t kind)
+{
+    os_procid_t proc = os_procid(ending[pid]);
+
+    (void)ctx;
+    if (turn == vol_ram)
+        VOLCAR(proc, 1, os_handle(0));
+    if (kind == END_EXIT)
+        files_end_process_in(&fs, proc, turn);
+    else
+        files_close_process_in(&fs, proc, turn);
+}
+
+static void end_done(void *ctx, uint32_t pid, uint32_t kind)
+{
+    (void)ctx;
+    if (kind != END_EXIT)
+        return;
+    files_free_ended(&fs, os_procid(ending[pid]));
+#ifdef OS2_FILES_MEDIDA
+    files_disco_medidas();
+#endif
+}
+
+static void drained(void *ctx, uint32_t pid, uint32_t tid)
+{
+    (void)ctx;
+    files_drenar(&fs, pid, tid);
+}
+
+static void notice(void *ctx, uint64_t bits)
+{
+    (void)ctx;
+    srv_deliver_notice(bits);
+}
+
+#ifdef OS2_FILES_SELLOS
+int files_arriving(void)
+{
+    return requests_arriving(&rq);
+}
+
+int files_goes_to_turn(void)
+{
+    return requests_arriving(&rq) && rq.route == REQUESTS_TURN;
+}
+#endif
+
+void strand_fatal(const char *reason)
+{
+    kal42_puts("files: ");
+    kal42_puts(reason);
+    kal42_puts("\n");
+    kal42_halt();
+}
+
+#ifdef OS2_FILES_DISCO
+/* A failure of the device reaches COM2 with the request that met it (D-332, 3). */
+static void after(void *ctx, uint32_t turn)
+{
+    (void)ctx;
+    files_disco_fallas(turn);
+}
+
+/* The waits for a block of disk (lib/bloques/submit.h): on the stack of the turn; the mount, on the main one,
+ * waits for nothing. */
+static uint64_t block_expect(void *ctx)
+{
+    (void)ctx;
+    return strand_current() == 0 ? 0 : turns_expect(&rq.turns);
+}
+
+static void block_ready(void *ctx, uint64_t id)
+{
+    (void)ctx;
+    (void)turns_complete(&rq.turns, id);
+}
+
+static void block_wait(void *ctx, uint64_t id)
+{
+    (void)ctx;
+    if (id == 0)
+        strand_fatal("wait for a block on the main stack");
+    requests_wait(&rq, id);
+}
+
+static const struct blq_waiter waiter = { .expect = block_expect, .ready = block_ready, .wait = block_wait };
+#endif
+
+/*
+ * After how many steps in a row of ends of processes an ordinary request goes (Spec SR,
+ * 3.1). The end of a process has two steps in a volume, drop_all and exit, so 4 is two
+ * whole ends. The figures are in the report of R2.
+ */
+#define FIRST_LIMIT 4u
+
+static void prepare(uint8_t *stacks)
+{
+    static const struct requests_ops ops = {
+        .dispatch = dispatch,
+#ifdef OS2_FILES_DISCO
+        .after = after,
+#endif
+        .step = step, .end_done = end_done, .drained = drained, .notice = notice,
+        .receive = srv_receive, .answer = srv_answer,
+    };
+    const struct requests_config c = {
+        .ops = &ops, .n_turns = FILES_MAX_VOLUMENES, .first_limit = FIRST_LIMIT, .turns = turns, .running = running,
+        .steps = steps, .stacks = stacks, .stack_size = GEN_REQUEST_STACK_BYTES_FILES,
+        .stack_stride = GEN_REQUEST_STACK_STRIDE,
+    };
+
+    srv_defer_init(GEN_DEFERRED_SLOTS_FILES);
+    requests_init(&rq, &c);
+}
 
 /* The volumes of D-288: ram (C: in the facade) and bootfs (D:), read-only. */
 static void montar(void)
@@ -616,13 +872,15 @@ static void montar(void)
 int main(void)
 {
     files_init(&fs, vigente, reserva, GEN_MAX_TASKS, GEN_MAX_THREADS);
+    prepare((uint8_t *)GEN_REQUEST_STACKS);
 #ifdef OS2_FILES_H9A
     h9a_disco();
 #endif
     montar();
 #ifdef OS2_FILES_DISCO
-    files_disco_montar(&fs);
+    files_disco_montar(&fs, &waiter);
 #endif
     gen_task_ready();
-    srv_loop(servicios, sizeof servicios / sizeof servicios[0]);
+    for (;;)
+        requests_once(&rq);
 }

@@ -95,6 +95,7 @@ implements = ["io", "objref", "xfer", "proclife", "files"]   # files: the holds 
 exit_order = 3               # before memory (D-223)
 untyped_bits = 23            # 8 MB: its image, the cache of the bootfs and the stacks (Spec SR, 3.4)
 request_stacks = { count = 4, kb = 64 }    # one for each mounted volume (D-358)
+deferred_slots = 1024        # a request that waits for its volume or for a block: max_tasks × max_threads (Spec SR, 3.4)
 window = true                # transfer windows of its callers (D-222)
 bootfs = true                # the volume bootfs (Spec H7, R1; D-280, 1)
 

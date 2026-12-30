@@ -118,7 +118,7 @@ defers = ["io.read"]         # io.read waits for a line of the console (Spec H10
 # Files (Spec S12, R2; Spec H7, R1; D-140, D-255, D-256, D-280 to D-283,
 # D-289): owner of the open files, which objects opens with objref.open, with
 # the volumes ram and bootfs (the CPIO, read-only, D-280). It calls no server
-# and answers every request synchronously (D-255, 4).
+# and serves one request at a time in each volume (Spec SR; D-358).
 [[server]]
 name = "files"
 id = 9
@@ -130,6 +130,7 @@ implements = ["io", "objref", "xfer", "proclife", "files"]
 exit_order = 4               # before memory (D-223)
 untyped_bits = 23            # 8 MB: its image, the cache of the bootfs and the stacks (Spec SR, 3.4)
 request_stacks = { count = 4, kb = 64 }    # one for each mounted volume (D-358)
+deferred_slots = 1024        # a request that waits for its volume or for a block: max_tasks × max_threads (Spec SR, 3.4)
 window = true                # transfer windows of its callers (D-222)
 bootfs = true                # receives the CPIO read-only, the volume bootfs (D-280, 1)
 

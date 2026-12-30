@@ -34,7 +34,7 @@ void files_init(struct files_fs *fs, uint32_t *vigente, struct files_reserva *re
 
     fs->nvol = 0;
     for (i = 0; i < FILES_MAX_ABIERTOS; i++)
-        fs->ab[i].usado = 0;
+        fs->ab[i].usado = fs->ab[i].reserved = 0;
     for (i = 0; i < FILES_HOLDS; i++) {
         fs->ret[i].usado = 0;
         fs->ret[i].gen = 0;
@@ -139,6 +139,14 @@ static enum os_status split_path(const struct files_fs *fs, const char *ruta, ui
         start = end + 1;
     }
     return OS_OK;
+}
+
+enum os_status files_volume_of_path(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *vol)
+{
+    const char *rest = 0;
+    uint32_t rest_len = 0;
+
+    return split_path(fs, ruta, largo, vol, &rest, &rest_len);
 }
 
 /* Returns one use of the identity id of volume vol (D-344, 8). */
@@ -486,13 +494,16 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
         act = (d & GEN_OBJREF_OPEN_REPLACE) ? GEN_OBJREF_ACTION_REPLACED : GEN_OBJREF_ACTION_EXISTED;
     }
     for (i = 0; i < FILES_MAX_ABIERTOS && o == FILES_MAX_ABIERTOS; i++) {
-        if (!fs->ab[i].usado)
+        if (!fs->ab[i].usado && !fs->ab[i].reserved)
             o = i;
     }
     if (o == FILES_MAX_ABIERTOS) {
         st = OS_QUOTA_EXCEEDED;
         goto release;
     }
+    /* Taken before the next wait for the PFS, and not visible until the end (Spec SR, 3.3). */
+    fs->ab[o].reserved = 1;
+    fs->ab[o].vol = vol;
     /* Size of a new or replaced file: cbFile, against the space of the volume. */
     if (act != GEN_OBJREF_ACTION_EXISTED) {
         uint64_t antes = existe ? pfs->tam(pfs->ctx, id) : 0, libre = 0;
@@ -514,7 +525,7 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
      * progress (D-255, 3). */
     if (!existe) {
         if ((st = pfs->crear(pfs->ctx, dir, nombre, nlargo, fs->vol[vol].reservado + toma, &id)) != OS_OK)
-            return st;
+            goto release;
         held = 1;
     }
     st = objref_alta(&fs->refs, proc, h, os_objid(o), derechos_de(acc));
@@ -536,7 +547,7 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
         goto release;
     }
     fs->ab[o].usado = 1;
-    fs->ab[o].vol = vol;
+    fs->ab[o].reserved = 0;
     fs->ab[o].id = id;
     fs->ab[o].acceso = acc;
     fs->ab[o].niega = n;
@@ -547,6 +558,8 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
     *accion = act;
     return OS_OK;
 release:
+    if (o != FILES_MAX_ABIERTOS)
+        fs->ab[o].reserved = 0;
     if (held)
         release_id(fs, vol, id);
     return st;
@@ -940,23 +953,51 @@ static enum os_status refuse_move(const struct files_fs *fs, uint32_t vol, uint3
     return below ? OS_INVALID_REQUEST : OS_NOT_SUPPORTED;
 }
 
+enum os_status files_rename_source(const struct files_fs *fs, const char *from, uint32_t from_len, int *root)
+{
+    uint32_t vol = 0, dir = FILES_ROOT, n_len = 0;
+    const char *n = 0;
+    enum os_status st = walk(fs, from, from_len, &vol, &dir, &n, &n_len);
+
+    if (st != OS_OK)
+        return st;
+    release_id(fs, vol, dir);
+    *root = n_len == 0;
+    return OS_OK;
+}
+
+enum os_status files_rename_target(const struct files_fs *fs, const char *to, uint32_t to_len, int root)
+{
+    int to_root;
+    enum os_status st = files_rename_source(fs, to, to_len, &to_root);   /* the same walk */
+
+    if (st != OS_OK)
+        return st;
+    return root ? OS_ACCESS_DENIED    /* the root has no name */
+                : OS_NOT_SUPPORTED;   /* provisional: Spec SG, 4.6, R3b */
+}
+
 enum os_status files_rename(struct files_fs *fs, const char *from, uint32_t from_len, const char *to, uint32_t to_len)
 {
     uint32_t vol = 0, dir = FILES_ROOT, n_len = 0, to_vol = 0, to_dir = FILES_ROOT, m_len = 0;
     const char *n = 0, *m = 0;
     enum os_status st;
+    int root = 0;
 
     if (from_len == 0 || from_len > FILES_RUTA_MAX || to_len == 0 || to_len > FILES_RUTA_MAX)
         return OS_INVALID_ARGUMENT;
+    if (files_volume_of_path(fs, from, from_len, &vol) == OS_OK &&
+        files_volume_of_path(fs, to, to_len, &to_vol) == OS_OK && vol != to_vol) {
+        st = files_rename_source(fs, from, from_len, &root);
+        return st == OS_OK ? files_rename_target(fs, to, to_len, root) : st;
+    }
     if ((st = walk(fs, from, from_len, &vol, &dir, &n, &n_len)) != OS_OK)
         return st;
     if ((st = walk(fs, to, to_len, &to_vol, &to_dir, &m, &m_len)) == OS_OK) {
         if (n_len == 0)
             st = OS_ACCESS_DENIED;       /* the root has no name */
-        else if (vol == to_vol && m_len == 0)
-            st = OS_ALREADY_EXISTS;      /* the root of the same volume */
-        else if (vol != to_vol)
-            st = OS_NOT_SUPPORTED;       /* provisional: Spec SG, 4.6, R3b */
+        else if (m_len == 0)
+            st = OS_ALREADY_EXISTS;      /* the root of the volume */
         else if (dir != to_dir)
             st = refuse_move(fs, vol, dir, n, n_len, to_dir);
         else
@@ -1080,30 +1121,99 @@ void files_cerrar(struct files_fs *fs, os_procid_t proc, os_handle_t h)
     objref_baja(&fs->refs, proc, h);
 }
 
-void files_cerrar_proceso(struct files_fs *fs, os_procid_t proc)
+/* The references, and with holds the holds, of proc in volume vol. */
+static void close_in(struct files_fs *fs, os_procid_t proc, uint32_t vol, int holds)
 {
-    uint32_t pid = os_procid_index(proc), i;
+    uint32_t i;
 
     for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
         const struct objref_ent *e = &fs->ent[i];
+        uint64_t k = os_objid_v(e->obj);
 
-        if (e->usada && os_procid_v(e->proc) == os_procid_v(proc))
-            soltar(fs, os_objid_v(e->obj));
+        if (!e->usada || os_procid_v(e->proc) != os_procid_v(proc) || k >= FILES_MAX_ABIERTOS || fs->ab[k].vol != vol)
+            continue;
+        soltar(fs, k);
+        objref_baja(&fs->refs, proc, e->h);
     }
-    objref_baja_total(&fs->refs, proc);
-    for (i = 0; i < fs->max_ranuras; i++)
-        liberar(fs, reserva_de(fs, pid, i));
+    for (i = 0; i < fs->max_ranuras; i++) {
+        struct files_reserva *r = reserva_de(fs, os_procid_index(proc), i);
+
+        if (r != 0 && r->vol == vol)
+            liberar(fs, r);
+    }
+    for (i = 0; holds && i < FILES_HOLDS; i++) {
+        struct files_retencion *r = &fs->ret[i];
+
+        if (r->usado && !r->ended && r->vol == vol && os_procid_v(r->proc) == os_procid_v(proc))
+            free_hold(fs, r);
+    }
+}
+
+void files_close_process_in(struct files_fs *fs, os_procid_t proc, uint32_t vol)
+{
+    close_in(fs, proc, vol, 0);
+}
+
+void files_end_process_in(struct files_fs *fs, os_procid_t proc, uint32_t vol)
+{
+    close_in(fs, proc, vol, 1);
+    files_free_ended(fs, proc);   /* a search that ended while this step was in line */
+}
+
+void files_free_ended(struct files_fs *fs, os_procid_t proc)
+{
+    uint32_t i;
+
+    for (i = FILES_MAX_RETENCIONES; i < FILES_HOLDS; i++) {
+        struct files_retencion *r = &fs->ret[i];
+
+        if (r->usado && r->ended && os_procid_v(r->proc) == os_procid_v(proc))
+            free_hold(fs, r);
+    }
+}
+
+uint64_t files_volumes_of_process(const struct files_fs *fs, os_procid_t proc, int holds)
+{
+    uint32_t pid = os_procid_index(proc), i;
+    uint64_t mask = 0;
+
+    for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
+        const struct objref_ent *e = &fs->ent[i];
+        uint64_t k = os_objid_v(e->obj);
+
+        if (e->usada && os_procid_v(e->proc) == os_procid_v(proc) && k < FILES_MAX_ABIERTOS)
+            mask |= 1ull << fs->ab[k].vol;
+    }
+    for (i = 0; pid < fs->max_pids && i < fs->max_ranuras; i++) {
+        const struct files_reserva *r = &fs->reserva[pid * fs->max_ranuras + i];
+
+        if (r->bytes != 0)
+            mask |= 1ull << r->vol;
+    }
+    for (i = 0; holds && i < FILES_HOLDS; i++) {
+        const struct files_retencion *r = &fs->ret[i];
+
+        if (r->usado && !r->ended && os_procid_v(r->proc) == os_procid_v(proc))
+            mask |= 1ull << r->vol;
+    }
+    return mask;
+}
+
+void files_cerrar_proceso(struct files_fs *fs, os_procid_t proc)
+{
+    uint32_t v;
+
+    for (v = 0; v < fs->nvol; v++)
+        close_in(fs, proc, v, 0);
 }
 
 void files_fin_proceso(struct files_fs *fs, os_procid_t proc)
 {
-    uint32_t i;
+    uint32_t v;
 
-    files_cerrar_proceso(fs, proc);
-    for (i = 0; i < FILES_HOLDS; i++) {
-        if (fs->ret[i].usado && os_procid_v(fs->ret[i].proc) == os_procid_v(proc))
-            free_hold(fs, &fs->ret[i]);
-    }
+    for (v = 0; v < fs->nvol; v++)
+        close_in(fs, proc, v, 1);
+    files_free_ended(fs, proc);
 }
 
 /* --- io ----------------------------------------------------------------------------- */
@@ -1119,6 +1229,50 @@ static enum os_status abierto(const struct files_fs *fs, uint32_t pid, os_handle
     if (os_objid_v(obj) >= FILES_MAX_ABIERTOS || !fs->ab[os_objid_v(obj)].usado)
         return OS_INVALID_HANDLE;
     *k = (uint32_t)os_objid_v(obj);
+    return OS_OK;
+}
+
+enum os_status files_volume_of_handle(const struct files_fs *fs, uint32_t pid, os_handle_t h, uint32_t right,
+                                      uint32_t *vol, os_procid_t *proc)
+{
+    uint32_t k = 0, i;
+    enum os_status st = abierto(fs, pid, h, right, &k);
+
+    if (st != OS_OK)
+        return st;
+    *vol = fs->ab[k].vol;
+    for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
+        const struct objref_ent *e = &fs->ent[i];
+
+        if (e->usada && os_procid_index(e->proc) == pid && os_handle_v(e->h) == os_handle_v(h))
+            *proc = e->proc;
+    }
+    return OS_OK;
+}
+
+enum os_status files_volume_of_index(const struct files_fs *fs, os_procid_t proc, os_handle_t h, uint32_t *vol)
+{
+    uint32_t i;
+
+    for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
+        const struct objref_ent *e = &fs->ent[i];
+
+        if (e->usada && os_procid_index(e->proc) == os_procid_index(proc) && os_handle_index(e->h) == os_handle_index(h) &&
+            os_objid_v(e->obj) < FILES_MAX_ABIERTOS) {
+            *vol = fs->ab[os_objid_v(e->obj)].vol;
+            return OS_OK;
+        }
+    }
+    return OS_INVALID_HANDLE;
+}
+
+enum os_status files_volume_of_hold(const struct files_fs *fs, os_procid_t proc, uint32_t ret, uint32_t *vol)
+{
+    uint32_t i = find_hold(fs, proc, ret);
+
+    if (i == FILES_HOLDS || fs->ret[i].ended)
+        return OS_NOT_FOUND;
+    *vol = fs->ret[i].vol;
     return OS_OK;
 }
 
