@@ -412,6 +412,7 @@ A device in the cases [UNK] gives 3, as `DosDeleteDir` [INF].
 | Move of a file or a directory to another directory | 1, provisional; ArcaOS gives 0 |
 | Root full | 82 |
 | Volume without space for a new directory | 112 [INF] |
+| New file in a full subdirectory, without space to extend it | 112; ArcaOS gives 82 (I-20) |
 | Level not supported | 124 |
 | Buffer too small for level 1 | See below |
 | Attribute, date or `flOptions` not valid | 87 |
@@ -443,7 +444,8 @@ and the last two are 0 in every valid value.
 ## 6. Expected cost
 
 Durable sector writes on a volume with two FATs, by 4.6 [INF]. `s` is the number of
-FAT sectors that hold the chain. The end mark of a directory can add one write.
+FAT sectors that hold the chain, if the chain visits each one once. A fragmented chain writes a
+sector each time that it moves to another one (I-19). The end mark of a directory can add one write.
 
 | Operation | Writes |
 | --- | --- |

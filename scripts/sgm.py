@@ -73,6 +73,7 @@ def read_boot(folder, k):
         elif case.startswith("del_"):
             d = out.setdefault((case[4], int(case[5:])), dict(asked))
             d[field] = int(value)
+            asked.clear()   # the lines of the delete come after those of the other process
     for op in OPS:
         for size in (0, *SIZES):
             d = out.get((op, size), {})

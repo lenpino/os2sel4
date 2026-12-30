@@ -708,3 +708,26 @@ A defect of the tools: a false failure, not a defect of os2sel4.
   growth count the clusters before or after they use the buffer, and never in between. The
   other walks of a directory start and end inside one step.
 - **Status:** corrected.
+
+## I-19. The delete of a very fragmented file takes many writes
+
+- **Finding:** the release of a chain writes a sector of the FAT each time that the chain moves to
+  another one. A chain in order of 8 MB takes 33 writes. One that alternates between 16 sectors
+  takes 8193, counted on the host. At the measured 4 ms for each write it would last about 33 s
+  [INF], and every OS/2 program is stopped meanwhile (R5 of Spec SG, section 1).
+- **Appearance:** 30 December 2026, in the independent review of R5 of Spec SG.
+- **Effect:** only time. What is written on the disk is right.
+- **Not known:** how fragmented real files are.
+- **Possible improvement:** to group the writes by sector of the FAT. It changes their order, so it
+  needs its own design against D-334.
+- **Status:** open; a known limit.
+
+## I-20. 112 and not 82 for a new file in a full subdirectory without space
+
+- **Finding:** when a full subdirectory needs one more cluster and none is free, `DosOpen` gives 112
+  (`ERROR_DISK_FULL`). ArcaOS gives 82 (`ERROR_CANNOT_MAKE`), observed in H10 R1
+  (`docs/investigacion/h10/2026-12-17-r1/README.md`, section 8).
+- **Appearance:** 30 December 2026, in the independent review of R5 of Spec SG. The report of R4 said
+  that ArcaOS was not asked.
+- **Effect:** the file is not created and nothing is written, as in ArcaOS. Only the code differs.
+- **Status:** open; the promoter decides.

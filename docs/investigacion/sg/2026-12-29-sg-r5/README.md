@@ -1,9 +1,12 @@
 # Spec SG, R5: close
 
-The promoter must decide whether Spec SG closes, and accept the differences of the baselines
-that criterion 8 does not name (section 3). The other seven criteria are met. The delete of a large file stops every OS/2 program while it lasts:
-0.53 s for 32 MB. The recommendation is to close the spec, and to treat that stop in the disk
-driver of Spec SB and not with a delete in steps (section 1).
+The promoter must decide whether Spec SG closes. The decision includes two points: the
+differences of the baselines that criterion 8 does not name (section 3), and an error code that
+differs from ArcaOS (section 4). The other seven criteria are met. The recommendation is to close.
+
+The delete of a large file stops every OS/2 program while it lasts: 0.53 s for 32 MB in order on the
+disk, and much more for a very fragmented file (section 1). The proposal is to treat it with the disk
+driver of Spec SB, and not with a delete in steps.
 
 | Test | Commit | Result |
 | --- | --- | --- |
@@ -39,10 +42,11 @@ five images written are equal. Times in ms: median (minimum to maximum).
 | | 8 MB | 114.4 (109.1 to 121.3) | 114.5 (109.3 to 121.5) |
 | | 32 MB | 493.7 (477.9 to 505.2) | see the note |
 
-**Note.** In the last row the longest wait was in the delete in 2 of 5 boots. In the first boot,
-the only one whose lines were read whole, it began after the delete and lasted 498 ms. That fits
-the stop of about 500 ms, once per boot in B, of I-8 [INF]. It hides the value of that row, and
-does not touch the others: there, the longest wait was in the delete in every boot.
+**Note.** In the last row the longest wait was in the delete in 2 of 5 boots, 504 and 505 ms. In
+the other three it began after the delete and lasted 498 to 499 ms. That fits the stop of about
+500 ms, once per boot in B, of I-8 [INF]. It hides the value of that row, and does not touch the
+others: there, the longest wait was in the delete in every boot. In that same window the program read the
+clock 40 to 65 million times, and about 1 million in the other windows. The cause is not known.
 
 **Verified.**
 
@@ -50,6 +54,10 @@ does not touch the others: there, the longest wait was in the delete in every bo
   calls nobody.
 - The time grows with the FAT sectors of the chain, about 8 ms for each one (512 KB of file). The
   expected writes are 1 + 2 `s`: 5, 33 and 129. This image does not count them; the host tests do.
+  Its files have their chains in order.
+- **A fragmented file writes much more.** `files` writes a FAT sector each time that the chain
+  moves to another one, and not once for each sector. The independent review counted on the host
+  8193 writes for 8 MB whose chain alternates between 16 sectors, and not 33.
 - The driver waits for the disk in a loop, without giving up the processor
   (`servers/files/arch/x86_64/ata_pio.c`, `esperar`).
 
@@ -58,14 +66,20 @@ does not touch the others: there, the longest wait was in the delete in every bo
 - The cause of the stop is not the queue of the server. `files` has priority 200 and a program
   has 100, and `files` does not leave the processor while the disk works. So the other program
   does not run at all.
-- The longest delete possible on FAT16 is about 2.1 s. A FAT has at most 256 sectors, whatever
-  the size of the volume, and 64 of them took 0.53 s.
-- A delete in steps would not solve it by itself. Between two steps, `os2` (190) would ask for the
-  next one before a program (100) runs. It would let in the requests that already wait, and it
-  would add states of a delete half done.
+- For a chain in order, the longest delete on FAT16 is about 2.1 s. A FAT has at most 256
+  sectors, whatever the size of the volume, and 64 of them took 0.53 s.
+- **For a fragmented chain that limit does not hold.** The 8 MB of the review would take about
+  33 s, at the measured 4 ms for each write. That chain was built by hand and is extreme. How
+  fragmented real files are was not measured.
+- A delete in steps that `os2` asks for would not solve it by itself. Between two steps, `os2` (190)
+  would ask for the next one before a program (100) runs. It would let in the requests that already
+  wait, and it would add states of a delete half done. If the thread of the program asked for the
+  steps, the others could run between them.
 
 **Recommendation.** No delete in steps now. The stop is a cost of every operation with many
-sectors, not of `DosDelete`. The disk with interrupts and DMA of Spec SB attacks the cause.
+sectors, not of `DosDelete`. The disk with interrupts and DMA of Spec SB attacks the cause. The
+fragmented case is a known limit, I-19 of `docs/incidencias.md`: a delete that groups its writes by
+FAT sector would reduce it, and needs its own design, because it changes the order of the writes.
 
 **Limits.** One machine, B only. The counter advances in coarse steps in Fusion, so a few ms
 say nothing. Another process of the user used 1 of the
@@ -116,8 +130,8 @@ new, for the promoter to accept**:
 
 1. `mkdir_rc` of `h10b` goes from 1 to 0.
 2. In `h10b`, `H10FIND.c.raiz` counts 8 entries and not 9, and `E0.TXT` comes before `H10C`. The
-   disk no longer brings the directories, so `H10F` does not exist yet at that moment [INF]. The
-   contrast with ArcaOS of `h10b` passes.
+   disk no longer brings the directories, and `h10find.c` lists the root before `h10exec.c` makes
+   `H10F`. It is now the order of ArcaOS. The contrast of `h10b` passes.
 3. The lines «VMCALL desconocido» of `DOSCALLS.270` (`h10b`) and `DOSCALLS.259` (`h7`) are gone,
    because those calls now exist.
 4. The transcript of `h10t` changes as section 2 says. It goes to the disk and not to the serial
@@ -128,7 +142,24 @@ new, for the promoter to accept**:
 of `compare-baseline.py` that says that it does not change in that case is wrong. The script was
 not changed.
 
-## 4. Not verified
+## 4. A full subdirectory without space: 112, and 82 in ArcaOS
+
+`DosOpen` that creates a file in a full subdirectory, with no free cluster to extend it, gives 112
+in os2sel4. ArcaOS gave 82 in H10 R1 (`docs/investigacion/h10/2026-12-17-r1/README.md`, section
+8). The report of R4 said that ArcaOS was not asked; the independent review found it. Nothing is
+written in either case. It is a semantic difference, so the promoter decides. The proposal is to
+declare it now and to correct it apart, as I-20 of `docs/incidencias.md`. `DosCreateDir` without
+space was not asked.
+
+## 5. The independent review
+
+It found no defect in the system and recommends the close. It ran the host tests again and 72 000
+random operations with failures, without a violation. Its corrections of text are in this report.
+It did not read the literal logs of the Mac nor boot the images. `scripts/sgm.py` now forgets the
+data of the other process after each window; the table of section 1, computed again from the
+lines of the five boots, does not change.
+
+## 6. Not verified
 
 - The measurement in A, and in other machines.
 - The number of sectors that `files` wrote in the image `sgm`.
@@ -137,7 +168,7 @@ not changed.
 R3b (move between directories) stays deferred, and `ulAttribute` for a new file stays a
 documented limitation. Neither is part of this close.
 
-## 5. Evidence
+## 7. Evidence
 
 It is in the iMac of the promoter, not versioned.
 
