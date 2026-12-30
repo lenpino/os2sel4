@@ -4,8 +4,8 @@ Version 0.2 of the interpreter adds `DEL`, `REN`, `MD` and `RD`, and corrects BU
 
 - **Status:** **approved** by the promoter on 30 December 2026, with I-20 (R2). R1 is approved, with
   its seven precisions and the corrections of its review (`docs/investigacion/h10sh/2026-12-30-r1/README.md`).
-  R2 is approved (`docs/investigacion/h10sh/2026-12-30-r2/README.md`). The session of R3 is prepared
-  (`docs/investigacion/h10sh/2026-12-30-r3/arcaos.md`) and waits for the promoter.
+  R2 is approved (`docs/investigacion/h10sh/2026-12-30-r2/README.md`). The keyboard tests of Ctrl+C pass in B, and the session of R3 is prepared
+  (`docs/investigacion/h10sh/2026-12-30-r3/README.md`). It waits for the promoter.
 - **Base:** `main` at `d54e256`, with Spec SG closed.
 - **Decisions that apply:** D-04, D-96, D-186, D-293, D-328, D-334, D-336, D-337, D-341, D-348, D-350, D-352, D-353.
 - **New decision:** D-355, with the text of section 9. D-354 belongs to Spec SB.
