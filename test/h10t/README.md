@@ -3,8 +3,8 @@
 Spec H10, section H10e, sections 3 and 4; D-350 (2 and 5).
 
 `h10t` (B only) repeats, without keys, the session of H10 R1 that ran in
-ArcaOS, with the same `H10SH.EXE` 0.1 (SHA-256 `1d8a36c5…29817c17`), and adds
-two sessions of os2sel4 only. It is built by `scripts/build.sh B h10t` from
+ArcaOS with `H10SH.EXE` 0.1, now with `H10SH.EXE` 0.2 (Spec H10SH; D-355; its
+SHA-256 is `H10SH_SHA` of `scripts/h10t.py`), and adds three more sessions. It is built by `scripts/build.sh B h10t` from
 `servers.toml` and `CMakeLists.txt`, and run by `scripts/test-h10t.sh B`,
 also from `scripts/ci.sh --run` (D-350, 5).
 
@@ -22,8 +22,8 @@ keys.
 | File | Content |
 | --- | --- |
 | `h10t.c` | `H10T.EXE`, the launcher |
-| `S2.TXT`, `S3.TXT` | The scripts of the sessions S2 and S3 |
-| `esperado/SH2.TXT`, `esperado/SH3.TXT` | Their expected transcripts, written before the first run |
+| `S2.TXT`, `S3.TXT`, `S4.TXT` | The scripts of the sessions S2, S3 and S4 |
+| `esperado/SH2.TXT`, `esperado/SH3.TXT`, `esperado/SH4.TXT` | Their expected transcripts, written before the first run |
 | `esperado/ECO.TXT`, `SAL.TXT`, `KID.TXT` | The expected bytes of the files that the sessions write by redirection |
 | `servers.toml`, `CMakeLists.txt` | The image |
 
@@ -42,7 +42,7 @@ starts no server.
 
 The startup list carries no arguments, so the launcher chooses the boot by
 what the disk holds: if `C:\H10R1\SH.TXT` exists, it is boot 2 and runs S3;
-otherwise boot 1, which runs S1 and then S2. Its lines on COM1 are
+otherwise boot 1, which runs S1, S2 and then S4. Its lines on COM1 are
 `S0 H10T.<case> <field>=<value>`, the last one `S0 H10T.fin ok=1`.
 
 ## The disk
@@ -53,14 +53,14 @@ checked against its SHA-256 before it is written.
 
 | Path | Source | SHA-256 |
 | --- | --- | --- |
-| `\H10R1\H10SH.EXE` | `out/guest/H10SH.EXE` | `1d8a36c5…29817c17`, `SHA256.TXT` of R1 |
+| `\H10R1\H10SH.EXE` | `out/guest/H10SH.EXE` | `H10SH_SHA` of `scripts/h10t.py` |
 | `\H10R1\H10KID.EXE`, `\H10R1\F\SUB\H10KID.EXE` | `out/s0/h10/H10KID.EXE` | `3ff90202…42f8a793`, R1 |
 | `\H10R1\G1\H10DA.DLL` | `out/s0/h10/g1/H10DA.DLL` | `b3a6a377…5cfe136b`, R1 |
 | `\H10R1\SESION.TXT` | `SESION.TXT` of R1, the bytes of ArcaOS | `afca58b6…fc95bf0a`, R1 |
 | `\H10R1\B.TXT` | `B.TXT` of R1, 14 bytes | — |
 | `\H10R1\PIPES.EXE` | `out/s0/PIPES.EXE`, S0, unchanged | `d237a4af…05ad3ee2` |
 | `\H10AUNO.EXE`, `\H10ADLL.DLL`, `\H10ADOS.EXE` | `out/s0/h10a/`, H10a | in `scripts/h10t.py` |
-| `\H10R1\S2.TXT`, `\H10R1\S3.TXT` | this directory | — |
+| `\H10R1\S2.TXT`, `\H10R1\S3.TXT`, `\H10R1\S4.TXT` | this directory | — |
 | `\H10R1\LLENO\` | 62 empty files: with `.` and `..`, its one cluster has no free entry | — |
 
 The paths of R1 are those of the session in ArcaOS
@@ -72,8 +72,8 @@ The paths of R1 are those of the session in ArcaOS
 
 **Boot 1, S1.** `SESION.TXT`, the 38 lines of R1. `scripts/h10t.py s1`
 contrasts `SH.TXT`, read from the disk after the power-off, with `SH.TXT`
-of R1 (104 lines), line by line. The only differences allowed are those of
-section 4: E1 (`DIR E:\SAL.TXT` gives `1980-01-01 00:00`), E2 (the lines of
+of R1 (104 lines), line by line. The only differences allowed are the line of
+`VER`, which must say 0.2 with the same version of OS/2, and those of section 4: E1 (`DIR E:\SAL.TXT` gives `1980-01-01 00:00`), E2 (the lines of
 `sh.w` and `sh.r` keep their order inside each process; the order between
 both is free) and E3 (`reader_reads` at least 2 and `reader_max` from 1 to
 3000; the total, the last APIRET and the last count equal). Any other
@@ -104,8 +104,17 @@ difference fails, and no rule is added to make a run pass.
 `SH2.TXT` must equal `esperado/SH2.TXT` byte for byte, and `ECO.TXT`
 `esperado/ECO.TXT`.
 
+**Boot 1, S4** (Spec H10SH, section 7). `S4.TXT`, the file commands of 0.2 in
+`E:\H10F`: `DEL`, `REN`, `MD` and `RD` with their other names, the errors that a
+script can cause (2, 3, 5, 16, 18, 32, 87 and 251), the question of `DEL` with
+`N` and with `Y`, and a directory of 200 files. The same script is for the
+ArcaOS session of R3. `SH4.TXT` must equal `esperado/SH4.TXT`, written before
+the first run from the errors of section 5 of Spec SG; it is not a transcript
+of ArcaOS yet.
+
 **Boot 2, S3.** `S3.TXT`: `TYPE` and `DIR` of `E:\SAL.TXT`, `E:\KID.TXT`
-(written by S1) and `E:\ECO.TXT` (written by S2). `SH3.TXT` must equal
+(written by S1) and `E:\ECO.TXT` (written by S2), and of what S4 left in
+`E:\H10F`. `SH3.TXT` must equal
 `esperado/SH3.TXT`, and the three files read from the image must have the
 expected bytes and be equal to those after boot 1.
 

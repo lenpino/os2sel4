@@ -4,7 +4,7 @@ Spec H10, section H10e, sections 3, 5 and 9, and «Precisions of round e2»;
 D-350 (1, 2, 4 and 5).
 
 `h10` (B only) is the console of H10 for a person: `H10SH.EXE` 0.1 (SHA-256
-`1d8a36c5…29817c17`, the binary that ran in ArcaOS) on the VGA screen and the
+version 0.2, checked against `H10SH_SHA` of `scripts/h10t.py`) on the VGA screen and the
 PS/2 keyboard. It is built by `scripts/build.sh B h10` from `servers.toml` and
 `CMakeLists.txt` of this directory (`test/h10/` holds the probes of H10 R1), and
 run by `scripts/test-h10.sh B`, the automatic part, also from
@@ -160,7 +160,7 @@ e2 (`docs/investigacion/h10/2026-12-25-h10e-e2/README.md`, section 14).
 | Step | What to do | What must be seen | Observed |
 | --- | --- | --- | --- |
 | 1 | Nothing | The prompt `[C:\]` | |
-| 2 | `VER` | `H10SH 0.1 (os2sel4 H10 R1), OS/2 version 20.45`, then `[C:\]` | |
+| 2 | `VER` | `H10SH 0.2 (os2sel4), OS/2 version 20.45`, then `[C:\]` | |
 | 3 | Type `ECHO holx`, press Backspace once, type `a`, press Enter | `hola`, then `[C:\]` | |
 | 4 | `E:` and Enter; then `DIR` and Enter | The prompt `[E:\]`, then the nine lines below and `9 file(s) 46864 bytes, 0 dir(s)` | |
 | 5 | `TYPE HOLA.TXT` | `Hello from E:` and `H10e, round e2` | |
@@ -171,7 +171,7 @@ e2 (`docs/investigacion/h10/2026-12-25-h10e-e2/README.md`, section 14).
 | 10 | `NOEXISTE` | `H10SH: cannot find NOEXISTE: error 2`, then `[E:\]` | |
 | 11 | Ctrl+C at the prompt | Another prompt `[E:\]` on the next line, without a message | |
 | 12 | `H10KID sig demo.bucle bucle nada` (`bucle` twice); when `ESPERANDO: pulse Ctrl+C una vez` appears, Ctrl+C once, within 20 s | `H10SH: program ended, codeTerminate=3 codeResult=0`, then `[E:\]` | |
-| 13 | `VER` | `H10SH 0.1 (os2sel4 H10 R1), OS/2 version 20.45`: the interpreter goes on | |
+| 13 | `VER` | `H10SH 0.2 (os2sel4), OS/2 version 20.45`: the interpreter goes on | |
 | 14 | `EXIT` | No prompt; the screen stays so (section 9) | |
 
 The nine lines of `DIR` in step 4, in this order (the date and time of the files

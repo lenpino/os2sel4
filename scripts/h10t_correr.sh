@@ -6,11 +6,11 @@
 #
 # The disk is built from test/fixtures/h9/plantilla/ (scripts/h10t.py disco)
 # in out/discos-h10t/ at the start of every run, and kept after each boot
-# (h10t-B-tras<N>.img). Boot 1 runs the sessions S1 and S2, boot 2 the
+# (h10t-B-tras<N>.img). Boot 1 runs the sessions S1, S2 and S4, boot 2 the
 # session S3; H10T.EXE chooses by what the disk holds. After each boot the
 # host checks the image (scripts/h10t.py imagen: the host checker of
 # test/comprobador/, built here with the cc of macOS, the SHA-256 of the
-# binaries of R1, the transcripts and the files of the sessions). The run is
+# binaries, the transcripts and the files of the sessions). The run is
 # kept in out/corridas/h10t/<date and time>-B/: COM2 and COM1 of each boot,
 # the transcripts read from the image, the checks (resumen-<N>.txt), the
 # SHA-256 of the images and the commit. Exits with 0 if both boots ended and
@@ -133,7 +133,7 @@ for N in 1 2; do
         fi
         # The lines of the launcher (COM1): the boot it chose and every session.
         grep -a '^S0 H10T\.' "$CORRIDA/com1-$N.log" > "$CORRIDA/lanzador-$N.txt" || true
-        if [ "$N" = 1 ]; then SESIONES="s1 s2"; else SESIONES="s3"; fi
+        if [ "$N" = 1 ]; then SESIONES="s1 s2 s4"; else SESIONES="s3"; fi
         if grep -aqx "S0 H10T.inicio arranque=$N" "$CORRIDA/lanzador-$N.txt"; then
             echo "ok     H10T eligió el arranque $N"
         else

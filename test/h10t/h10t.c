@@ -11,7 +11,8 @@
  * volume holds (as H9CR3.EXE, test/h9c/h9cr3.c):
  *   C:\H10R1\SH.TXT exists   boot 2: session S3, S3.TXT into SH3.TXT
  *   otherwise                boot 1: session S1, SESION.TXT into SH.TXT,
- *                            then session S2, S2.TXT into SH2.TXT
+ *                            then session S2, S2.TXT into SH2.TXT, and
+ *                            session S4, S4.TXT into SH4.TXT (Spec H10SH)
  *
  * Its own lines go to COM1 (handle 1 before and after each session), in the
  * format of the S0 probes, «S0 H10T.<case> <field>=<value>»; the last one is
@@ -112,6 +113,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     } else {
         sesion("s1", "SESION.TXT", "SH.TXT");
         sesion("s2", "S2.TXT", "SH2.TXT");
+        sesion("s4", "S4.TXT", "SH4.TXT");
     }
     s0_dec("fin", "ok", 1);
     return 0;

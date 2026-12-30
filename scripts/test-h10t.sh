@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Test of the image h10t (Spec H10, H10e, sections 3 and 4; D-350; B only):
-# H10T.EXE runs H10SH.EXE, the binary that ran in ArcaOS, with the session S1
-# of H10 R1 and the sessions S2 and S3 of os2sel4, on the FAT16 volume
-# (test/h10t/README.md). scripts/h10t.py contrasts S1 with SH.TXT of R1, with
-# the expected differences E1, E2 and E3 only, and S2 and S3 with their
+# H10T.EXE runs H10SH.EXE 0.2 with the session S1 of H10 R1 and the sessions
+# S2, S3 and S4 of os2sel4, on the FAT16 volume (test/h10t/README.md). scripts/h10t.py contrasts S1 with SH.TXT of R1, with
+# the expected differences VER, E1, E2 and E3 only, and the others with their
 # expected transcripts; the host checker runs on the image after each boot.
 #
 # Usage: scripts/test-h10t.sh B

@@ -3,6 +3,8 @@
  * the C code of guest/h10sh/h10sh.c and substitutes of DOSCALLS (Spec H10SH, 2.2).
  * Exits with 1 while a defect is present. From the root of the repository:
  *   cc -w -g -fsanitize=address,undefined test/review/h10sh_i15.c -o out/h10sh_i15
+ * It needs the source of 0.1 (git show d54e256:guest/h10sh/h10sh.c). The tests of
+ * 0.2 are in test/h10sh/.
  */
 #include <stdio.h>
 

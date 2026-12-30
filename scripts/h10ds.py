@@ -19,7 +19,7 @@ These are the instructions that the operator followed in ArcaOS
 dir_rc=...» it plays the session of H10SH.EXE (criterion 7) step by step.
 Leaves teclas.txt in OUT_DIR.
 
-comprobar checks the SHA-256 of the four binaries of ArcaOS in the CPIO,
+comprobar checks the SHA-256 of the four binaries in the CPIO,
 contrasts every case with SIG2.TXT and SIG3.TXT (values and order, without
 times, version, CPU or the path of the module), checks the order that the
 times of the run give and, in m0, m1, m2, f2, f6 and r1, where those times
@@ -38,17 +38,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from h10c import Vnc, com1  # noqa: E402
+from h10t import H10SH_SHA  # noqa: E402
 
 SIG2_TXT = ROOT / "docs/investigacion/h10/2026-12-20-pre-h10c/arcaos/salida/SIG2.TXT"
 SIG3_TXT = ROOT / "docs/investigacion/h10/2026-12-21-pre-h10c-2/arcaos/salida/SIG3.TXT"
 
-# The binaries that ran in ArcaOS (out/borrador-h10-2026-12-15/H10d-d3-claude-code.txt,
-# step 2; SHA256.TXT of the first session).
+# The probes that ran in ArcaOS (out/borrador-h10-2026-12-15/H10d-d3-claude-code.txt,
+# step 2; SHA256.TXT of the first session), and H10SH.EXE 0.2 (Spec H10SH, 6; D-355).
 SHA256 = {
     "H10SIG2.EXE": "8404d57a993f946985eb703f9d3e0f17c903cbdb14635f775eee57d053c24678",
     "H10SIG3.EXE": "9c631e051eb7abbb9436387e69c5e9fce19e2c0f79d93c6b8e5713dd0070f0c7",
     "H10KID.EXE": "3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793",
-    "H10SH.EXE": "1d8a36c5bc235995b15035f2f2ae2216fee265e084334a2d7688bade29817c17",
+    "H10SH.EXE": H10SH_SHA,
 }
 
 CASES = {"H10SIG2": ["auto", "m0", "m1", "m2", "f1", "f2", "f3", "f4", "n1", "n2", "n3", "b1", "b2"],
@@ -84,12 +85,12 @@ PROMPT = r"\[D:\\\]"
 SESION_SH = [
     (PROMPT, "<ctrl-c>"),                                     # 1. Ctrl+C at the prompt
     (PROMPT, "ver<ret>"),                                     #    another prompt; VER
-    (r"H10SH 0\.1[^\n]*\n" + PROMPT, "H10KID sig sh.leer leer nada<ret>"),
+    (r"H10SH 0\.2[^\n]*\n" + PROMPT, "H10KID sig sh.leer leer nada<ret>"),
     (r"ESPERANDO: pulse Ctrl\+C una vez", "<ctrl-c>"),       # 2. Ctrl+C at ESPERANDO
     (PROMPT, "H10KID sig sh.bucle bucle nada<ret>"),
     (r"ESPERANDO: pulse Ctrl\+C una vez", "<ctrl-c>"),       #    a loop without reads
     (PROMPT, "ver<ret>"),                                     #    a later command
-    (r"H10SH 0\.1[^\n]*\n" + PROMPT, "exit<ret>"),            # 3. EXIT
+    (r"H10SH 0\.2[^\n]*\n" + PROMPT, "exit<ret>"),            # 3. EXIT
 ]
 FIN = r"S0 H10DS\.fin ok=1"
 
@@ -322,14 +323,14 @@ def sesion_sh(texto, anotar):
         return
     entre = s[prompts[0].end():prompts[1].start()].strip()
     anotar(entre == "", f"H10SH 1: Ctrl+C en el prompt da otro prompt sin mensaje (entre ambos: {entre!r})")
-    anotar(re.search(r"ver\r?\n\s*H10SH 0\.1 ", s) is not None, "H10SH 1: VER responde después")
+    anotar(re.search(r"ver\r?\n\s*H10SH 0\.2 ", s) is not None, "H10SH 1: VER responde después")
     for caso in ("leer", "bucle"):
         mm = re.search(rf"H10KID sig sh\.{caso} {caso} nada\r?\n(.*?){PROMPT}", s, re.S)
         cuerpo = mm.group(1) if mm else ""
         lineas = [x.strip() for x in cuerpo.splitlines() if x.strip()]
         esperado = ["ESPERANDO: pulse Ctrl+C una vez", "H10SH: program ended, codeTerminate=3 codeResult=0"]
         anotar(lineas == esperado, f"H10SH sh.{caso}: {lineas!r}")
-    anotar(len(re.findall(r"ver\r?\n\s*H10SH 0\.1 ", s)) == 2, "H10SH: el VER posterior responde")
+    anotar(len(re.findall(r"ver\r?\n\s*H10SH 0\.2 ", s)) == 2, "H10SH: el VER posterior responde")
     anotar(re.search(r"exit\r?\n", s) is not None, "H10SH: EXIT")
 
 

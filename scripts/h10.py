@@ -78,7 +78,7 @@ DISCO = (
 )
 # The files that the session writes on E:\, in this order.
 SESION = ("V.TXT", "B.TXT", "T.TXT", "A.TXT", "P.TXT")
-H10SH_SHA = "1d8a36c5bc235995b15035f2f2ae2216fee265e084334a2d7688bade29817c17"
+H10SH_SHA = h10t.H10SH_SHA
 
 LIMITE = 120   # s; it only makes the run fail
 

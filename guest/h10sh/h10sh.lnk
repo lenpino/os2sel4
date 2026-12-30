@@ -5,10 +5,14 @@
 # (273, 281, 283); «Terminación de DLL» (235, 280);
 # «Procesos, handles, pipes y excepciones» (221, 239, 260, 274, 275, 354, 355);
 # «Excepciones y señales (Spec H7b, R0)» (378, 418); «H10 R1: directories,
-# enumeration and program search» (220, 228, 255, 263, 264, 265).
+# enumeration and program search» (220, 228, 255, 263, 264, 265). Since 0.2
+# (Spec H10SH; D-355): the same row (270); «Spec SG, R1: file management calls»
+# (226); «Spec SG, R2: formats of level 1» (259); «Pre-H10c session: DosMove»
+# (271).
 import DosSetDefaultDisk DOSCALLS.220
 import DosSetFHState DOSCALLS.221
 import DosQueryHType DOSCALLS.224
+import DosDeleteDir DOSCALLS.226
 import DosSearchPath DOSCALLS.228
 import DosExit DOSCALLS.234
 import DosKillProcess DOSCALLS.235
@@ -16,10 +20,13 @@ import DosCreatePipe DOSCALLS.239
 import DosSetCurrentDir DOSCALLS.255
 import DosSetFilePtr DOSCALLS.256
 import DosClose DOSCALLS.257
+import DosDelete DOSCALLS.259
 import DosDupHandle DOSCALLS.260
 import DosFindClose DOSCALLS.263
 import DosFindFirst DOSCALLS.264
 import DosFindNext DOSCALLS.265
+import DosCreateDir DOSCALLS.270
+import DosMove DOSCALLS.271
 import DosOpen DOSCALLS.273
 import DosQueryCurrentDir DOSCALLS.274
 import DosQueryCurrentDisk DOSCALLS.275

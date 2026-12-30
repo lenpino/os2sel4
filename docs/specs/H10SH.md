@@ -2,7 +2,8 @@
 
 Version 0.2 of the interpreter adds `DEL`, `REN`, `MD` and `RD`, and corrects BUG-025, BUG-026 and the three defects of I-15. It uses only calls that os2sel4 already has. The new binary replaces 0.1, so it needs one ArcaOS session.
 
-- **Status:** **approved** by the promoter on 30 December 2026, with I-20 (R2). No round is started.
+- **Status:** **approved** by the promoter on 30 December 2026, with I-20 (R2). R1 is implemented and waits for its review
+  (`docs/investigacion/h10sh/2026-12-30-r1/README.md`).
 - **Base:** `main` at `d54e256`, with Spec SG closed.
 - **Decisions that apply:** D-04, D-96, D-186, D-293, D-328, D-334, D-336, D-337, D-341, D-348, D-350, D-352, D-353.
 - **New decision:** D-355, with the text of section 9. D-354 belongs to Spec SB.

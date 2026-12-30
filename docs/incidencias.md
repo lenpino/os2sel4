@@ -656,8 +656,9 @@ A defect of the tools: a false failure, not a defect of os2sel4.
   DOSCALLS (`test/review/h10sh_i15.c`); not in ArcaOS nor in an image. S1 is worse than
   inferred: with redirected input it drops everything that one `DosRead` brought, up to 512
   bytes, and not one line. S2 also needs the count: a full FAT volume gives APIRET 0 with 0 bytes.
-- **What to do:** H10SH 0.2, R1 (`docs/specs/H10SH.md`, 4.5 and 4.6; D-355).
-- **Status:** open.
+- **Corrected** in H10SH 0.2, R1 (`docs/specs/H10SH.md`, 4.5 and 4.6; D-355). The tests of
+  `test/h10sh/` fail with 0.1 and pass with 0.2.
+- **Status:** corrected on the host; it closes with R3 and R4, in ArcaOS and in B.
 
 ## I-16. `DosOpen` empties a file that it opens with read-only access
 

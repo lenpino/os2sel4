@@ -12,20 +12,21 @@ disco builds, from the H9 template (test/fixtures/h9/plantilla, checked
 against its SHA-256), the FAT16 disk of h10t, which the image maps as C: and
 as E: (as h10b). \\H10R1 holds what the sessions use: H10SH.EXE, H10KID.EXE,
 B.TXT and SESION.TXT of R1, G1\\H10DA.DLL, F\\SUB\\H10KID.EXE, PIPES.EXE of S0,
-S2.TXT and S3.TXT, and LLENO\\, a subdirectory of one cluster whose 64
+S2.TXT, S3.TXT and S4.TXT, and LLENO\\, a subdirectory of one cluster whose 64
 entries are taken. The root holds H10AUNO.EXE, its H10ADLL.DLL and
 H10ADOS.EXE of H10a. Every binary is checked against its SHA-256 before it
 is written. The entries that «DIR G1» lists get the dates seen in ArcaOS;
 the others have the write date of D-325.
 
 s1 contrasts the transcript of S1 with SH.TXT of R1 line by line. The only
-differences allowed are E1, E2 and E3 of section 4; any other fails.
+differences allowed are E1, E2 and E3 of section 4, and the version that VER
+writes (Spec H10SH, 7 and 8); any other fails.
 
-transcripcion compares a transcript with its expected bytes (S2 and S3).
+transcripcion compares a transcript with its expected bytes (S2, S3 and S4).
 
 imagen checks the disk after boot N: the host checker of test/comprobador/,
-the SHA-256 of the binaries of R1 and of SESION.TXT read from the image, and
-the files of the boot. Boot 1: SH.TXT (s1), SH2.TXT (transcripcion), the
+the SHA-256 of the binaries and of SESION.TXT read from the image, and the
+files of the boot. Boot 1: SH.TXT (s1), SH2.TXT and SH4.TXT (transcripcion), the
 bytes of E:\\ECO.TXT, no E:\\NOPIPE.TXT, and LLENO\\ grown by one cluster that
 holds only NUEVO.TXT, with its first cluster equal to the one of ANTES (Spec
 SG, 4.6; D-352, 9). Boot 2: SH3.TXT
@@ -54,6 +55,7 @@ ORACULO = R1 / "SH.TXT"
 # SHA-256 of the files that are not in SHA256.TXT of R1: PIPES.EXE of S0
 # (docs/investigacion/h7/2026-11-30-r4/os2sel4/sha256.txt) and the programs of
 # H10a (out/s0/h10a/, built by scripts/s0-build.sh).
+H10SH_SHA = "07459e4435566fff8258a74861a6d514c2d22fd0020556efc03be6681a631641"   # H10SH.EXE 0.2 (Spec H10SH, 6; D-355)
 SHA_PROPIOS = {
     "PIPES.EXE": "d237a4af86f9ae2e477cb1585b9c4c67775284a8579bc83f90ebad3005ad3ee2",
     "H10AUNO.EXE": "8042208d5b4787cf86584f1857d15ec07fc2381b9248020496c6dc92bb188e2e",
@@ -91,7 +93,7 @@ def fuentes():
     """(parent, name, bytes) of every file of the disk, each checked."""
     r1 = sha_r1()
     lista = (
-        ("H10R1", "H10SH.EXE", RAIZ / "out/guest/H10SH.EXE", r1["H10SH.EXE"]),
+        ("H10R1", "H10SH.EXE", RAIZ / "out/guest/H10SH.EXE", H10SH_SHA),
         ("H10R1", "H10KID.EXE", RAIZ / "out/s0/h10/H10KID.EXE", r1["H10KID.EXE"]),
         ("H10R1", "SESION.TXT", R1 / "SESION.TXT", r1["SESION.TXT"]),
         ("H10R1", "PIPES.EXE", RAIZ / "out/s0/PIPES.EXE", SHA_PROPIOS["PIPES.EXE"]),
@@ -113,6 +115,7 @@ def fuentes():
     out.append(("H10R1", "B.TXT", b))
     out.append(("H10R1", "S2.TXT", (T / "S2.TXT").read_bytes()))
     out.append(("H10R1", "S3.TXT", (T / "S3.TXT").read_bytes()))
+    out.append(("H10R1", "S4.TXT", (T / "S4.TXT").read_bytes()))
     return out
 
 
@@ -226,6 +229,8 @@ def lineas(datos):
 
 PIPE_S1 = "[C:\\H10R1]H10KID w sh.w 3000 | H10KID r sh.r"
 DIR_SAL = "[C:\\H10R1]DIR E:\\SAL.TXT"
+VER_S1 = "[C:\\H10R1]VER"
+VER_01, VER_02 = "H10SH 0.1 (os2sel4 H10 R1), ", "H10SH 0.2 (os2sel4), "
 
 
 def campos(linea, prefijo):
@@ -254,6 +259,15 @@ def contrastar_s1(res, obtenido, oraculo=None):
                 res.falla(f"S1 E1: línea {ib + 2}: «{b[ib + 1]}», se esperaba «{esperada}»")
             ia, ib = ia + 2, ib + 2
             continue
+        if la == VER_S1 and lb == VER_S1 and ia + 1 < len(a) and ib + 1 < len(b):
+            # The interpreter of the session is 0.2; the version of OS/2 is equal.
+            esperada = a[ia + 1].replace(VER_01, VER_02, 1)
+            if b[ib + 1] == esperada:
+                res.ok(f"S1 VER: «{b[ib + 1]}» (ArcaOS «{a[ia + 1]}»)")
+            else:
+                res.falla(f"S1 VER: línea {ib + 2}: «{b[ib + 1]}», se esperaba «{esperada}»")
+            ia, ib = ia + 2, ib + 2
+            continue
         if la == PIPE_S1 and lb == PIPE_S1:
             ra, rb = [], []
             ia, ib = ia + 1, ib + 1
@@ -273,7 +287,7 @@ def contrastar_s1(res, obtenido, oraculo=None):
     if ib < len(b):
         res.falla(f"S1: sobran {len(b) - ib} líneas desde la {ib + 1}: «{b[ib]}»")
     if res.rc == 0:
-        res.ok(f"S1: {len(b)} líneas, iguales a SH.TXT de R1 salvo E1, E2 y E3")
+        res.ok(f"S1: {len(b)} líneas, iguales a SH.TXT de R1 salvo VER, E1, E2 y E3")
 
 
 def contrastar_pipe(res, ra, rb, fin):
@@ -349,13 +363,13 @@ def cmd_imagen(args):
         print("\n".join("       " + x for x in salida.splitlines()))
         (res.ok if p.returncode == 0 else res.falla)(f"comprobador del anfitrión: rc={p.returncode}")
     (res.ok if v.fats_iguales else res.falla)("FAT1 igual a FAT2" if v.fats_iguales else "FAT1 distinta de FAT2")
-    r1 = sha_r1()
+    r1 = dict(sha_r1(), **{"H10SH.EXE": H10SH_SHA})
     for ruta, clave in (("H10R1\\H10SH.EXE", "H10SH.EXE"), ("H10R1\\H10KID.EXE", "H10KID.EXE"),
                         ("H10R1\\F\\SUB\\H10KID.EXE", "H10KID.EXE"), ("H10R1\\G1\\H10DA.DLL", "G1/H10DA.DLL"),
                         ("H10R1\\SESION.TXT", "SESION.TXT")):
         datos = leer_archivo(v, ruta)
         h = sha(datos) if datos is not None else "(no está)"
-        (res.ok if h == r1[clave] else res.falla)(f"imagen: {ruta} sha256={h} (R1 {r1[clave][:8]}…)")
+        (res.ok if h == r1[clave] else res.falla)(f"imagen: {ruta} sha256={h} (se espera {r1[clave][:8]}…)")
     salida = Path(args.salida) if args.salida else None
     if salida:
         salida.mkdir(parents=True, exist_ok=True)
@@ -376,6 +390,9 @@ def cmd_imagen(args):
         datos = transcripcion("H10R1\\SH2.TXT")
         if datos is not None:
             contrastar_texto(res, "SH2.TXT", datos, (ESPERADO / "SH2.TXT").read_bytes())
+        datos = transcripcion("H10R1\\SH4.TXT")
+        if datos is not None:
+            contrastar_texto(res, "SH4.TXT", datos, (ESPERADO / "SH4.TXT").read_bytes())
         eco = leer_archivo(v, "ECO.TXT")
         if eco is None:
             res.falla("imagen: no está E:\\ECO.TXT")
