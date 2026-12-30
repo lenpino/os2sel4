@@ -19,18 +19,23 @@ when to apply them, and does not replace them. If they differ, they win.
 ## 1. Fix the question
 
 1. Write in one or two sentences the problem of os2sel4 that the spec solves, and what stays out.
-2. Read the current state, not a summary of it: the code, the README of the component, the
-   decisions that it cites, and the last reports in `docs/investigacion/`.
-3. Look at the unmerged branches. A spec or a decision may exist only there:
+2. Look at the unmerged branches. A spec or a decision may exist only there:
    ```sh
-   R=origin   # in the iMac the remote is called github
-   git fetch "$R"
-   for b in $(git branch -r --list "$R/*" --format='%(refname:short)'); do
+   R=$(git remote | grep -qx github && echo github || echo origin)   # the iMac has no origin
+   git fetch "$R"   # a branch deleted in the server may still appear
+   for b in $(git for-each-ref --format='%(refname:short)' "refs/remotes/$R/*" "refs/remotes/$R/claude/*"); do
+     [ "$b" = "$R" ] || [ "$b" = "$R/HEAD" ] && continue
      git diff --name-only "$R/main...$b" -- docs/specs 2>/dev/null | sed "s|^|$b |"
-     git show "$b:docs/decisiones.md" 2>/dev/null | grep -oE 'D-[0-9]+' | sort -t- -k2 -n | tail -1 | sed "s|^|$b |"
+     git grep -hoE 'D-[0-9]+' "$b" -- docs/decisiones.md docs/specs 2>/dev/null | sort -t- -k2 -n | tail -1 | sed "s|^|$b |"
    done
    ```
    The next free D- number is the one after the highest of all the branches.
+3. Read the current state, not a summary of it: the code, the README of the component, the
+   decisions that it cites, and the last reports in `docs/investigacion/`. **The working copy can be
+   on an old branch.** Choose the commit on which the spec will be based, normally `$R/main`, read
+   with `git show "<commit>:<path>"`, and write the commit in the spec. Among the reports,
+   `ppc-contrast.md` and `ppc-records-draft/`, in
+   `docs/investigacion/arquitectura/2026-12-26-levantamiento/`, are not sources: do not read them.
 4. List the questions that the documentation must answer: the calls and their errors, the limits,
    how OS/2 PPC divides the work, what seL4 allows. They are the queries of step 2.
 
@@ -61,23 +66,38 @@ Make at least one query for each question of step 1, in each source that applies
 | ArcaOS observations in `docs/investigacion/` and `docs/fuentes.md` | The observed behaviour. If one is missing, it becomes a probe in a round |
 | IBM documentation of OS/2 PPC (`os2powerpc/`) | The architecture: who does what |
 | Approved transfer records (`ppc-fichas/`) | The architecture, with their class. Never a compatibility value alone |
-| seL4 manual (`l4/`), and the kernel at the tag of `toolchain.lock` | Any statement about seL4 |
+| seL4 manual (`l4/`), checked against the version of `toolchain.lock` | Any statement about seL4 |
+
+The paths in parentheses are filters of the MCP (`source_path_prefix`), not folders of the disk.
 
 - **Look at the records every time.** New ones arrive often, so list what `ppc-fichas/` has today;
   do not trust a list in a spec or in your notes. Search in Spanish and in English.
 - **Only approved records.** Do not open `~/os2corpus/ppc-fichas-por-revisar/`,
-  `~/os2corpus-restringido/`, the repository of the investigation, or `ppc-contrast.md` as a source.
-- **An `RE-P` statement does not support a design argument.** It can only raise a question.
-- For the E7 plan, the search modes, the printed page and the citations, follow `CLAUDE.md`
-  («Biblioteca de documentación», «Contexto operativo OS/2») and
-  `docs/guias/E7-revision-independiente.md`.
+  `~/os2corpus-restringido/` or the repository of the investigation.
+- **The class belongs to each statement, not to the whole record.** Cite the class of the one that
+  you use. An `RE-P` or a `HYP` can only raise a question; an `INF` is written as an inference.
+- **The seL4 manual of the corpus can be older than the kernel** (16.0.0 and 17.0.0 on 30 December
+  2026; D-342, 7). Search in it, then check the statement in `kernel/seL4/manual/` or in the code of
+  the kernel, and cite the version that you read.
+- For the search modes, the printed page and the citations, follow `CLAUDE.md` («Biblioteca de
+  documentación») and `docs/guias/E7-revision-independiente.md`.
+- For the E7 plan (`CLAUDE.md`, «Contexto operativo OS/2») use `--task-type document_research`: there
+  is no type for a design. If it gives only a generic route, note it and go on with the MCP.
 
-### Traps of the search
+### Traps of the search (observed with version 1.5.0)
 
-- A search can return one result for each page, even with a larger `limit`. Follow `next_offset`.
-- To read a record, search «Título» (or «Title») with its exact `source_path`, then
-  `os2_get_chunk`.
-- Read the fragment, not only the line of the result, and check that it is not cut.
+- **A search returns one result for each page, and a list of sources two,** whatever the `limit`.
+  Advance `offset` until `next_offset` is `null`.
+- **To list the records,** search «Título» in `words` mode with `source_path_prefix: "ppc-fichas"`,
+  and go through all the pages. The records in English also say «Título».
+- **`words` needs all the words in the same fragment.** Use one to three, and try with fewer before
+  you write «not located».
+- **A record can have several fragments,** and its limits may be in the last one.
+  `os2_get_chunk` gives one, and its `has_more: false` only means the end of that fragment. If
+  `chunks` in `os2_list_sources` is more than 1, use `os2_get_context` with `scope=source` and
+  follow `next_context` to the end. A record that was not read whole is not cited.
+- **A long text arrives cut,** also with a large `max_chars`. Follow `continuation` while `has_more`
+  is true; `metadata=compact` leaves more room for the text.
 - «Not found» needs the queries and a positive control in the same scope. It means «not located»,
   not «does not exist».
 
@@ -159,8 +179,8 @@ that the previous baselines do not change. List the cases where the implementer 
 
 - [ ] Every question of step 1 has a source, a «not located» or an [UNK].
 - [ ] Section 1 exists, and each of its rows is used in the design.
-- [ ] The `ppc-fichas/` list was read today, and no text of a record is in the repository.
-- [ ] No design argument rests on `RE-P`, and no compatibility value rests on a record alone.
+- [ ] The `ppc-fichas/` list was read today, each record cited was read whole, and no text of a record is in the repository.
+- [ ] No design argument rests on `RE-P` or `HYP`, and no compatibility value rests on a record alone.
 - [ ] Every design rule has an acceptance criterion, and every criterion has a round.
 - [ ] No semantic difference is hidden: each one is a question or an approved decision.
 - [ ] The D- number is free in all the branches. The decision is a proposal, not yet recorded in
