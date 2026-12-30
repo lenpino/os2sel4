@@ -1,0 +1,46 @@
+A lbm, probe s: sleep (G1); 1 boots
+serial-1.log: tsc hz=2300104895 stamps=77 early=0
+  every segment
+    phase       segments   delay ms: n    median       p95       max   counter
+    reposo             3           249     0.189     0.286     1.718   1.000
+      the operation alone:  250    19.995    20.088    22.304
+    escritura          2           164  1633.251  3103.251  3263.251   0.030
+    lectura            1            42   413.412   783.412   823.412   0.109
+    escritura: 4 calls, ms: median, p95, max
+      total      796.546  1012.042  1012.042
+      queue        0.150     0.197     0.197
+      service    795.356  1010.354  1010.354
+      between      0.907     1.456     1.456
+      return       0.129     0.436     0.436
+      wait        88.559   119.675   119.675
+      copy       630.123   799.767   799.767
+      flush       71.744    84.591    84.591
+      rest         4.930     6.321     6.321
+      sectors read/written: 0/268 in 4
+    lectura: 8 calls, ms: median, p95, max
+      total      110.193   112.444   112.444
+      queue        0.072     0.112     0.112
+      service    109.891   111.918   111.918
+      between      0.000     0.000     0.000
+      return       0.254     0.712     0.712
+      wait        10.419    11.767    11.767
+      copy        98.388    98.945    98.945
+      flush        0.000     0.000     0.000
+      rest         1.122     1.296     1.296
+      sectors read/written: 32/0 in 7, 39/0 in 1
+  I-8: gaps of the counter with no stamp inside (the rule as worded): 0; intervals without any stamp: 0
+  I-8: no interval removed; the adjusted result is the full one
+All the boots together, every segment, delay ms: n, median, p95, max
+    reposo        249     0.189     0.286     1.718
+    escritura     164  1633.251  3103.251  3263.251
+    lectura        42   413.412   783.412   823.412
+All the boots together, without the segments of the stops, delay ms: n, median, p95, max
+    reposo        249     0.189     0.286     1.718
+    escritura     164  1633.251  3103.251  3263.251
+    lectura        42   413.412   783.412   823.412
+Limits, every segment:
+  G1 escritura limit(port)=10 without_load=- by_boot=3102.965 -> not decided: 1 of 5 boots
+  G1 escritura limit(DMA)=2 without_load=- by_boot=3102.965 -> not decided: 1 of 5 boots
+  G1 lectura limit(port)=10 without_load=- by_boot=783.126 -> not decided: 1 of 5 boots
+  G1 lectura limit(DMA)=2 without_load=- by_boot=783.126 -> not decided: 1 of 5 boots
+rc=0

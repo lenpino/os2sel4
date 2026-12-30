@@ -1,0 +1,40 @@
+A lbm, probe n: none: the counter alone (G4); 1 boots
+serial-1.log: tsc hz=2299989735 stamps=76 early=0
+  every segment
+    phase       segments   delay ms: n    median       p95       max   counter
+    reposo             3             0                                 1.000
+    escritura          2             0                                 0.037
+    lectura            1             0                                 0.148
+    escritura: 4 calls, ms: median, p95, max
+      total      672.334   676.721   676.721
+      queue        0.159     0.288     0.288
+      service    671.198   675.520   675.520
+      between      0.771     1.261     1.261
+      return       0.069     0.086     0.086
+      wait        72.708    78.020    78.020
+      copy       529.926   533.758   533.758
+      flush       63.048    67.874    67.874
+      rest         3.465     3.974     3.974
+      sectors read/written: 0/268 in 4
+    lectura: 8 calls, ms: median, p95, max
+      total       71.981    88.245    88.245
+      queue        0.054     0.100     0.100
+      service     71.713    87.969    87.969
+      between      0.000     0.000     0.000
+      return       0.168     0.610     0.610
+      wait         7.418    10.286    10.286
+      copy        63.575    76.807    76.807
+      flush        0.000     0.000     0.000
+      rest         0.632     0.876     0.876
+      sectors read/written: 32/0 in 7, 39/0 in 1
+  I-8: gaps of the counter with no stamp inside (the rule as worded): 0; intervals without any stamp: 0
+  I-8: no interval removed; the adjusted result is the full one
+All the boots together, every segment, delay ms: n, median, p95, max
+All the boots together, without the segments of the stops, delay ms: n, median, p95, max
+Limits, every segment:
+  G4 escritura limit(port)=0.4 without_load=- by_boot=0.037 -> not decided: 1 of 5 boots
+  G4 escritura limit(DMA)=0.8 without_load=- by_boot=0.037 -> not decided: 1 of 5 boots
+  G3 escritura limit(port)=230 without_load=- by_boot=672.334 -> not decided: 1 of 5 boots
+  G4 lectura limit(port)=0.4 without_load=- by_boot=0.148 -> not decided: 1 of 5 boots
+  G4 lectura limit(DMA)=0.8 without_load=- by_boot=0.148 -> not decided: 1 of 5 boots
+rc=0

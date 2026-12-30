@@ -1,0 +1,47 @@
+A lbm, probe d: open and close on disk (G2b); 1 boots
+serial-1.log: tsc hz=2300201295 stamps=1026 early=0
+  every segment
+    phase       segments   delay ms: n    median       p95       max   counter
+    reposo             3           249     0.418     0.609     2.411   1.000
+      the operation alone:  249     0.206     0.337     0.454
+    escritura          2           136   682.557  1379.042  1499.042   0.035
+      the operation alone:    1     0.611     0.611     0.611
+    lectura            1            30   297.577   567.577   587.577   0.147
+    escritura: 4 calls, ms: median, p95, max
+      total      683.036   704.019   704.019
+      queue        0.135     0.146     0.146
+      service    681.369   703.183   703.183
+      between      0.787     2.022     2.022
+      return       0.087     0.096     0.096
+      wait        74.425    85.317    85.317
+      copy       537.229   541.166   541.166
+      flush       65.062    72.651    72.651
+      rest         4.357     5.003     5.003
+      sectors read/written: 0/268 in 4
+    lectura: 8 calls, ms: median, p95, max
+      total       72.324    85.860    85.860
+      queue        0.057     0.203     0.203
+      service     71.931    85.474    85.474
+      between      0.000     0.000     0.000
+      return       0.164     0.515     0.515
+      wait         6.658     7.875     7.875
+      copy        64.350    76.732    76.732
+      flush        0.000     0.000     0.000
+      rest         0.710     0.867     0.867
+      sectors read/written: 32/0 in 7, 39/0 in 1
+  I-8: gaps of the counter with no stamp inside (the rule as worded): 0; intervals without any stamp: 0
+  I-8: no interval removed; the adjusted result is the full one
+All the boots together, every segment, delay ms: n, median, p95, max
+    reposo        249     0.418     0.609     2.411
+    escritura     136   682.557  1379.042  1499.042
+    lectura        30   297.577   567.577   587.577
+All the boots together, without the segments of the stops, delay ms: n, median, p95, max
+    reposo        249     0.418     0.609     2.411
+    escritura     136   682.557  1379.042  1499.042
+    lectura        30   297.577   567.577   587.577
+Limits, every segment:
+  G2b escritura limit(port)=60 without_load=0.609 by_boot=1379.042 -> not decided: 1 of 5 boots
+  G2b escritura limit(DMA)=5 without_load=0.609 by_boot=1379.042 -> not decided: 1 of 5 boots
+  G2b lectura limit(port)=60 without_load=0.609 by_boot=567.577 -> not decided: 1 of 5 boots
+  G2b lectura limit(DMA)=5 without_load=0.609 by_boot=567.577 -> not decided: 1 of 5 boots
+rc=0

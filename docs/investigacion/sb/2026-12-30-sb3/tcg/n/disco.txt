@@ -1,0 +1,1 @@
+lb: /os2sel4/out/discos-lb/A-lbm-n.img: «n 5 4 8», clusters 17 to 2065; sha256=f0a28d070787a2a2c0cba4f5e913db0313d6a7f0c7569c25293290fddfad7fec

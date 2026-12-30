@@ -1,0 +1,2 @@
+5603264bd3e74fb214c148ef3c42f6c2e01393395d6cf84068063b532eb43102  out/A-lbm/kernel.elf32
+c34dfc13ad2300e43ff3636a4af3e7cede10dc0ba8167a372daf5d4553ee387b  out/A-lbm/roottask.elf

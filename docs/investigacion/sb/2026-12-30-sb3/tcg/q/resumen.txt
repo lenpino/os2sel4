@@ -1,0 +1,43 @@
+A lbm, probe q: empty call (IPC); 1 boots
+serial-1.log: tsc hz=2300190295 stamps=532 early=0
+  every segment
+    phase       segments   delay ms: n    median       p95       max   counter
+    reposo             3           249     0.296     0.479     1.612   1.000
+      the operation alone:  249     0.067     0.116     0.385
+    escritura          2           139   891.157  2151.157  2271.157   0.036
+      the operation alone:    1     0.299     0.299     0.299
+    lectura            1            29   289.916   549.916   569.916   0.152
+    escritura: 4 calls, ms: median, p95, max
+      total      688.013   725.591   725.591
+      queue        0.132     0.182     0.182
+      service    686.687   724.308   724.308
+      between      1.042     1.245     1.245
+      return       0.117     0.201     0.201
+      wait        74.361    86.041    86.041
+      copy       546.603   547.332   547.332
+      flush       65.181    86.582    86.582
+      rest         4.319     4.436     4.436
+      sectors read/written: 0/268 in 4
+    lectura: 8 calls, ms: median, p95, max
+      total       69.653    84.904    84.904
+      queue        0.055     0.202     0.202
+      service     69.379    84.616    84.616
+      between      0.000     0.000     0.000
+      return       0.149     0.475     0.475
+      wait         6.086     7.563     7.563
+      copy        62.706    76.059    76.059
+      flush        0.000     0.000     0.000
+      rest         0.630     0.995     0.995
+      sectors read/written: 32/0 in 7, 39/0 in 1
+  I-8: gaps of the counter with no stamp inside (the rule as worded): 0; intervals without any stamp: 0
+  I-8: no interval removed; the adjusted result is the full one
+All the boots together, every segment, delay ms: n, median, p95, max
+    reposo        249     0.296     0.479     1.612
+    escritura     139   891.157  2151.157  2271.157
+    lectura        29   289.916   549.916   569.916
+All the boots together, without the segments of the stops, delay ms: n, median, p95, max
+    reposo        249     0.296     0.479     1.612
+    escritura     139   891.157  2151.157  2271.157
+    lectura        29   289.916   549.916   569.916
+Limits, every segment:
+rc=0
