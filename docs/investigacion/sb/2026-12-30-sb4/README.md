@@ -13,7 +13,11 @@ the machine of A cannot measure as they are.
 - Images: `lbm`, `h9cm`, `h9cms` and `h10am` of `5371eba`; `lbo` of `862c87d`. The SHA-256 of
   the others did not change between the two.
 - Machine: iMac, i5-10600, macOS 26.7.3. A is QEMU 9.2.3 with hvf; B is Fusion 26.0.1.
-- Records: `corridas/`. Marks: [OBS] observed; [CALC] arithmetic; [INF] inferred; [UNK] not known.
+- Records: kept only on the iMac, by decision of the promoter on 30 December 2026, and not in
+  this repository. `resultados.tar.gz`, SHA-256
+  `d522d37273eeb239f3f120183039c701257bc8b4ff783a3f2f314c522eb0c147`. So the figures of this
+  report cannot be checked from the repository alone.
+- Marks: [OBS] observed; [CALC] arithmetic; [INF] inferred; [UNK] not known.
 
 ## 1. The delay under load [OBS]
 
