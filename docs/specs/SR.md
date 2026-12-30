@@ -129,7 +129,12 @@ arrival. Then the rest, in order of arrival. A step that enters never stops the 
   start and the end of every process wait too.
 - **It is a legal order.** The requests that it passes have not been answered, so they are concurrent
   with it. Their result may be that of before or after the end, as today.
-- **It cannot starve the others.** A process ends once, with at most two steps in each volume.
+- **It cannot starve the others.** A process ends once, with at most two steps in each volume. But
+  new processes can start and end without stop, so the class alone gives no bound. *Precision of R1,
+  asked by the promoter on 30 December 2026:* after a number of steps in a row with an ordinary request
+  in line, the first ordinary request goes. With a limit of 4, the request in position k of the line
+  (from 0) begins after 5 × (k + 1) starts at most, whatever arrives later. The limit is an argument
+  of the library (`first_limit`), and R2 fixes the value of `files`.
 - **Its places are reserved**: one for each process and volume. `proc` asks for `drop_all` and `exit`
   of a process one after the other [OBS], so they never coincide.
 
@@ -218,7 +223,8 @@ checks that every image boots with it; if one does not, R1 stops and asks.
 One thread, as today. For each turn of the loop:
 
 1. Requests whose block is ready continue, in the order in which it was ready.
-2. Requests that got their turn begin.
+2. Requests that got their turn begin. *Precision of R1:* with work of both kinds, the loop alternates
+   one of each, so a disk that completes without stop does not hold a volume that can begin.
 3. If there is nothing to do, the server sleeps until a message or a notice arrives.
 
 A notice is not lost if the server is busy: the notification of seL4 keeps it.

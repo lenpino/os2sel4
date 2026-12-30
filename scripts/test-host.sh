@@ -106,6 +106,9 @@ make -s -C "$ROOT/test/uart" run
 echo "== referencias de un dueño (test/objref, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objref" run
 
+echo "== pilas, turnos y colas de peticiones (test/turns, Spec SR, R1): ABI, desbordes, saturación e inanición con ASan y UBSan, también con -O2; autonomía"
+make -s -C "$ROOT/test/turns" run
+
 echo "== núcleo del servidor files (test/files, Spec S12): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/files" run
 

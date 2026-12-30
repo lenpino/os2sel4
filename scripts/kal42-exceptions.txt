@@ -27,6 +27,7 @@ OS2SEL4_CLOCK_ARCH  # build
 OS2SEL4_ROOTTASK_ARCH  # build
 OS2SEL4_MEMORY_ARCH  # build
 OS2SEL4_TIME_ARCH  # build
+OS2SEL4_TURNS_ARCH  # build
 
 # Build: CMake functions and targets (P3).
 os2sel4_task  # build
