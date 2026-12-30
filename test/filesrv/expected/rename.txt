@@ -1,0 +1,1444 @@
+/disk -> /disk: 4, blocks 0 0
+/disk -> /disk/OLD.TXT: 4, blocks 0 0
+/disk -> /disk/A.DAT: 4, blocks 0 0
+/disk -> /disk/DIR: 4, blocks 0 0
+/disk -> /disk/EMPTY: 4, blocks 0 0
+/disk -> /disk/DIR/X.TXT: 4, blocks 1 0 d1:13
+/disk -> /disk/NONE: 4, blocks 0 0
+/disk -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk -> /disk/BAD*NAME: 4, blocks 0 0
+/disk -> /disk/NAME-TOO-LONG.TEXT: 4, blocks 0 0
+/disk -> /disk/old.txt: 4, blocks 0 0
+/disk -> /disk/H9A.TXT: 4, blocks 0 0
+/disk -> /disk/EA DATA. SF: 4, blocks 0 0
+/disk -> /other: 4, blocks 0 0
+/disk -> /other/B.DAT: 4, blocks 0 0
+/disk -> /other/DIR: 4, blocks 0 0
+/disk -> /other/NONE: 4, blocks 0 0
+/disk -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk -> /other/BAD*NAME: 4, blocks 0 0
+/disk -> /ram: 4, blocks 0 0
+/disk -> /ram/OLD.TXT: 4, blocks 0 0
+/disk -> /ram/A.DAT: 4, blocks 0 0
+/disk -> /ram/NONE: 4, blocks 0 0
+/disk -> /ram/X/Y: 24, blocks 0 0
+/disk -> /bootfs: 4, blocks 0 0
+/disk -> /bootfs/hello.exe: 4, blocks 0 0
+/disk -> /bootfs/NONE: 4, blocks 0 0
+/disk -> /none: 21, blocks 0 0
+/disk -> /none/X: 21, blocks 0 0
+/disk -> /: 2, blocks 0 0
+/disk -> : 2, blocks 0 0
+/disk -> disk/OLD.TXT: 2, blocks 0 0
+/disk -> /disk/: 2, blocks 0 0
+/disk -> /disk//X: 2, blocks 0 0
+/disk -> /disk/./X: 22, blocks 0 0
+/disk -> /disk/../X: 22, blocks 0 0
+/disk/OLD.TXT -> /disk: 6, blocks 0 0
+/disk/OLD.TXT -> /disk/OLD.TXT: 0, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/A.DAT: 6, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/DIR: 6, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/EMPTY: 6, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/NONE: 0, blocks 2 0 d1:13 d2:13
+/disk/OLD.TXT -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/BAD*NAME: 22, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/NAME-TOO-LONG.TEXT: 20, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/old.txt: 0, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/H9A.TXT: 6, blocks 1 0 d1:13
+/disk/OLD.TXT -> /disk/EA DATA. SF: 8, blocks 1 0 d1:13
+/disk/OLD.TXT -> /other: 10, blocks 0 0
+/disk/OLD.TXT -> /other/B.DAT: 10, blocks 0 0
+/disk/OLD.TXT -> /other/DIR: 10, blocks 0 0
+/disk/OLD.TXT -> /other/NONE: 10, blocks 0 0
+/disk/OLD.TXT -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk/OLD.TXT -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk/OLD.TXT -> /other/BAD*NAME: 10, blocks 0 0
+/disk/OLD.TXT -> /ram: 10, blocks 0 0
+/disk/OLD.TXT -> /ram/OLD.TXT: 10, blocks 0 0
+/disk/OLD.TXT -> /ram/A.DAT: 10, blocks 0 0
+/disk/OLD.TXT -> /ram/NONE: 10, blocks 0 0
+/disk/OLD.TXT -> /ram/X/Y: 24, blocks 0 0
+/disk/OLD.TXT -> /bootfs: 10, blocks 0 0
+/disk/OLD.TXT -> /bootfs/hello.exe: 10, blocks 0 0
+/disk/OLD.TXT -> /bootfs/NONE: 10, blocks 0 0
+/disk/OLD.TXT -> /none: 21, blocks 0 0
+/disk/OLD.TXT -> /none/X: 21, blocks 0 0
+/disk/OLD.TXT -> /: 2, blocks 0 0
+/disk/OLD.TXT -> : 2, blocks 0 0
+/disk/OLD.TXT -> disk/OLD.TXT: 2, blocks 0 0
+/disk/OLD.TXT -> /disk/: 2, blocks 0 0
+/disk/OLD.TXT -> /disk//X: 2, blocks 0 0
+/disk/OLD.TXT -> /disk/./X: 22, blocks 0 0
+/disk/OLD.TXT -> /disk/../X: 22, blocks 0 0
+/disk/A.DAT -> /disk: 6, blocks 0 0
+/disk/A.DAT -> /disk/OLD.TXT: 6, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/A.DAT: 0, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/DIR: 6, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/EMPTY: 6, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/NONE: 0, blocks 2 0 d1:13 d2:13
+/disk/A.DAT -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/BAD*NAME: 22, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/NAME-TOO-LONG.TEXT: 20, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/old.txt: 6, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/H9A.TXT: 6, blocks 1 0 d1:13
+/disk/A.DAT -> /disk/EA DATA. SF: 8, blocks 1 0 d1:13
+/disk/A.DAT -> /other: 10, blocks 0 0
+/disk/A.DAT -> /other/B.DAT: 10, blocks 0 0
+/disk/A.DAT -> /other/DIR: 10, blocks 0 0
+/disk/A.DAT -> /other/NONE: 10, blocks 0 0
+/disk/A.DAT -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk/A.DAT -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk/A.DAT -> /other/BAD*NAME: 10, blocks 0 0
+/disk/A.DAT -> /ram: 10, blocks 0 0
+/disk/A.DAT -> /ram/OLD.TXT: 10, blocks 0 0
+/disk/A.DAT -> /ram/A.DAT: 10, blocks 0 0
+/disk/A.DAT -> /ram/NONE: 10, blocks 0 0
+/disk/A.DAT -> /ram/X/Y: 24, blocks 0 0
+/disk/A.DAT -> /bootfs: 10, blocks 0 0
+/disk/A.DAT -> /bootfs/hello.exe: 10, blocks 0 0
+/disk/A.DAT -> /bootfs/NONE: 10, blocks 0 0
+/disk/A.DAT -> /none: 21, blocks 0 0
+/disk/A.DAT -> /none/X: 21, blocks 0 0
+/disk/A.DAT -> /: 2, blocks 0 0
+/disk/A.DAT -> : 2, blocks 0 0
+/disk/A.DAT -> disk/OLD.TXT: 2, blocks 0 0
+/disk/A.DAT -> /disk/: 2, blocks 0 0
+/disk/A.DAT -> /disk//X: 2, blocks 0 0
+/disk/A.DAT -> /disk/./X: 22, blocks 0 0
+/disk/A.DAT -> /disk/../X: 22, blocks 0 0
+/disk/DIR -> /disk: 6, blocks 0 0
+/disk/DIR -> /disk/OLD.TXT: 8, blocks 1 0 d1:13
+/disk/DIR -> /disk/A.DAT: 8, blocks 1 0 d1:13
+/disk/DIR -> /disk/DIR: 8, blocks 1 0 d1:13
+/disk/DIR -> /disk/EMPTY: 8, blocks 1 0 d1:13
+/disk/DIR -> /disk/DIR/X.TXT: 15, blocks 1 0 d1:13
+/disk/DIR -> /disk/NONE: 8, blocks 1 0 d1:13
+/disk/DIR -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/DIR -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/DIR -> /disk/BAD*NAME: 8, blocks 1 0 d1:13
+/disk/DIR -> /disk/NAME-TOO-LONG.TEXT: 8, blocks 1 0 d1:13
+/disk/DIR -> /disk/old.txt: 8, blocks 1 0 d1:13
+/disk/DIR -> /disk/H9A.TXT: 8, blocks 1 0 d1:13
+/disk/DIR -> /disk/EA DATA. SF: 8, blocks 1 0 d1:13
+/disk/DIR -> /other: 10, blocks 0 0
+/disk/DIR -> /other/B.DAT: 10, blocks 0 0
+/disk/DIR -> /other/DIR: 10, blocks 0 0
+/disk/DIR -> /other/NONE: 10, blocks 0 0
+/disk/DIR -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk/DIR -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk/DIR -> /other/BAD*NAME: 10, blocks 0 0
+/disk/DIR -> /ram: 10, blocks 0 0
+/disk/DIR -> /ram/OLD.TXT: 10, blocks 0 0
+/disk/DIR -> /ram/A.DAT: 10, blocks 0 0
+/disk/DIR -> /ram/NONE: 10, blocks 0 0
+/disk/DIR -> /ram/X/Y: 24, blocks 0 0
+/disk/DIR -> /bootfs: 10, blocks 0 0
+/disk/DIR -> /bootfs/hello.exe: 10, blocks 0 0
+/disk/DIR -> /bootfs/NONE: 10, blocks 0 0
+/disk/DIR -> /none: 21, blocks 0 0
+/disk/DIR -> /none/X: 21, blocks 0 0
+/disk/DIR -> /: 2, blocks 0 0
+/disk/DIR -> : 2, blocks 0 0
+/disk/DIR -> disk/OLD.TXT: 2, blocks 0 0
+/disk/DIR -> /disk/: 2, blocks 0 0
+/disk/DIR -> /disk//X: 2, blocks 0 0
+/disk/DIR -> /disk/./X: 22, blocks 0 0
+/disk/DIR -> /disk/../X: 22, blocks 0 0
+/disk/EMPTY -> /disk: 6, blocks 0 0
+/disk/EMPTY -> /disk/OLD.TXT: 6, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/A.DAT: 6, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/DIR: 6, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/EMPTY: 0, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/NONE: 0, blocks 2 0 d1:13 d2:13
+/disk/EMPTY -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/BAD*NAME: 22, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/NAME-TOO-LONG.TEXT: 20, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/old.txt: 6, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/H9A.TXT: 6, blocks 1 0 d1:13
+/disk/EMPTY -> /disk/EA DATA. SF: 8, blocks 1 0 d1:13
+/disk/EMPTY -> /other: 10, blocks 0 0
+/disk/EMPTY -> /other/B.DAT: 10, blocks 0 0
+/disk/EMPTY -> /other/DIR: 10, blocks 0 0
+/disk/EMPTY -> /other/NONE: 10, blocks 0 0
+/disk/EMPTY -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk/EMPTY -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk/EMPTY -> /other/BAD*NAME: 10, blocks 0 0
+/disk/EMPTY -> /ram: 10, blocks 0 0
+/disk/EMPTY -> /ram/OLD.TXT: 10, blocks 0 0
+/disk/EMPTY -> /ram/A.DAT: 10, blocks 0 0
+/disk/EMPTY -> /ram/NONE: 10, blocks 0 0
+/disk/EMPTY -> /ram/X/Y: 24, blocks 0 0
+/disk/EMPTY -> /bootfs: 10, blocks 0 0
+/disk/EMPTY -> /bootfs/hello.exe: 10, blocks 0 0
+/disk/EMPTY -> /bootfs/NONE: 10, blocks 0 0
+/disk/EMPTY -> /none: 21, blocks 0 0
+/disk/EMPTY -> /none/X: 21, blocks 0 0
+/disk/EMPTY -> /: 2, blocks 0 0
+/disk/EMPTY -> : 2, blocks 0 0
+/disk/EMPTY -> disk/OLD.TXT: 2, blocks 0 0
+/disk/EMPTY -> /disk/: 2, blocks 0 0
+/disk/EMPTY -> /disk//X: 2, blocks 0 0
+/disk/EMPTY -> /disk/./X: 22, blocks 0 0
+/disk/EMPTY -> /disk/../X: 22, blocks 0 0
+/disk/DIR/X.TXT -> /disk: 6, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /disk/OLD.TXT: 10, blocks 2 0 d1:13 d2:10
+/disk/DIR/X.TXT -> /disk/A.DAT: 10, blocks 2 0 d1:13 d2:10
+/disk/DIR/X.TXT -> /disk/DIR: 10, blocks 2 0 d1:13 d2:10
+/disk/DIR/X.TXT -> /disk/EMPTY: 10, blocks 2 0 d1:13 d2:10
+/disk/DIR/X.TXT -> /disk/DIR/X.TXT: 0, blocks 2 0 d1:13 d2:13
+/disk/DIR/X.TXT -> /disk/NONE: 10, blocks 2 0 d1:13 d2:10
+/disk/DIR/X.TXT -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /disk/BAD*NAME: 10, blocks 2 0 d1:13 d2:10
+/disk/DIR/X.TXT -> /disk/NAME-TOO-LONG.TEXT: 10, blocks 2 0 d1:13 d2:10
+/disk/DIR/X.TXT -> /disk/old.txt: 10, blocks 2 0 d1:13 d2:10
+/disk/DIR/X.TXT -> /disk/H9A.TXT: 10, blocks 2 0 d1:13 d2:10
+/disk/DIR/X.TXT -> /disk/EA DATA. SF: 10, blocks 2 0 d1:13 d2:10
+/disk/DIR/X.TXT -> /other: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /other/B.DAT: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /other/DIR: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /other/NONE: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /other/NONE/X: 24, blocks 1 1 d1:13 o1:13
+/disk/DIR/X.TXT -> /other/B.DAT/X: 24, blocks 1 1 d1:13 o1:13
+/disk/DIR/X.TXT -> /other/BAD*NAME: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /ram: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /ram/OLD.TXT: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /ram/A.DAT: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /ram/NONE: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /ram/X/Y: 24, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /bootfs: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /bootfs/hello.exe: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /bootfs/NONE: 10, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /none: 21, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /none/X: 21, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /: 2, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> : 2, blocks 0 0
+/disk/DIR/X.TXT -> disk/OLD.TXT: 2, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /disk/: 2, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /disk//X: 2, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /disk/./X: 22, blocks 1 0 d1:13
+/disk/DIR/X.TXT -> /disk/../X: 22, blocks 1 0 d1:13
+/disk/NONE -> /disk: 6, blocks 0 0
+/disk/NONE -> /disk/OLD.TXT: 5, blocks 1 0 d1:13
+/disk/NONE -> /disk/A.DAT: 5, blocks 1 0 d1:13
+/disk/NONE -> /disk/DIR: 5, blocks 1 0 d1:13
+/disk/NONE -> /disk/EMPTY: 5, blocks 1 0 d1:13
+/disk/NONE -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/disk/NONE -> /disk/NONE: 5, blocks 1 0 d1:13
+/disk/NONE -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/NONE -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/NONE -> /disk/BAD*NAME: 5, blocks 1 0 d1:13
+/disk/NONE -> /disk/NAME-TOO-LONG.TEXT: 5, blocks 1 0 d1:13
+/disk/NONE -> /disk/old.txt: 5, blocks 1 0 d1:13
+/disk/NONE -> /disk/H9A.TXT: 5, blocks 1 0 d1:13
+/disk/NONE -> /disk/EA DATA. SF: 5, blocks 1 0 d1:13
+/disk/NONE -> /other: 10, blocks 0 0
+/disk/NONE -> /other/B.DAT: 10, blocks 0 0
+/disk/NONE -> /other/DIR: 10, blocks 0 0
+/disk/NONE -> /other/NONE: 10, blocks 0 0
+/disk/NONE -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk/NONE -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk/NONE -> /other/BAD*NAME: 10, blocks 0 0
+/disk/NONE -> /ram: 10, blocks 0 0
+/disk/NONE -> /ram/OLD.TXT: 10, blocks 0 0
+/disk/NONE -> /ram/A.DAT: 10, blocks 0 0
+/disk/NONE -> /ram/NONE: 10, blocks 0 0
+/disk/NONE -> /ram/X/Y: 24, blocks 0 0
+/disk/NONE -> /bootfs: 10, blocks 0 0
+/disk/NONE -> /bootfs/hello.exe: 10, blocks 0 0
+/disk/NONE -> /bootfs/NONE: 10, blocks 0 0
+/disk/NONE -> /none: 21, blocks 0 0
+/disk/NONE -> /none/X: 21, blocks 0 0
+/disk/NONE -> /: 2, blocks 0 0
+/disk/NONE -> : 2, blocks 0 0
+/disk/NONE -> disk/OLD.TXT: 2, blocks 0 0
+/disk/NONE -> /disk/: 2, blocks 0 0
+/disk/NONE -> /disk//X: 2, blocks 0 0
+/disk/NONE -> /disk/./X: 22, blocks 0 0
+/disk/NONE -> /disk/../X: 22, blocks 0 0
+/disk/NONE/X -> /disk: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/OLD.TXT: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/A.DAT: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/DIR: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/EMPTY: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/DIR/X.TXT: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/NONE: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/BAD*NAME: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/NAME-TOO-LONG.TEXT: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/old.txt: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/H9A.TXT: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/EA DATA. SF: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /other: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /other/B.DAT: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /other/DIR: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /other/NONE: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /other/NONE/X: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /other/B.DAT/X: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /other/BAD*NAME: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /ram: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /ram/OLD.TXT: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /ram/A.DAT: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /ram/NONE: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /ram/X/Y: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /bootfs: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /bootfs/hello.exe: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /bootfs/NONE: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /none: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /none/X: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /: 24, blocks 1 0 d1:13
+/disk/NONE/X -> : 2, blocks 0 0
+/disk/NONE/X -> disk/OLD.TXT: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk//X: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/./X: 24, blocks 1 0 d1:13
+/disk/NONE/X -> /disk/../X: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/OLD.TXT: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/A.DAT: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/DIR: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/EMPTY: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/DIR/X.TXT: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/NONE: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/BAD*NAME: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/NAME-TOO-LONG.TEXT: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/old.txt: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/H9A.TXT: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/EA DATA. SF: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /other: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /other/B.DAT: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /other/DIR: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /other/NONE: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /other/NONE/X: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /other/B.DAT/X: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /other/BAD*NAME: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /ram: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /ram/OLD.TXT: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /ram/A.DAT: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /ram/NONE: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /ram/X/Y: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /bootfs: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /bootfs/hello.exe: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /bootfs/NONE: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /none: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /none/X: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> : 2, blocks 0 0
+/disk/OLD.TXT/X -> disk/OLD.TXT: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk//X: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/./X: 24, blocks 1 0 d1:13
+/disk/OLD.TXT/X -> /disk/../X: 24, blocks 1 0 d1:13
+/disk/BAD*NAME -> /disk: 6, blocks 0 0
+/disk/BAD*NAME -> /disk/OLD.TXT: 22, blocks 0 0
+/disk/BAD*NAME -> /disk/A.DAT: 22, blocks 0 0
+/disk/BAD*NAME -> /disk/DIR: 22, blocks 0 0
+/disk/BAD*NAME -> /disk/EMPTY: 22, blocks 0 0
+/disk/BAD*NAME -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/disk/BAD*NAME -> /disk/NONE: 22, blocks 0 0
+/disk/BAD*NAME -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/BAD*NAME -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/BAD*NAME -> /disk/BAD*NAME: 22, blocks 0 0
+/disk/BAD*NAME -> /disk/NAME-TOO-LONG.TEXT: 22, blocks 0 0
+/disk/BAD*NAME -> /disk/old.txt: 22, blocks 0 0
+/disk/BAD*NAME -> /disk/H9A.TXT: 22, blocks 0 0
+/disk/BAD*NAME -> /disk/EA DATA. SF: 22, blocks 0 0
+/disk/BAD*NAME -> /other: 10, blocks 0 0
+/disk/BAD*NAME -> /other/B.DAT: 10, blocks 0 0
+/disk/BAD*NAME -> /other/DIR: 10, blocks 0 0
+/disk/BAD*NAME -> /other/NONE: 10, blocks 0 0
+/disk/BAD*NAME -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk/BAD*NAME -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk/BAD*NAME -> /other/BAD*NAME: 10, blocks 0 0
+/disk/BAD*NAME -> /ram: 10, blocks 0 0
+/disk/BAD*NAME -> /ram/OLD.TXT: 10, blocks 0 0
+/disk/BAD*NAME -> /ram/A.DAT: 10, blocks 0 0
+/disk/BAD*NAME -> /ram/NONE: 10, blocks 0 0
+/disk/BAD*NAME -> /ram/X/Y: 24, blocks 0 0
+/disk/BAD*NAME -> /bootfs: 10, blocks 0 0
+/disk/BAD*NAME -> /bootfs/hello.exe: 10, blocks 0 0
+/disk/BAD*NAME -> /bootfs/NONE: 10, blocks 0 0
+/disk/BAD*NAME -> /none: 21, blocks 0 0
+/disk/BAD*NAME -> /none/X: 21, blocks 0 0
+/disk/BAD*NAME -> /: 2, blocks 0 0
+/disk/BAD*NAME -> : 2, blocks 0 0
+/disk/BAD*NAME -> disk/OLD.TXT: 2, blocks 0 0
+/disk/BAD*NAME -> /disk/: 2, blocks 0 0
+/disk/BAD*NAME -> /disk//X: 2, blocks 0 0
+/disk/BAD*NAME -> /disk/./X: 22, blocks 0 0
+/disk/BAD*NAME -> /disk/../X: 22, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk: 6, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/OLD.TXT: 20, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/A.DAT: 20, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/DIR: 20, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/EMPTY: 20, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/disk/NAME-TOO-LONG.TEXT -> /disk/NONE: 20, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/NAME-TOO-LONG.TEXT -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/NAME-TOO-LONG.TEXT -> /disk/BAD*NAME: 20, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/NAME-TOO-LONG.TEXT: 20, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/old.txt: 20, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/H9A.TXT: 20, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/EA DATA. SF: 20, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /other: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /other/B.DAT: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /other/DIR: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /other/NONE: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk/NAME-TOO-LONG.TEXT -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk/NAME-TOO-LONG.TEXT -> /other/BAD*NAME: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /ram: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /ram/OLD.TXT: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /ram/A.DAT: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /ram/NONE: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /ram/X/Y: 24, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /bootfs: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /bootfs/hello.exe: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /bootfs/NONE: 10, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /none: 21, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /none/X: 21, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /: 2, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> : 2, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> disk/OLD.TXT: 2, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/: 2, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk//X: 2, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/./X: 22, blocks 0 0
+/disk/NAME-TOO-LONG.TEXT -> /disk/../X: 22, blocks 0 0
+/disk/old.txt -> /disk: 6, blocks 0 0
+/disk/old.txt -> /disk/OLD.TXT: 0, blocks 1 0 d1:13
+/disk/old.txt -> /disk/A.DAT: 6, blocks 1 0 d1:13
+/disk/old.txt -> /disk/DIR: 6, blocks 1 0 d1:13
+/disk/old.txt -> /disk/EMPTY: 6, blocks 1 0 d1:13
+/disk/old.txt -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/disk/old.txt -> /disk/NONE: 0, blocks 2 0 d1:13 d2:13
+/disk/old.txt -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/old.txt -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/old.txt -> /disk/BAD*NAME: 22, blocks 1 0 d1:13
+/disk/old.txt -> /disk/NAME-TOO-LONG.TEXT: 20, blocks 1 0 d1:13
+/disk/old.txt -> /disk/old.txt: 0, blocks 1 0 d1:13
+/disk/old.txt -> /disk/H9A.TXT: 6, blocks 1 0 d1:13
+/disk/old.txt -> /disk/EA DATA. SF: 8, blocks 1 0 d1:13
+/disk/old.txt -> /other: 10, blocks 0 0
+/disk/old.txt -> /other/B.DAT: 10, blocks 0 0
+/disk/old.txt -> /other/DIR: 10, blocks 0 0
+/disk/old.txt -> /other/NONE: 10, blocks 0 0
+/disk/old.txt -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk/old.txt -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk/old.txt -> /other/BAD*NAME: 10, blocks 0 0
+/disk/old.txt -> /ram: 10, blocks 0 0
+/disk/old.txt -> /ram/OLD.TXT: 10, blocks 0 0
+/disk/old.txt -> /ram/A.DAT: 10, blocks 0 0
+/disk/old.txt -> /ram/NONE: 10, blocks 0 0
+/disk/old.txt -> /ram/X/Y: 24, blocks 0 0
+/disk/old.txt -> /bootfs: 10, blocks 0 0
+/disk/old.txt -> /bootfs/hello.exe: 10, blocks 0 0
+/disk/old.txt -> /bootfs/NONE: 10, blocks 0 0
+/disk/old.txt -> /none: 21, blocks 0 0
+/disk/old.txt -> /none/X: 21, blocks 0 0
+/disk/old.txt -> /: 2, blocks 0 0
+/disk/old.txt -> : 2, blocks 0 0
+/disk/old.txt -> disk/OLD.TXT: 2, blocks 0 0
+/disk/old.txt -> /disk/: 2, blocks 0 0
+/disk/old.txt -> /disk//X: 2, blocks 0 0
+/disk/old.txt -> /disk/./X: 22, blocks 0 0
+/disk/old.txt -> /disk/../X: 22, blocks 0 0
+/disk/H9A.TXT -> /disk: 6, blocks 0 0
+/disk/H9A.TXT -> /disk/OLD.TXT: 6, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/A.DAT: 6, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/DIR: 6, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/EMPTY: 6, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/NONE: 0, blocks 2 0 d1:13 d2:13
+/disk/H9A.TXT -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/BAD*NAME: 22, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/NAME-TOO-LONG.TEXT: 20, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/old.txt: 6, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/H9A.TXT: 0, blocks 1 0 d1:13
+/disk/H9A.TXT -> /disk/EA DATA. SF: 8, blocks 1 0 d1:13
+/disk/H9A.TXT -> /other: 10, blocks 0 0
+/disk/H9A.TXT -> /other/B.DAT: 10, blocks 0 0
+/disk/H9A.TXT -> /other/DIR: 10, blocks 0 0
+/disk/H9A.TXT -> /other/NONE: 10, blocks 0 0
+/disk/H9A.TXT -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk/H9A.TXT -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk/H9A.TXT -> /other/BAD*NAME: 10, blocks 0 0
+/disk/H9A.TXT -> /ram: 10, blocks 0 0
+/disk/H9A.TXT -> /ram/OLD.TXT: 10, blocks 0 0
+/disk/H9A.TXT -> /ram/A.DAT: 10, blocks 0 0
+/disk/H9A.TXT -> /ram/NONE: 10, blocks 0 0
+/disk/H9A.TXT -> /ram/X/Y: 24, blocks 0 0
+/disk/H9A.TXT -> /bootfs: 10, blocks 0 0
+/disk/H9A.TXT -> /bootfs/hello.exe: 10, blocks 0 0
+/disk/H9A.TXT -> /bootfs/NONE: 10, blocks 0 0
+/disk/H9A.TXT -> /none: 21, blocks 0 0
+/disk/H9A.TXT -> /none/X: 21, blocks 0 0
+/disk/H9A.TXT -> /: 2, blocks 0 0
+/disk/H9A.TXT -> : 2, blocks 0 0
+/disk/H9A.TXT -> disk/OLD.TXT: 2, blocks 0 0
+/disk/H9A.TXT -> /disk/: 2, blocks 0 0
+/disk/H9A.TXT -> /disk//X: 2, blocks 0 0
+/disk/H9A.TXT -> /disk/./X: 22, blocks 0 0
+/disk/H9A.TXT -> /disk/../X: 22, blocks 0 0
+/disk/EA DATA. SF -> /disk: 6, blocks 0 0
+/disk/EA DATA. SF -> /disk/OLD.TXT: 8, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/A.DAT: 8, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/DIR: 8, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/EMPTY: 8, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/NONE: 8, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/BAD*NAME: 8, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/NAME-TOO-LONG.TEXT: 8, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/old.txt: 8, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/H9A.TXT: 8, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /disk/EA DATA. SF: 8, blocks 1 0 d1:13
+/disk/EA DATA. SF -> /other: 10, blocks 0 0
+/disk/EA DATA. SF -> /other/B.DAT: 10, blocks 0 0
+/disk/EA DATA. SF -> /other/DIR: 10, blocks 0 0
+/disk/EA DATA. SF -> /other/NONE: 10, blocks 0 0
+/disk/EA DATA. SF -> /other/NONE/X: 24, blocks 0 1 o1:13
+/disk/EA DATA. SF -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/disk/EA DATA. SF -> /other/BAD*NAME: 10, blocks 0 0
+/disk/EA DATA. SF -> /ram: 10, blocks 0 0
+/disk/EA DATA. SF -> /ram/OLD.TXT: 10, blocks 0 0
+/disk/EA DATA. SF -> /ram/A.DAT: 10, blocks 0 0
+/disk/EA DATA. SF -> /ram/NONE: 10, blocks 0 0
+/disk/EA DATA. SF -> /ram/X/Y: 24, blocks 0 0
+/disk/EA DATA. SF -> /bootfs: 10, blocks 0 0
+/disk/EA DATA. SF -> /bootfs/hello.exe: 10, blocks 0 0
+/disk/EA DATA. SF -> /bootfs/NONE: 10, blocks 0 0
+/disk/EA DATA. SF -> /none: 21, blocks 0 0
+/disk/EA DATA. SF -> /none/X: 21, blocks 0 0
+/disk/EA DATA. SF -> /: 2, blocks 0 0
+/disk/EA DATA. SF -> : 2, blocks 0 0
+/disk/EA DATA. SF -> disk/OLD.TXT: 2, blocks 0 0
+/disk/EA DATA. SF -> /disk/: 2, blocks 0 0
+/disk/EA DATA. SF -> /disk//X: 2, blocks 0 0
+/disk/EA DATA. SF -> /disk/./X: 22, blocks 0 0
+/disk/EA DATA. SF -> /disk/../X: 22, blocks 0 0
+/other -> /disk: 4, blocks 0 0
+/other -> /disk/OLD.TXT: 4, blocks 0 0
+/other -> /disk/A.DAT: 4, blocks 0 0
+/other -> /disk/DIR: 4, blocks 0 0
+/other -> /disk/EMPTY: 4, blocks 0 0
+/other -> /disk/DIR/X.TXT: 4, blocks 1 0 d1:13
+/other -> /disk/NONE: 4, blocks 0 0
+/other -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/other -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/other -> /disk/BAD*NAME: 4, blocks 0 0
+/other -> /disk/NAME-TOO-LONG.TEXT: 4, blocks 0 0
+/other -> /disk/old.txt: 4, blocks 0 0
+/other -> /disk/H9A.TXT: 4, blocks 0 0
+/other -> /disk/EA DATA. SF: 4, blocks 0 0
+/other -> /other: 4, blocks 0 0
+/other -> /other/B.DAT: 4, blocks 0 0
+/other -> /other/DIR: 4, blocks 0 0
+/other -> /other/NONE: 4, blocks 0 0
+/other -> /other/NONE/X: 24, blocks 0 1 o1:13
+/other -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/other -> /other/BAD*NAME: 4, blocks 0 0
+/other -> /ram: 4, blocks 0 0
+/other -> /ram/OLD.TXT: 4, blocks 0 0
+/other -> /ram/A.DAT: 4, blocks 0 0
+/other -> /ram/NONE: 4, blocks 0 0
+/other -> /ram/X/Y: 24, blocks 0 0
+/other -> /bootfs: 4, blocks 0 0
+/other -> /bootfs/hello.exe: 4, blocks 0 0
+/other -> /bootfs/NONE: 4, blocks 0 0
+/other -> /none: 21, blocks 0 0
+/other -> /none/X: 21, blocks 0 0
+/other -> /: 2, blocks 0 0
+/other -> : 2, blocks 0 0
+/other -> disk/OLD.TXT: 2, blocks 0 0
+/other -> /disk/: 2, blocks 0 0
+/other -> /disk//X: 2, blocks 0 0
+/other -> /disk/./X: 22, blocks 0 0
+/other -> /disk/../X: 22, blocks 0 0
+/other/B.DAT -> /disk: 10, blocks 0 0
+/other/B.DAT -> /disk/OLD.TXT: 10, blocks 0 0
+/other/B.DAT -> /disk/A.DAT: 10, blocks 0 0
+/other/B.DAT -> /disk/DIR: 10, blocks 0 0
+/other/B.DAT -> /disk/EMPTY: 10, blocks 0 0
+/other/B.DAT -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/other/B.DAT -> /disk/NONE: 10, blocks 0 0
+/other/B.DAT -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/other/B.DAT -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/other/B.DAT -> /disk/BAD*NAME: 10, blocks 0 0
+/other/B.DAT -> /disk/NAME-TOO-LONG.TEXT: 10, blocks 0 0
+/other/B.DAT -> /disk/old.txt: 10, blocks 0 0
+/other/B.DAT -> /disk/H9A.TXT: 10, blocks 0 0
+/other/B.DAT -> /disk/EA DATA. SF: 10, blocks 0 0
+/other/B.DAT -> /other: 6, blocks 0 0
+/other/B.DAT -> /other/B.DAT: 0, blocks 0 1 o1:13
+/other/B.DAT -> /other/DIR: 6, blocks 0 1 o1:13
+/other/B.DAT -> /other/NONE: 0, blocks 0 2 o1:13 o2:13
+/other/B.DAT -> /other/NONE/X: 24, blocks 0 1 o1:13
+/other/B.DAT -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/other/B.DAT -> /other/BAD*NAME: 22, blocks 0 1 o1:13
+/other/B.DAT -> /ram: 10, blocks 0 0
+/other/B.DAT -> /ram/OLD.TXT: 10, blocks 0 0
+/other/B.DAT -> /ram/A.DAT: 10, blocks 0 0
+/other/B.DAT -> /ram/NONE: 10, blocks 0 0
+/other/B.DAT -> /ram/X/Y: 24, blocks 0 0
+/other/B.DAT -> /bootfs: 10, blocks 0 0
+/other/B.DAT -> /bootfs/hello.exe: 10, blocks 0 0
+/other/B.DAT -> /bootfs/NONE: 10, blocks 0 0
+/other/B.DAT -> /none: 21, blocks 0 0
+/other/B.DAT -> /none/X: 21, blocks 0 0
+/other/B.DAT -> /: 2, blocks 0 0
+/other/B.DAT -> : 2, blocks 0 0
+/other/B.DAT -> disk/OLD.TXT: 2, blocks 0 0
+/other/B.DAT -> /disk/: 2, blocks 0 0
+/other/B.DAT -> /disk//X: 2, blocks 0 0
+/other/B.DAT -> /disk/./X: 22, blocks 0 0
+/other/B.DAT -> /disk/../X: 22, blocks 0 0
+/other/DIR -> /disk: 10, blocks 0 0
+/other/DIR -> /disk/OLD.TXT: 10, blocks 0 0
+/other/DIR -> /disk/A.DAT: 10, blocks 0 0
+/other/DIR -> /disk/DIR: 10, blocks 0 0
+/other/DIR -> /disk/EMPTY: 10, blocks 0 0
+/other/DIR -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/other/DIR -> /disk/NONE: 10, blocks 0 0
+/other/DIR -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/other/DIR -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/other/DIR -> /disk/BAD*NAME: 10, blocks 0 0
+/other/DIR -> /disk/NAME-TOO-LONG.TEXT: 10, blocks 0 0
+/other/DIR -> /disk/old.txt: 10, blocks 0 0
+/other/DIR -> /disk/H9A.TXT: 10, blocks 0 0
+/other/DIR -> /disk/EA DATA. SF: 10, blocks 0 0
+/other/DIR -> /other: 6, blocks 0 0
+/other/DIR -> /other/B.DAT: 6, blocks 0 1 o1:13
+/other/DIR -> /other/DIR: 0, blocks 0 1 o1:13
+/other/DIR -> /other/NONE: 0, blocks 0 2 o1:13 o2:13
+/other/DIR -> /other/NONE/X: 24, blocks 0 1 o1:13
+/other/DIR -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/other/DIR -> /other/BAD*NAME: 22, blocks 0 1 o1:13
+/other/DIR -> /ram: 10, blocks 0 0
+/other/DIR -> /ram/OLD.TXT: 10, blocks 0 0
+/other/DIR -> /ram/A.DAT: 10, blocks 0 0
+/other/DIR -> /ram/NONE: 10, blocks 0 0
+/other/DIR -> /ram/X/Y: 24, blocks 0 0
+/other/DIR -> /bootfs: 10, blocks 0 0
+/other/DIR -> /bootfs/hello.exe: 10, blocks 0 0
+/other/DIR -> /bootfs/NONE: 10, blocks 0 0
+/other/DIR -> /none: 21, blocks 0 0
+/other/DIR -> /none/X: 21, blocks 0 0
+/other/DIR -> /: 2, blocks 0 0
+/other/DIR -> : 2, blocks 0 0
+/other/DIR -> disk/OLD.TXT: 2, blocks 0 0
+/other/DIR -> /disk/: 2, blocks 0 0
+/other/DIR -> /disk//X: 2, blocks 0 0
+/other/DIR -> /disk/./X: 22, blocks 0 0
+/other/DIR -> /disk/../X: 22, blocks 0 0
+/other/NONE -> /disk: 10, blocks 0 0
+/other/NONE -> /disk/OLD.TXT: 10, blocks 0 0
+/other/NONE -> /disk/A.DAT: 10, blocks 0 0
+/other/NONE -> /disk/DIR: 10, blocks 0 0
+/other/NONE -> /disk/EMPTY: 10, blocks 0 0
+/other/NONE -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/other/NONE -> /disk/NONE: 10, blocks 0 0
+/other/NONE -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/other/NONE -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/other/NONE -> /disk/BAD*NAME: 10, blocks 0 0
+/other/NONE -> /disk/NAME-TOO-LONG.TEXT: 10, blocks 0 0
+/other/NONE -> /disk/old.txt: 10, blocks 0 0
+/other/NONE -> /disk/H9A.TXT: 10, blocks 0 0
+/other/NONE -> /disk/EA DATA. SF: 10, blocks 0 0
+/other/NONE -> /other: 6, blocks 0 0
+/other/NONE -> /other/B.DAT: 5, blocks 0 1 o1:13
+/other/NONE -> /other/DIR: 5, blocks 0 1 o1:13
+/other/NONE -> /other/NONE: 5, blocks 0 1 o1:13
+/other/NONE -> /other/NONE/X: 24, blocks 0 1 o1:13
+/other/NONE -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/other/NONE -> /other/BAD*NAME: 5, blocks 0 1 o1:13
+/other/NONE -> /ram: 10, blocks 0 0
+/other/NONE -> /ram/OLD.TXT: 10, blocks 0 0
+/other/NONE -> /ram/A.DAT: 10, blocks 0 0
+/other/NONE -> /ram/NONE: 10, blocks 0 0
+/other/NONE -> /ram/X/Y: 24, blocks 0 0
+/other/NONE -> /bootfs: 10, blocks 0 0
+/other/NONE -> /bootfs/hello.exe: 10, blocks 0 0
+/other/NONE -> /bootfs/NONE: 10, blocks 0 0
+/other/NONE -> /none: 21, blocks 0 0
+/other/NONE -> /none/X: 21, blocks 0 0
+/other/NONE -> /: 2, blocks 0 0
+/other/NONE -> : 2, blocks 0 0
+/other/NONE -> disk/OLD.TXT: 2, blocks 0 0
+/other/NONE -> /disk/: 2, blocks 0 0
+/other/NONE -> /disk//X: 2, blocks 0 0
+/other/NONE -> /disk/./X: 22, blocks 0 0
+/other/NONE -> /disk/../X: 22, blocks 0 0
+/other/NONE/X -> /disk: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/OLD.TXT: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/A.DAT: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/DIR: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/EMPTY: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/DIR/X.TXT: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/NONE: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/NONE/X: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/OLD.TXT/X: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/BAD*NAME: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/NAME-TOO-LONG.TEXT: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/old.txt: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/H9A.TXT: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/EA DATA. SF: 24, blocks 0 1 o1:13
+/other/NONE/X -> /other: 24, blocks 0 1 o1:13
+/other/NONE/X -> /other/B.DAT: 24, blocks 0 1 o1:13
+/other/NONE/X -> /other/DIR: 24, blocks 0 1 o1:13
+/other/NONE/X -> /other/NONE: 24, blocks 0 1 o1:13
+/other/NONE/X -> /other/NONE/X: 24, blocks 0 1 o1:13
+/other/NONE/X -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/other/NONE/X -> /other/BAD*NAME: 24, blocks 0 1 o1:13
+/other/NONE/X -> /ram: 24, blocks 0 1 o1:13
+/other/NONE/X -> /ram/OLD.TXT: 24, blocks 0 1 o1:13
+/other/NONE/X -> /ram/A.DAT: 24, blocks 0 1 o1:13
+/other/NONE/X -> /ram/NONE: 24, blocks 0 1 o1:13
+/other/NONE/X -> /ram/X/Y: 24, blocks 0 1 o1:13
+/other/NONE/X -> /bootfs: 24, blocks 0 1 o1:13
+/other/NONE/X -> /bootfs/hello.exe: 24, blocks 0 1 o1:13
+/other/NONE/X -> /bootfs/NONE: 24, blocks 0 1 o1:13
+/other/NONE/X -> /none: 24, blocks 0 1 o1:13
+/other/NONE/X -> /none/X: 24, blocks 0 1 o1:13
+/other/NONE/X -> /: 24, blocks 0 1 o1:13
+/other/NONE/X -> : 2, blocks 0 0
+/other/NONE/X -> disk/OLD.TXT: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk//X: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/./X: 24, blocks 0 1 o1:13
+/other/NONE/X -> /disk/../X: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/OLD.TXT: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/A.DAT: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/DIR: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/EMPTY: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/DIR/X.TXT: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/NONE: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/NONE/X: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/OLD.TXT/X: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/BAD*NAME: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/NAME-TOO-LONG.TEXT: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/old.txt: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/H9A.TXT: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/EA DATA. SF: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /other: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /other/B.DAT: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /other/DIR: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /other/NONE: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /other/NONE/X: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /other/BAD*NAME: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /ram: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /ram/OLD.TXT: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /ram/A.DAT: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /ram/NONE: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /ram/X/Y: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /bootfs: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /bootfs/hello.exe: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /bootfs/NONE: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /none: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /none/X: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> : 2, blocks 0 0
+/other/B.DAT/X -> disk/OLD.TXT: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk//X: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/./X: 24, blocks 0 1 o1:13
+/other/B.DAT/X -> /disk/../X: 24, blocks 0 1 o1:13
+/other/BAD*NAME -> /disk: 10, blocks 0 0
+/other/BAD*NAME -> /disk/OLD.TXT: 10, blocks 0 0
+/other/BAD*NAME -> /disk/A.DAT: 10, blocks 0 0
+/other/BAD*NAME -> /disk/DIR: 10, blocks 0 0
+/other/BAD*NAME -> /disk/EMPTY: 10, blocks 0 0
+/other/BAD*NAME -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/other/BAD*NAME -> /disk/NONE: 10, blocks 0 0
+/other/BAD*NAME -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/other/BAD*NAME -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/other/BAD*NAME -> /disk/BAD*NAME: 10, blocks 0 0
+/other/BAD*NAME -> /disk/NAME-TOO-LONG.TEXT: 10, blocks 0 0
+/other/BAD*NAME -> /disk/old.txt: 10, blocks 0 0
+/other/BAD*NAME -> /disk/H9A.TXT: 10, blocks 0 0
+/other/BAD*NAME -> /disk/EA DATA. SF: 10, blocks 0 0
+/other/BAD*NAME -> /other: 6, blocks 0 0
+/other/BAD*NAME -> /other/B.DAT: 22, blocks 0 0
+/other/BAD*NAME -> /other/DIR: 22, blocks 0 0
+/other/BAD*NAME -> /other/NONE: 22, blocks 0 0
+/other/BAD*NAME -> /other/NONE/X: 24, blocks 0 1 o1:13
+/other/BAD*NAME -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/other/BAD*NAME -> /other/BAD*NAME: 22, blocks 0 0
+/other/BAD*NAME -> /ram: 10, blocks 0 0
+/other/BAD*NAME -> /ram/OLD.TXT: 10, blocks 0 0
+/other/BAD*NAME -> /ram/A.DAT: 10, blocks 0 0
+/other/BAD*NAME -> /ram/NONE: 10, blocks 0 0
+/other/BAD*NAME -> /ram/X/Y: 24, blocks 0 0
+/other/BAD*NAME -> /bootfs: 10, blocks 0 0
+/other/BAD*NAME -> /bootfs/hello.exe: 10, blocks 0 0
+/other/BAD*NAME -> /bootfs/NONE: 10, blocks 0 0
+/other/BAD*NAME -> /none: 21, blocks 0 0
+/other/BAD*NAME -> /none/X: 21, blocks 0 0
+/other/BAD*NAME -> /: 2, blocks 0 0
+/other/BAD*NAME -> : 2, blocks 0 0
+/other/BAD*NAME -> disk/OLD.TXT: 2, blocks 0 0
+/other/BAD*NAME -> /disk/: 2, blocks 0 0
+/other/BAD*NAME -> /disk//X: 2, blocks 0 0
+/other/BAD*NAME -> /disk/./X: 22, blocks 0 0
+/other/BAD*NAME -> /disk/../X: 22, blocks 0 0
+/ram -> /disk: 4, blocks 0 0
+/ram -> /disk/OLD.TXT: 4, blocks 0 0
+/ram -> /disk/A.DAT: 4, blocks 0 0
+/ram -> /disk/DIR: 4, blocks 0 0
+/ram -> /disk/EMPTY: 4, blocks 0 0
+/ram -> /disk/DIR/X.TXT: 4, blocks 1 0 d1:13
+/ram -> /disk/NONE: 4, blocks 0 0
+/ram -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/ram -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/ram -> /disk/BAD*NAME: 4, blocks 0 0
+/ram -> /disk/NAME-TOO-LONG.TEXT: 4, blocks 0 0
+/ram -> /disk/old.txt: 4, blocks 0 0
+/ram -> /disk/H9A.TXT: 4, blocks 0 0
+/ram -> /disk/EA DATA. SF: 4, blocks 0 0
+/ram -> /other: 4, blocks 0 0
+/ram -> /other/B.DAT: 4, blocks 0 0
+/ram -> /other/DIR: 4, blocks 0 0
+/ram -> /other/NONE: 4, blocks 0 0
+/ram -> /other/NONE/X: 24, blocks 0 1 o1:13
+/ram -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/ram -> /other/BAD*NAME: 4, blocks 0 0
+/ram -> /ram: 4, blocks 0 0
+/ram -> /ram/OLD.TXT: 4, blocks 0 0
+/ram -> /ram/A.DAT: 4, blocks 0 0
+/ram -> /ram/NONE: 4, blocks 0 0
+/ram -> /ram/X/Y: 24, blocks 0 0
+/ram -> /bootfs: 4, blocks 0 0
+/ram -> /bootfs/hello.exe: 4, blocks 0 0
+/ram -> /bootfs/NONE: 4, blocks 0 0
+/ram -> /none: 21, blocks 0 0
+/ram -> /none/X: 21, blocks 0 0
+/ram -> /: 2, blocks 0 0
+/ram -> : 2, blocks 0 0
+/ram -> disk/OLD.TXT: 2, blocks 0 0
+/ram -> /disk/: 2, blocks 0 0
+/ram -> /disk//X: 2, blocks 0 0
+/ram -> /disk/./X: 22, blocks 0 0
+/ram -> /disk/../X: 22, blocks 0 0
+/ram/OLD.TXT -> /disk: 10, blocks 0 0
+/ram/OLD.TXT -> /disk/OLD.TXT: 10, blocks 0 0
+/ram/OLD.TXT -> /disk/A.DAT: 10, blocks 0 0
+/ram/OLD.TXT -> /disk/DIR: 10, blocks 0 0
+/ram/OLD.TXT -> /disk/EMPTY: 10, blocks 0 0
+/ram/OLD.TXT -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/ram/OLD.TXT -> /disk/NONE: 10, blocks 0 0
+/ram/OLD.TXT -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/ram/OLD.TXT -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/ram/OLD.TXT -> /disk/BAD*NAME: 10, blocks 0 0
+/ram/OLD.TXT -> /disk/NAME-TOO-LONG.TEXT: 10, blocks 0 0
+/ram/OLD.TXT -> /disk/old.txt: 10, blocks 0 0
+/ram/OLD.TXT -> /disk/H9A.TXT: 10, blocks 0 0
+/ram/OLD.TXT -> /disk/EA DATA. SF: 10, blocks 0 0
+/ram/OLD.TXT -> /other: 10, blocks 0 0
+/ram/OLD.TXT -> /other/B.DAT: 10, blocks 0 0
+/ram/OLD.TXT -> /other/DIR: 10, blocks 0 0
+/ram/OLD.TXT -> /other/NONE: 10, blocks 0 0
+/ram/OLD.TXT -> /other/NONE/X: 24, blocks 0 1 o1:13
+/ram/OLD.TXT -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/ram/OLD.TXT -> /other/BAD*NAME: 10, blocks 0 0
+/ram/OLD.TXT -> /ram: 6, blocks 0 0
+/ram/OLD.TXT -> /ram/OLD.TXT: 0, blocks 0 0
+/ram/OLD.TXT -> /ram/A.DAT: 6, blocks 0 0
+/ram/OLD.TXT -> /ram/NONE: 0, blocks 0 0
+/ram/OLD.TXT -> /ram/X/Y: 24, blocks 0 0
+/ram/OLD.TXT -> /bootfs: 10, blocks 0 0
+/ram/OLD.TXT -> /bootfs/hello.exe: 10, blocks 0 0
+/ram/OLD.TXT -> /bootfs/NONE: 10, blocks 0 0
+/ram/OLD.TXT -> /none: 21, blocks 0 0
+/ram/OLD.TXT -> /none/X: 21, blocks 0 0
+/ram/OLD.TXT -> /: 2, blocks 0 0
+/ram/OLD.TXT -> : 2, blocks 0 0
+/ram/OLD.TXT -> disk/OLD.TXT: 2, blocks 0 0
+/ram/OLD.TXT -> /disk/: 2, blocks 0 0
+/ram/OLD.TXT -> /disk//X: 2, blocks 0 0
+/ram/OLD.TXT -> /disk/./X: 22, blocks 0 0
+/ram/OLD.TXT -> /disk/../X: 22, blocks 0 0
+/ram/A.DAT -> /disk: 10, blocks 0 0
+/ram/A.DAT -> /disk/OLD.TXT: 10, blocks 0 0
+/ram/A.DAT -> /disk/A.DAT: 10, blocks 0 0
+/ram/A.DAT -> /disk/DIR: 10, blocks 0 0
+/ram/A.DAT -> /disk/EMPTY: 10, blocks 0 0
+/ram/A.DAT -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/ram/A.DAT -> /disk/NONE: 10, blocks 0 0
+/ram/A.DAT -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/ram/A.DAT -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/ram/A.DAT -> /disk/BAD*NAME: 10, blocks 0 0
+/ram/A.DAT -> /disk/NAME-TOO-LONG.TEXT: 10, blocks 0 0
+/ram/A.DAT -> /disk/old.txt: 10, blocks 0 0
+/ram/A.DAT -> /disk/H9A.TXT: 10, blocks 0 0
+/ram/A.DAT -> /disk/EA DATA. SF: 10, blocks 0 0
+/ram/A.DAT -> /other: 10, blocks 0 0
+/ram/A.DAT -> /other/B.DAT: 10, blocks 0 0
+/ram/A.DAT -> /other/DIR: 10, blocks 0 0
+/ram/A.DAT -> /other/NONE: 10, blocks 0 0
+/ram/A.DAT -> /other/NONE/X: 24, blocks 0 1 o1:13
+/ram/A.DAT -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/ram/A.DAT -> /other/BAD*NAME: 10, blocks 0 0
+/ram/A.DAT -> /ram: 6, blocks 0 0
+/ram/A.DAT -> /ram/OLD.TXT: 6, blocks 0 0
+/ram/A.DAT -> /ram/A.DAT: 0, blocks 0 0
+/ram/A.DAT -> /ram/NONE: 0, blocks 0 0
+/ram/A.DAT -> /ram/X/Y: 24, blocks 0 0
+/ram/A.DAT -> /bootfs: 10, blocks 0 0
+/ram/A.DAT -> /bootfs/hello.exe: 10, blocks 0 0
+/ram/A.DAT -> /bootfs/NONE: 10, blocks 0 0
+/ram/A.DAT -> /none: 21, blocks 0 0
+/ram/A.DAT -> /none/X: 21, blocks 0 0
+/ram/A.DAT -> /: 2, blocks 0 0
+/ram/A.DAT -> : 2, blocks 0 0
+/ram/A.DAT -> disk/OLD.TXT: 2, blocks 0 0
+/ram/A.DAT -> /disk/: 2, blocks 0 0
+/ram/A.DAT -> /disk//X: 2, blocks 0 0
+/ram/A.DAT -> /disk/./X: 22, blocks 0 0
+/ram/A.DAT -> /disk/../X: 22, blocks 0 0
+/ram/NONE -> /disk: 10, blocks 0 0
+/ram/NONE -> /disk/OLD.TXT: 10, blocks 0 0
+/ram/NONE -> /disk/A.DAT: 10, blocks 0 0
+/ram/NONE -> /disk/DIR: 10, blocks 0 0
+/ram/NONE -> /disk/EMPTY: 10, blocks 0 0
+/ram/NONE -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/ram/NONE -> /disk/NONE: 10, blocks 0 0
+/ram/NONE -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/ram/NONE -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/ram/NONE -> /disk/BAD*NAME: 10, blocks 0 0
+/ram/NONE -> /disk/NAME-TOO-LONG.TEXT: 10, blocks 0 0
+/ram/NONE -> /disk/old.txt: 10, blocks 0 0
+/ram/NONE -> /disk/H9A.TXT: 10, blocks 0 0
+/ram/NONE -> /disk/EA DATA. SF: 10, blocks 0 0
+/ram/NONE -> /other: 10, blocks 0 0
+/ram/NONE -> /other/B.DAT: 10, blocks 0 0
+/ram/NONE -> /other/DIR: 10, blocks 0 0
+/ram/NONE -> /other/NONE: 10, blocks 0 0
+/ram/NONE -> /other/NONE/X: 24, blocks 0 1 o1:13
+/ram/NONE -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/ram/NONE -> /other/BAD*NAME: 10, blocks 0 0
+/ram/NONE -> /ram: 6, blocks 0 0
+/ram/NONE -> /ram/OLD.TXT: 5, blocks 0 0
+/ram/NONE -> /ram/A.DAT: 5, blocks 0 0
+/ram/NONE -> /ram/NONE: 5, blocks 0 0
+/ram/NONE -> /ram/X/Y: 24, blocks 0 0
+/ram/NONE -> /bootfs: 10, blocks 0 0
+/ram/NONE -> /bootfs/hello.exe: 10, blocks 0 0
+/ram/NONE -> /bootfs/NONE: 10, blocks 0 0
+/ram/NONE -> /none: 21, blocks 0 0
+/ram/NONE -> /none/X: 21, blocks 0 0
+/ram/NONE -> /: 2, blocks 0 0
+/ram/NONE -> : 2, blocks 0 0
+/ram/NONE -> disk/OLD.TXT: 2, blocks 0 0
+/ram/NONE -> /disk/: 2, blocks 0 0
+/ram/NONE -> /disk//X: 2, blocks 0 0
+/ram/NONE -> /disk/./X: 22, blocks 0 0
+/ram/NONE -> /disk/../X: 22, blocks 0 0
+/ram/X/Y -> /disk: 24, blocks 0 0
+/ram/X/Y -> /disk/OLD.TXT: 24, blocks 0 0
+/ram/X/Y -> /disk/A.DAT: 24, blocks 0 0
+/ram/X/Y -> /disk/DIR: 24, blocks 0 0
+/ram/X/Y -> /disk/EMPTY: 24, blocks 0 0
+/ram/X/Y -> /disk/DIR/X.TXT: 24, blocks 0 0
+/ram/X/Y -> /disk/NONE: 24, blocks 0 0
+/ram/X/Y -> /disk/NONE/X: 24, blocks 0 0
+/ram/X/Y -> /disk/OLD.TXT/X: 24, blocks 0 0
+/ram/X/Y -> /disk/BAD*NAME: 24, blocks 0 0
+/ram/X/Y -> /disk/NAME-TOO-LONG.TEXT: 24, blocks 0 0
+/ram/X/Y -> /disk/old.txt: 24, blocks 0 0
+/ram/X/Y -> /disk/H9A.TXT: 24, blocks 0 0
+/ram/X/Y -> /disk/EA DATA. SF: 24, blocks 0 0
+/ram/X/Y -> /other: 24, blocks 0 0
+/ram/X/Y -> /other/B.DAT: 24, blocks 0 0
+/ram/X/Y -> /other/DIR: 24, blocks 0 0
+/ram/X/Y -> /other/NONE: 24, blocks 0 0
+/ram/X/Y -> /other/NONE/X: 24, blocks 0 0
+/ram/X/Y -> /other/B.DAT/X: 24, blocks 0 0
+/ram/X/Y -> /other/BAD*NAME: 24, blocks 0 0
+/ram/X/Y -> /ram: 24, blocks 0 0
+/ram/X/Y -> /ram/OLD.TXT: 24, blocks 0 0
+/ram/X/Y -> /ram/A.DAT: 24, blocks 0 0
+/ram/X/Y -> /ram/NONE: 24, blocks 0 0
+/ram/X/Y -> /ram/X/Y: 24, blocks 0 0
+/ram/X/Y -> /bootfs: 24, blocks 0 0
+/ram/X/Y -> /bootfs/hello.exe: 24, blocks 0 0
+/ram/X/Y -> /bootfs/NONE: 24, blocks 0 0
+/ram/X/Y -> /none: 24, blocks 0 0
+/ram/X/Y -> /none/X: 24, blocks 0 0
+/ram/X/Y -> /: 24, blocks 0 0
+/ram/X/Y -> : 2, blocks 0 0
+/ram/X/Y -> disk/OLD.TXT: 24, blocks 0 0
+/ram/X/Y -> /disk/: 24, blocks 0 0
+/ram/X/Y -> /disk//X: 24, blocks 0 0
+/ram/X/Y -> /disk/./X: 24, blocks 0 0
+/ram/X/Y -> /disk/../X: 24, blocks 0 0
+/bootfs -> /disk: 4, blocks 0 0
+/bootfs -> /disk/OLD.TXT: 4, blocks 0 0
+/bootfs -> /disk/A.DAT: 4, blocks 0 0
+/bootfs -> /disk/DIR: 4, blocks 0 0
+/bootfs -> /disk/EMPTY: 4, blocks 0 0
+/bootfs -> /disk/DIR/X.TXT: 4, blocks 1 0 d1:13
+/bootfs -> /disk/NONE: 4, blocks 0 0
+/bootfs -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/bootfs -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/bootfs -> /disk/BAD*NAME: 4, blocks 0 0
+/bootfs -> /disk/NAME-TOO-LONG.TEXT: 4, blocks 0 0
+/bootfs -> /disk/old.txt: 4, blocks 0 0
+/bootfs -> /disk/H9A.TXT: 4, blocks 0 0
+/bootfs -> /disk/EA DATA. SF: 4, blocks 0 0
+/bootfs -> /other: 4, blocks 0 0
+/bootfs -> /other/B.DAT: 4, blocks 0 0
+/bootfs -> /other/DIR: 4, blocks 0 0
+/bootfs -> /other/NONE: 4, blocks 0 0
+/bootfs -> /other/NONE/X: 24, blocks 0 1 o1:13
+/bootfs -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/bootfs -> /other/BAD*NAME: 4, blocks 0 0
+/bootfs -> /ram: 4, blocks 0 0
+/bootfs -> /ram/OLD.TXT: 4, blocks 0 0
+/bootfs -> /ram/A.DAT: 4, blocks 0 0
+/bootfs -> /ram/NONE: 4, blocks 0 0
+/bootfs -> /ram/X/Y: 24, blocks 0 0
+/bootfs -> /bootfs: 4, blocks 0 0
+/bootfs -> /bootfs/hello.exe: 4, blocks 0 0
+/bootfs -> /bootfs/NONE: 4, blocks 0 0
+/bootfs -> /none: 21, blocks 0 0
+/bootfs -> /none/X: 21, blocks 0 0
+/bootfs -> /: 2, blocks 0 0
+/bootfs -> : 2, blocks 0 0
+/bootfs -> disk/OLD.TXT: 2, blocks 0 0
+/bootfs -> /disk/: 2, blocks 0 0
+/bootfs -> /disk//X: 2, blocks 0 0
+/bootfs -> /disk/./X: 22, blocks 0 0
+/bootfs -> /disk/../X: 22, blocks 0 0
+/bootfs/hello.exe -> /disk: 10, blocks 0 0
+/bootfs/hello.exe -> /disk/OLD.TXT: 10, blocks 0 0
+/bootfs/hello.exe -> /disk/A.DAT: 10, blocks 0 0
+/bootfs/hello.exe -> /disk/DIR: 10, blocks 0 0
+/bootfs/hello.exe -> /disk/EMPTY: 10, blocks 0 0
+/bootfs/hello.exe -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/bootfs/hello.exe -> /disk/NONE: 10, blocks 0 0
+/bootfs/hello.exe -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/bootfs/hello.exe -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/bootfs/hello.exe -> /disk/BAD*NAME: 10, blocks 0 0
+/bootfs/hello.exe -> /disk/NAME-TOO-LONG.TEXT: 10, blocks 0 0
+/bootfs/hello.exe -> /disk/old.txt: 10, blocks 0 0
+/bootfs/hello.exe -> /disk/H9A.TXT: 10, blocks 0 0
+/bootfs/hello.exe -> /disk/EA DATA. SF: 10, blocks 0 0
+/bootfs/hello.exe -> /other: 10, blocks 0 0
+/bootfs/hello.exe -> /other/B.DAT: 10, blocks 0 0
+/bootfs/hello.exe -> /other/DIR: 10, blocks 0 0
+/bootfs/hello.exe -> /other/NONE: 10, blocks 0 0
+/bootfs/hello.exe -> /other/NONE/X: 24, blocks 0 1 o1:13
+/bootfs/hello.exe -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/bootfs/hello.exe -> /other/BAD*NAME: 10, blocks 0 0
+/bootfs/hello.exe -> /ram: 10, blocks 0 0
+/bootfs/hello.exe -> /ram/OLD.TXT: 10, blocks 0 0
+/bootfs/hello.exe -> /ram/A.DAT: 10, blocks 0 0
+/bootfs/hello.exe -> /ram/NONE: 10, blocks 0 0
+/bootfs/hello.exe -> /ram/X/Y: 24, blocks 0 0
+/bootfs/hello.exe -> /bootfs: 6, blocks 0 0
+/bootfs/hello.exe -> /bootfs/hello.exe: 4, blocks 0 0
+/bootfs/hello.exe -> /bootfs/NONE: 4, blocks 0 0
+/bootfs/hello.exe -> /none: 21, blocks 0 0
+/bootfs/hello.exe -> /none/X: 21, blocks 0 0
+/bootfs/hello.exe -> /: 2, blocks 0 0
+/bootfs/hello.exe -> : 2, blocks 0 0
+/bootfs/hello.exe -> disk/OLD.TXT: 2, blocks 0 0
+/bootfs/hello.exe -> /disk/: 2, blocks 0 0
+/bootfs/hello.exe -> /disk//X: 2, blocks 0 0
+/bootfs/hello.exe -> /disk/./X: 22, blocks 0 0
+/bootfs/hello.exe -> /disk/../X: 22, blocks 0 0
+/bootfs/NONE -> /disk: 10, blocks 0 0
+/bootfs/NONE -> /disk/OLD.TXT: 10, blocks 0 0
+/bootfs/NONE -> /disk/A.DAT: 10, blocks 0 0
+/bootfs/NONE -> /disk/DIR: 10, blocks 0 0
+/bootfs/NONE -> /disk/EMPTY: 10, blocks 0 0
+/bootfs/NONE -> /disk/DIR/X.TXT: 10, blocks 1 0 d1:13
+/bootfs/NONE -> /disk/NONE: 10, blocks 0 0
+/bootfs/NONE -> /disk/NONE/X: 24, blocks 1 0 d1:13
+/bootfs/NONE -> /disk/OLD.TXT/X: 24, blocks 1 0 d1:13
+/bootfs/NONE -> /disk/BAD*NAME: 10, blocks 0 0
+/bootfs/NONE -> /disk/NAME-TOO-LONG.TEXT: 10, blocks 0 0
+/bootfs/NONE -> /disk/old.txt: 10, blocks 0 0
+/bootfs/NONE -> /disk/H9A.TXT: 10, blocks 0 0
+/bootfs/NONE -> /disk/EA DATA. SF: 10, blocks 0 0
+/bootfs/NONE -> /other: 10, blocks 0 0
+/bootfs/NONE -> /other/B.DAT: 10, blocks 0 0
+/bootfs/NONE -> /other/DIR: 10, blocks 0 0
+/bootfs/NONE -> /other/NONE: 10, blocks 0 0
+/bootfs/NONE -> /other/NONE/X: 24, blocks 0 1 o1:13
+/bootfs/NONE -> /other/B.DAT/X: 24, blocks 0 1 o1:13
+/bootfs/NONE -> /other/BAD*NAME: 10, blocks 0 0
+/bootfs/NONE -> /ram: 10, blocks 0 0
+/bootfs/NONE -> /ram/OLD.TXT: 10, blocks 0 0
+/bootfs/NONE -> /ram/A.DAT: 10, blocks 0 0
+/bootfs/NONE -> /ram/NONE: 10, blocks 0 0
+/bootfs/NONE -> /ram/X/Y: 24, blocks 0 0
+/bootfs/NONE -> /bootfs: 6, blocks 0 0
+/bootfs/NONE -> /bootfs/hello.exe: 5, blocks 0 0
+/bootfs/NONE -> /bootfs/NONE: 5, blocks 0 0
+/bootfs/NONE -> /none: 21, blocks 0 0
+/bootfs/NONE -> /none/X: 21, blocks 0 0
+/bootfs/NONE -> /: 2, blocks 0 0
+/bootfs/NONE -> : 2, blocks 0 0
+/bootfs/NONE -> disk/OLD.TXT: 2, blocks 0 0
+/bootfs/NONE -> /disk/: 2, blocks 0 0
+/bootfs/NONE -> /disk//X: 2, blocks 0 0
+/bootfs/NONE -> /disk/./X: 22, blocks 0 0
+/bootfs/NONE -> /disk/../X: 22, blocks 0 0
+/none -> /disk: 21, blocks 0 0
+/none -> /disk/OLD.TXT: 21, blocks 0 0
+/none -> /disk/A.DAT: 21, blocks 0 0
+/none -> /disk/DIR: 21, blocks 0 0
+/none -> /disk/EMPTY: 21, blocks 0 0
+/none -> /disk/DIR/X.TXT: 21, blocks 0 0
+/none -> /disk/NONE: 21, blocks 0 0
+/none -> /disk/NONE/X: 21, blocks 0 0
+/none -> /disk/OLD.TXT/X: 21, blocks 0 0
+/none -> /disk/BAD*NAME: 21, blocks 0 0
+/none -> /disk/NAME-TOO-LONG.TEXT: 21, blocks 0 0
+/none -> /disk/old.txt: 21, blocks 0 0
+/none -> /disk/H9A.TXT: 21, blocks 0 0
+/none -> /disk/EA DATA. SF: 21, blocks 0 0
+/none -> /other: 21, blocks 0 0
+/none -> /other/B.DAT: 21, blocks 0 0
+/none -> /other/DIR: 21, blocks 0 0
+/none -> /other/NONE: 21, blocks 0 0
+/none -> /other/NONE/X: 21, blocks 0 0
+/none -> /other/B.DAT/X: 21, blocks 0 0
+/none -> /other/BAD*NAME: 21, blocks 0 0
+/none -> /ram: 21, blocks 0 0
+/none -> /ram/OLD.TXT: 21, blocks 0 0
+/none -> /ram/A.DAT: 21, blocks 0 0
+/none -> /ram/NONE: 21, blocks 0 0
+/none -> /ram/X/Y: 21, blocks 0 0
+/none -> /bootfs: 21, blocks 0 0
+/none -> /bootfs/hello.exe: 21, blocks 0 0
+/none -> /bootfs/NONE: 21, blocks 0 0
+/none -> /none: 21, blocks 0 0
+/none -> /none/X: 21, blocks 0 0
+/none -> /: 21, blocks 0 0
+/none -> : 2, blocks 0 0
+/none -> disk/OLD.TXT: 21, blocks 0 0
+/none -> /disk/: 21, blocks 0 0
+/none -> /disk//X: 21, blocks 0 0
+/none -> /disk/./X: 21, blocks 0 0
+/none -> /disk/../X: 21, blocks 0 0
+/none/X -> /disk: 21, blocks 0 0
+/none/X -> /disk/OLD.TXT: 21, blocks 0 0
+/none/X -> /disk/A.DAT: 21, blocks 0 0
+/none/X -> /disk/DIR: 21, blocks 0 0
+/none/X -> /disk/EMPTY: 21, blocks 0 0
+/none/X -> /disk/DIR/X.TXT: 21, blocks 0 0
+/none/X -> /disk/NONE: 21, blocks 0 0
+/none/X -> /disk/NONE/X: 21, blocks 0 0
+/none/X -> /disk/OLD.TXT/X: 21, blocks 0 0
+/none/X -> /disk/BAD*NAME: 21, blocks 0 0
+/none/X -> /disk/NAME-TOO-LONG.TEXT: 21, blocks 0 0
+/none/X -> /disk/old.txt: 21, blocks 0 0
+/none/X -> /disk/H9A.TXT: 21, blocks 0 0
+/none/X -> /disk/EA DATA. SF: 21, blocks 0 0
+/none/X -> /other: 21, blocks 0 0
+/none/X -> /other/B.DAT: 21, blocks 0 0
+/none/X -> /other/DIR: 21, blocks 0 0
+/none/X -> /other/NONE: 21, blocks 0 0
+/none/X -> /other/NONE/X: 21, blocks 0 0
+/none/X -> /other/B.DAT/X: 21, blocks 0 0
+/none/X -> /other/BAD*NAME: 21, blocks 0 0
+/none/X -> /ram: 21, blocks 0 0
+/none/X -> /ram/OLD.TXT: 21, blocks 0 0
+/none/X -> /ram/A.DAT: 21, blocks 0 0
+/none/X -> /ram/NONE: 21, blocks 0 0
+/none/X -> /ram/X/Y: 21, blocks 0 0
+/none/X -> /bootfs: 21, blocks 0 0
+/none/X -> /bootfs/hello.exe: 21, blocks 0 0
+/none/X -> /bootfs/NONE: 21, blocks 0 0
+/none/X -> /none: 21, blocks 0 0
+/none/X -> /none/X: 21, blocks 0 0
+/none/X -> /: 21, blocks 0 0
+/none/X -> : 2, blocks 0 0
+/none/X -> disk/OLD.TXT: 21, blocks 0 0
+/none/X -> /disk/: 21, blocks 0 0
+/none/X -> /disk//X: 21, blocks 0 0
+/none/X -> /disk/./X: 21, blocks 0 0
+/none/X -> /disk/../X: 21, blocks 0 0
+/ -> /disk: 2, blocks 0 0
+/ -> /disk/OLD.TXT: 2, blocks 0 0
+/ -> /disk/A.DAT: 2, blocks 0 0
+/ -> /disk/DIR: 2, blocks 0 0
+/ -> /disk/EMPTY: 2, blocks 0 0
+/ -> /disk/DIR/X.TXT: 2, blocks 0 0
+/ -> /disk/NONE: 2, blocks 0 0
+/ -> /disk/NONE/X: 2, blocks 0 0
+/ -> /disk/OLD.TXT/X: 2, blocks 0 0
+/ -> /disk/BAD*NAME: 2, blocks 0 0
+/ -> /disk/NAME-TOO-LONG.TEXT: 2, blocks 0 0
+/ -> /disk/old.txt: 2, blocks 0 0
+/ -> /disk/H9A.TXT: 2, blocks 0 0
+/ -> /disk/EA DATA. SF: 2, blocks 0 0
+/ -> /other: 2, blocks 0 0
+/ -> /other/B.DAT: 2, blocks 0 0
+/ -> /other/DIR: 2, blocks 0 0
+/ -> /other/NONE: 2, blocks 0 0
+/ -> /other/NONE/X: 2, blocks 0 0
+/ -> /other/B.DAT/X: 2, blocks 0 0
+/ -> /other/BAD*NAME: 2, blocks 0 0
+/ -> /ram: 2, blocks 0 0
+/ -> /ram/OLD.TXT: 2, blocks 0 0
+/ -> /ram/A.DAT: 2, blocks 0 0
+/ -> /ram/NONE: 2, blocks 0 0
+/ -> /ram/X/Y: 2, blocks 0 0
+/ -> /bootfs: 2, blocks 0 0
+/ -> /bootfs/hello.exe: 2, blocks 0 0
+/ -> /bootfs/NONE: 2, blocks 0 0
+/ -> /none: 2, blocks 0 0
+/ -> /none/X: 2, blocks 0 0
+/ -> /: 2, blocks 0 0
+/ -> : 2, blocks 0 0
+/ -> disk/OLD.TXT: 2, blocks 0 0
+/ -> /disk/: 2, blocks 0 0
+/ -> /disk//X: 2, blocks 0 0
+/ -> /disk/./X: 2, blocks 0 0
+/ -> /disk/../X: 2, blocks 0 0
+ -> /disk: 2, blocks 0 0
+ -> /disk/OLD.TXT: 2, blocks 0 0
+ -> /disk/A.DAT: 2, blocks 0 0
+ -> /disk/DIR: 2, blocks 0 0
+ -> /disk/EMPTY: 2, blocks 0 0
+ -> /disk/DIR/X.TXT: 2, blocks 0 0
+ -> /disk/NONE: 2, blocks 0 0
+ -> /disk/NONE/X: 2, blocks 0 0
+ -> /disk/OLD.TXT/X: 2, blocks 0 0
+ -> /disk/BAD*NAME: 2, blocks 0 0
+ -> /disk/NAME-TOO-LONG.TEXT: 2, blocks 0 0
+ -> /disk/old.txt: 2, blocks 0 0
+ -> /disk/H9A.TXT: 2, blocks 0 0
+ -> /disk/EA DATA. SF: 2, blocks 0 0
+ -> /other: 2, blocks 0 0
+ -> /other/B.DAT: 2, blocks 0 0
+ -> /other/DIR: 2, blocks 0 0
+ -> /other/NONE: 2, blocks 0 0
+ -> /other/NONE/X: 2, blocks 0 0
+ -> /other/B.DAT/X: 2, blocks 0 0
+ -> /other/BAD*NAME: 2, blocks 0 0
+ -> /ram: 2, blocks 0 0
+ -> /ram/OLD.TXT: 2, blocks 0 0
+ -> /ram/A.DAT: 2, blocks 0 0
+ -> /ram/NONE: 2, blocks 0 0
+ -> /ram/X/Y: 2, blocks 0 0
+ -> /bootfs: 2, blocks 0 0
+ -> /bootfs/hello.exe: 2, blocks 0 0
+ -> /bootfs/NONE: 2, blocks 0 0
+ -> /none: 2, blocks 0 0
+ -> /none/X: 2, blocks 0 0
+ -> /: 2, blocks 0 0
+ -> : 2, blocks 0 0
+ -> disk/OLD.TXT: 2, blocks 0 0
+ -> /disk/: 2, blocks 0 0
+ -> /disk//X: 2, blocks 0 0
+ -> /disk/./X: 2, blocks 0 0
+ -> /disk/../X: 2, blocks 0 0
+disk/OLD.TXT -> /disk: 2, blocks 0 0
+disk/OLD.TXT -> /disk/OLD.TXT: 2, blocks 0 0
+disk/OLD.TXT -> /disk/A.DAT: 2, blocks 0 0
+disk/OLD.TXT -> /disk/DIR: 2, blocks 0 0
+disk/OLD.TXT -> /disk/EMPTY: 2, blocks 0 0
+disk/OLD.TXT -> /disk/DIR/X.TXT: 2, blocks 0 0
+disk/OLD.TXT -> /disk/NONE: 2, blocks 0 0
+disk/OLD.TXT -> /disk/NONE/X: 2, blocks 0 0
+disk/OLD.TXT -> /disk/OLD.TXT/X: 2, blocks 0 0
+disk/OLD.TXT -> /disk/BAD*NAME: 2, blocks 0 0
+disk/OLD.TXT -> /disk/NAME-TOO-LONG.TEXT: 2, blocks 0 0
+disk/OLD.TXT -> /disk/old.txt: 2, blocks 0 0
+disk/OLD.TXT -> /disk/H9A.TXT: 2, blocks 0 0
+disk/OLD.TXT -> /disk/EA DATA. SF: 2, blocks 0 0
+disk/OLD.TXT -> /other: 2, blocks 0 0
+disk/OLD.TXT -> /other/B.DAT: 2, blocks 0 0
+disk/OLD.TXT -> /other/DIR: 2, blocks 0 0
+disk/OLD.TXT -> /other/NONE: 2, blocks 0 0
+disk/OLD.TXT -> /other/NONE/X: 2, blocks 0 0
+disk/OLD.TXT -> /other/B.DAT/X: 2, blocks 0 0
+disk/OLD.TXT -> /other/BAD*NAME: 2, blocks 0 0
+disk/OLD.TXT -> /ram: 2, blocks 0 0
+disk/OLD.TXT -> /ram/OLD.TXT: 2, blocks 0 0
+disk/OLD.TXT -> /ram/A.DAT: 2, blocks 0 0
+disk/OLD.TXT -> /ram/NONE: 2, blocks 0 0
+disk/OLD.TXT -> /ram/X/Y: 2, blocks 0 0
+disk/OLD.TXT -> /bootfs: 2, blocks 0 0
+disk/OLD.TXT -> /bootfs/hello.exe: 2, blocks 0 0
+disk/OLD.TXT -> /bootfs/NONE: 2, blocks 0 0
+disk/OLD.TXT -> /none: 2, blocks 0 0
+disk/OLD.TXT -> /none/X: 2, blocks 0 0
+disk/OLD.TXT -> /: 2, blocks 0 0
+disk/OLD.TXT -> : 2, blocks 0 0
+disk/OLD.TXT -> disk/OLD.TXT: 2, blocks 0 0
+disk/OLD.TXT -> /disk/: 2, blocks 0 0
+disk/OLD.TXT -> /disk//X: 2, blocks 0 0
+disk/OLD.TXT -> /disk/./X: 2, blocks 0 0
+disk/OLD.TXT -> /disk/../X: 2, blocks 0 0
+/disk/ -> /disk: 2, blocks 0 0
+/disk/ -> /disk/OLD.TXT: 2, blocks 0 0
+/disk/ -> /disk/A.DAT: 2, blocks 0 0
+/disk/ -> /disk/DIR: 2, blocks 0 0
+/disk/ -> /disk/EMPTY: 2, blocks 0 0
+/disk/ -> /disk/DIR/X.TXT: 2, blocks 0 0
+/disk/ -> /disk/NONE: 2, blocks 0 0
+/disk/ -> /disk/NONE/X: 2, blocks 0 0
+/disk/ -> /disk/OLD.TXT/X: 2, blocks 0 0
+/disk/ -> /disk/BAD*NAME: 2, blocks 0 0
+/disk/ -> /disk/NAME-TOO-LONG.TEXT: 2, blocks 0 0
+/disk/ -> /disk/old.txt: 2, blocks 0 0
+/disk/ -> /disk/H9A.TXT: 2, blocks 0 0
+/disk/ -> /disk/EA DATA. SF: 2, blocks 0 0
+/disk/ -> /other: 2, blocks 0 0
+/disk/ -> /other/B.DAT: 2, blocks 0 0
+/disk/ -> /other/DIR: 2, blocks 0 0
+/disk/ -> /other/NONE: 2, blocks 0 0
+/disk/ -> /other/NONE/X: 2, blocks 0 0
+/disk/ -> /other/B.DAT/X: 2, blocks 0 0
+/disk/ -> /other/BAD*NAME: 2, blocks 0 0
+/disk/ -> /ram: 2, blocks 0 0
+/disk/ -> /ram/OLD.TXT: 2, blocks 0 0
+/disk/ -> /ram/A.DAT: 2, blocks 0 0
+/disk/ -> /ram/NONE: 2, blocks 0 0
+/disk/ -> /ram/X/Y: 2, blocks 0 0
+/disk/ -> /bootfs: 2, blocks 0 0
+/disk/ -> /bootfs/hello.exe: 2, blocks 0 0
+/disk/ -> /bootfs/NONE: 2, blocks 0 0
+/disk/ -> /none: 2, blocks 0 0
+/disk/ -> /none/X: 2, blocks 0 0
+/disk/ -> /: 2, blocks 0 0
+/disk/ -> : 2, blocks 0 0
+/disk/ -> disk/OLD.TXT: 2, blocks 0 0
+/disk/ -> /disk/: 2, blocks 0 0
+/disk/ -> /disk//X: 2, blocks 0 0
+/disk/ -> /disk/./X: 2, blocks 0 0
+/disk/ -> /disk/../X: 2, blocks 0 0
+/disk//X -> /disk: 2, blocks 0 0
+/disk//X -> /disk/OLD.TXT: 2, blocks 0 0
+/disk//X -> /disk/A.DAT: 2, blocks 0 0
+/disk//X -> /disk/DIR: 2, blocks 0 0
+/disk//X -> /disk/EMPTY: 2, blocks 0 0
+/disk//X -> /disk/DIR/X.TXT: 2, blocks 0 0
+/disk//X -> /disk/NONE: 2, blocks 0 0
+/disk//X -> /disk/NONE/X: 2, blocks 0 0
+/disk//X -> /disk/OLD.TXT/X: 2, blocks 0 0
+/disk//X -> /disk/BAD*NAME: 2, blocks 0 0
+/disk//X -> /disk/NAME-TOO-LONG.TEXT: 2, blocks 0 0
+/disk//X -> /disk/old.txt: 2, blocks 0 0
+/disk//X -> /disk/H9A.TXT: 2, blocks 0 0
+/disk//X -> /disk/EA DATA. SF: 2, blocks 0 0
+/disk//X -> /other: 2, blocks 0 0
+/disk//X -> /other/B.DAT: 2, blocks 0 0
+/disk//X -> /other/DIR: 2, blocks 0 0
+/disk//X -> /other/NONE: 2, blocks 0 0
+/disk//X -> /other/NONE/X: 2, blocks 0 0
+/disk//X -> /other/B.DAT/X: 2, blocks 0 0
+/disk//X -> /other/BAD*NAME: 2, blocks 0 0
+/disk//X -> /ram: 2, blocks 0 0
+/disk//X -> /ram/OLD.TXT: 2, blocks 0 0
+/disk//X -> /ram/A.DAT: 2, blocks 0 0
+/disk//X -> /ram/NONE: 2, blocks 0 0
+/disk//X -> /ram/X/Y: 2, blocks 0 0
+/disk//X -> /bootfs: 2, blocks 0 0
+/disk//X -> /bootfs/hello.exe: 2, blocks 0 0
+/disk//X -> /bootfs/NONE: 2, blocks 0 0
+/disk//X -> /none: 2, blocks 0 0
+/disk//X -> /none/X: 2, blocks 0 0
+/disk//X -> /: 2, blocks 0 0
+/disk//X -> : 2, blocks 0 0
+/disk//X -> disk/OLD.TXT: 2, blocks 0 0
+/disk//X -> /disk/: 2, blocks 0 0
+/disk//X -> /disk//X: 2, blocks 0 0
+/disk//X -> /disk/./X: 2, blocks 0 0
+/disk//X -> /disk/../X: 2, blocks 0 0
+/disk/./X -> /disk: 22, blocks 0 0
+/disk/./X -> /disk/OLD.TXT: 22, blocks 0 0
+/disk/./X -> /disk/A.DAT: 22, blocks 0 0
+/disk/./X -> /disk/DIR: 22, blocks 0 0
+/disk/./X -> /disk/EMPTY: 22, blocks 0 0
+/disk/./X -> /disk/DIR/X.TXT: 22, blocks 0 0
+/disk/./X -> /disk/NONE: 22, blocks 0 0
+/disk/./X -> /disk/NONE/X: 22, blocks 0 0
+/disk/./X -> /disk/OLD.TXT/X: 22, blocks 0 0
+/disk/./X -> /disk/BAD*NAME: 22, blocks 0 0
+/disk/./X -> /disk/NAME-TOO-LONG.TEXT: 22, blocks 0 0
+/disk/./X -> /disk/old.txt: 22, blocks 0 0
+/disk/./X -> /disk/H9A.TXT: 22, blocks 0 0
+/disk/./X -> /disk/EA DATA. SF: 22, blocks 0 0
+/disk/./X -> /other: 22, blocks 0 0
+/disk/./X -> /other/B.DAT: 22, blocks 0 0
+/disk/./X -> /other/DIR: 22, blocks 0 0
+/disk/./X -> /other/NONE: 22, blocks 0 0
+/disk/./X -> /other/NONE/X: 22, blocks 0 0
+/disk/./X -> /other/B.DAT/X: 22, blocks 0 0
+/disk/./X -> /other/BAD*NAME: 22, blocks 0 0
+/disk/./X -> /ram: 22, blocks 0 0
+/disk/./X -> /ram/OLD.TXT: 22, blocks 0 0
+/disk/./X -> /ram/A.DAT: 22, blocks 0 0
+/disk/./X -> /ram/NONE: 22, blocks 0 0
+/disk/./X -> /ram/X/Y: 22, blocks 0 0
+/disk/./X -> /bootfs: 22, blocks 0 0
+/disk/./X -> /bootfs/hello.exe: 22, blocks 0 0
+/disk/./X -> /bootfs/NONE: 22, blocks 0 0
+/disk/./X -> /none: 22, blocks 0 0
+/disk/./X -> /none/X: 22, blocks 0 0
+/disk/./X -> /: 22, blocks 0 0
+/disk/./X -> : 2, blocks 0 0
+/disk/./X -> disk/OLD.TXT: 22, blocks 0 0
+/disk/./X -> /disk/: 22, blocks 0 0
+/disk/./X -> /disk//X: 22, blocks 0 0
+/disk/./X -> /disk/./X: 22, blocks 0 0
+/disk/./X -> /disk/../X: 22, blocks 0 0
+/disk/../X -> /disk: 22, blocks 0 0
+/disk/../X -> /disk/OLD.TXT: 22, blocks 0 0
+/disk/../X -> /disk/A.DAT: 22, blocks 0 0
+/disk/../X -> /disk/DIR: 22, blocks 0 0
+/disk/../X -> /disk/EMPTY: 22, blocks 0 0
+/disk/../X -> /disk/DIR/X.TXT: 22, blocks 0 0
+/disk/../X -> /disk/NONE: 22, blocks 0 0
+/disk/../X -> /disk/NONE/X: 22, blocks 0 0
+/disk/../X -> /disk/OLD.TXT/X: 22, blocks 0 0
+/disk/../X -> /disk/BAD*NAME: 22, blocks 0 0
+/disk/../X -> /disk/NAME-TOO-LONG.TEXT: 22, blocks 0 0
+/disk/../X -> /disk/old.txt: 22, blocks 0 0
+/disk/../X -> /disk/H9A.TXT: 22, blocks 0 0
+/disk/../X -> /disk/EA DATA. SF: 22, blocks 0 0
+/disk/../X -> /other: 22, blocks 0 0
+/disk/../X -> /other/B.DAT: 22, blocks 0 0
+/disk/../X -> /other/DIR: 22, blocks 0 0
+/disk/../X -> /other/NONE: 22, blocks 0 0
+/disk/../X -> /other/NONE/X: 22, blocks 0 0
+/disk/../X -> /other/B.DAT/X: 22, blocks 0 0
+/disk/../X -> /other/BAD*NAME: 22, blocks 0 0
+/disk/../X -> /ram: 22, blocks 0 0
+/disk/../X -> /ram/OLD.TXT: 22, blocks 0 0
+/disk/../X -> /ram/A.DAT: 22, blocks 0 0
+/disk/../X -> /ram/NONE: 22, blocks 0 0
+/disk/../X -> /ram/X/Y: 22, blocks 0 0
+/disk/../X -> /bootfs: 22, blocks 0 0
+/disk/../X -> /bootfs/hello.exe: 22, blocks 0 0
+/disk/../X -> /bootfs/NONE: 22, blocks 0 0
+/disk/../X -> /none: 22, blocks 0 0
+/disk/../X -> /none/X: 22, blocks 0 0
+/disk/../X -> /: 22, blocks 0 0
+/disk/../X -> : 2, blocks 0 0
+/disk/../X -> disk/OLD.TXT: 22, blocks 0 0
+/disk/../X -> /disk/: 22, blocks 0 0
+/disk/../X -> /disk//X: 22, blocks 0 0
+/disk/../X -> /disk/./X: 22, blocks 0 0
+/disk/../X -> /disk/../X: 22, blocks 0 0
