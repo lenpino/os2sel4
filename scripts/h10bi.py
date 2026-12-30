@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h9a_plantilla as h9a  # noqa: E402
 import h10b  # noqa: E402
+from sparse_image import write_image  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 PLANTILLA = RAIZ / "test/fixtures/h9/plantilla"
@@ -59,7 +60,7 @@ def plantilla_ok():
 
 def cmd_plantilla(args):
     img = plantilla_ok()
-    Path(args.salida).write_bytes(img)
+    write_image(args.salida, img)
     if h9a.vmdk(Path(args.salida), Path(args.salida).with_suffix(".vmdk")) != 0:
         return 1
     print(f"h10bi: {args.salida} sha256={hashlib.sha256(img).hexdigest()}")
@@ -73,7 +74,7 @@ def cmd_simular(args):
     d.directorio("H10I", "PROG")
     d.archivo("H10I\\DATOS", "VIEJO.TXT", b"original\r\n")
     d.archivo("H10I\\PROG", "H10KID.EXE", (RAIZ / "out/s0/h10/H10KID.EXE").read_bytes())
-    Path(args.salida).write_bytes(d.img)
+    write_image(args.salida, d.img)
     print(f"h10bi: {args.salida} sha256={hashlib.sha256(d.img).hexdigest()} (simulado, sin ArcaOS)")
     return 0
 

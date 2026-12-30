@@ -39,6 +39,9 @@ import struct
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sparse_image import write_image  # noqa: E402
+
 SECTOR = 512
 SECTORES = 16 * 255 * 63
 GEOMETRIA = (255, 16, 63)
@@ -285,7 +288,7 @@ def reconstruir(d, ruta):
     if h != esperado:
         print(f"h9a_plantilla: SHA-256 {h} distinto del registrado {esperado}", file=sys.stderr)
         return 1
-    Path(ruta).write_bytes(img)
+    write_image(ruta, img)
     print(f"h9a_plantilla: {ruta} sha256={h}")
     return 0
 

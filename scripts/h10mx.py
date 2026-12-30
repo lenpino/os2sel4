@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h9a_plantilla as h9a  # noqa: E402
 import h10a  # noqa: E402
 import h10b  # noqa: E402
+from sparse_image import write_image  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 S0 = RAIZ / "out/s0"
@@ -71,7 +72,7 @@ def disco(salida):
     d.archivo("H10MX\\M", "PROG.EXE", b"LX" + bytes(126))
     d.archivo("H10MX\\L", "PROG.EXE", bytes(falla))
     d.archivo("H10MX\\W", "PROG.EXE", kid)
-    Path(salida).write_bytes(d.img)
+    write_image(salida, d.img)
     print(f"h10mx: {salida} sha256={hashlib.sha256(d.img).hexdigest()}")
     return 0
 

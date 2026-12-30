@@ -38,6 +38,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h9a_plantilla as h9a  # noqa: E402
 import h9c  # noqa: E402
+from sparse_image import write_image  # noqa: E402
 
 FIRST_FREE_FAR = 60000
 SEQUENCE = "escribe512.secuencia"
@@ -53,7 +54,7 @@ def make_disk(template, output):
     v = h9a.Volumen(bytes(img))
     chain = [c for c in range(2, FIRST_FREE_FAR) if v.entrada(c) == 0]
     h9c.nuevo_archivo(img, b"RELLENO DAT", chain, len(chain) * h9c.TAM_CLUSTER)
-    Path(output).write_bytes(img)
+    write_image(output, img)
     print(f"h9cm: {output}: RELLENO.DAT, {len(chain)} clústeres ({chain[0]} a {chain[-1]}); "
           f"sha256={hashlib.sha256(img).hexdigest()}")
     return 0
