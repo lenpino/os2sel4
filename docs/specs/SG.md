@@ -1,10 +1,10 @@
 # Spec SG: file management calls
 
-- Status: **approved** by the promoter on 28 December 2026, with D-352. R1 and
+- Status: **closed** on 29 December 2026. Approved by the promoter on 28 December 2026, with D-352. R1 and
   R2 are closed (`docs/investigacion/sg/2026-12-28-sg-r2/README.md`). R3 is closed,
   approved on 29 December 2026 (`docs/investigacion/sg/2026-12-29-sg-r3/README.md`). R4 is
   closed, approved on the same day (`docs/investigacion/sg/2026-12-29-sg-r4/README.md`). R5
-  is finished and waits for the approval of the promoter
+  is closed, and the spec with it, approved on the same day
   (`docs/investigacion/sg/2026-12-29-sg-r5/README.md`). R3b is
   deferred and needs its own approval.
 - Depends on: Spec SC closed (`9b9d7cc`).

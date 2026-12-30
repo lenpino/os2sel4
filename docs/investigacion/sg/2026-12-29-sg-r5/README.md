@@ -1,8 +1,8 @@
 # Spec SG, R5: close
 
-The promoter must decide whether Spec SG closes. The decision includes two points: the
-differences of the baselines that criterion 8 does not name (section 3), and an error code that
-differs from ArcaOS (section 4). The other seven criteria are met. The recommendation is to close.
+**Spec SG is closed, approved by the promoter on 29 December 2026.** The approval includes two
+points: the differences of the baselines that criterion 8 does not name (section 3), and an error
+code that differs from ArcaOS, to be corrected apart (section 4). The other seven criteria are met.
 
 The delete of a large file stops every OS/2 program while it lasts: 0.53 s for 32 MB in order on the
 disk, and much more for a very fragmented file (section 1). The proposal is to treat it with the disk
@@ -126,7 +126,7 @@ query and 122 the set. No call touches a byte outside the size, and the guard by
 | A counter, `d16`, 200 before and 202 now | `B-h10dc.com2` |
 
 The effects of SG, one by one. The first is the one that the criterion names, and **the others are
-new, for the promoter to accept**:
+new; the promoter accepted them with the close**:
 
 1. `mkdir_rc` of `h10b` goes from 1 to 0.
 2. In `h10b`, `H10FIND.c.raiz` counts 8 entries and not 9, and `E0.TXT` comes before `H10C`. The
@@ -147,8 +147,8 @@ not changed.
 `DosOpen` that creates a file in a full subdirectory, with no free cluster to extend it, gives 112
 in os2sel4. ArcaOS gave 82 in H10 R1 (`docs/investigacion/h10/2026-12-17-r1/README.md`, section
 8). The report of R4 said that ArcaOS was not asked; the independent review found it. Nothing is
-written in either case. It is a semantic difference, so the promoter decides. The proposal is to
-declare it now and to correct it apart, as I-20 of `docs/incidencias.md`. `DosCreateDir` without
+written in either case. It is a semantic difference. The promoter accepted to declare it now
+and to correct it apart, as I-20 of `docs/incidencias.md`. `DosCreateDir` without
 space was not asked.
 
 ## 5. The independent review

@@ -730,4 +730,5 @@ A defect of the tools: a false failure, not a defect of os2sel4.
 - **Appearance:** 30 December 2026, in the independent review of R5 of Spec SG. The report of R4 said
   that ArcaOS was not asked.
 - **Effect:** the file is not created and nothing is written, as in ArcaOS. Only the code differs.
-- **Status:** open; the promoter decides.
+- **Status:** open. Declared with the close of Spec SG, approved by the promoter on 29 December 2026;
+  it is corrected apart.
