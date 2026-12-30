@@ -3,8 +3,8 @@
 30 December 2026. Base: `0fd14ae`. Spec: `docs/specs/H10SH.md`, section 5; D-355 (8).
 
 **Summary.** A new file in a full subdirectory gives 82, as in ArcaOS, when no cluster is free.
-The other cases keep 112. `H10SH.EXE` does not change. The host tests pass; the run of
-`h10t` in B is pending.
+The other cases keep 112. `H10SH.EXE` does not change. The host tests pass, and `h10t`
+passed in B at the first attempt, with a full volume.
 
 ## 1. The change
 
@@ -40,6 +40,11 @@ inside the last cluster, and a deleted entry used again. The same script is for 
 R3. `esperado/SH5.TXT` was written before any run. After the boot, the host checks the volume:
 the directory did not grow, no refused name is there, and the file that fills the disk is the same.
 
+**Run in B** (iMac, VMware Fusion, 30 December 2026, commit `2b8c639` without local changes):
+`out/corridas/h10t/2026-12-30T094557-B` in `~/os2sel4/out/h10sh-r1/os2sel4`. The three boots ended, without
+a `FALLA` line. `SH.TXT` and `SH2.TXT` to `SH5.TXT` equal what is expected. In boot 3 the volume had 1 free cluster
+before and 0 after, and the host checker found nothing. The logs stay on the iMac.
+
 ## 4. Size of `ULONG`
 
 The promoter asked for a check in the build, because C does not promise that `unsigned int` has 32 bits.
@@ -48,7 +53,6 @@ host, the build stops. `H10SH.EXE` keeps its SHA-256, `4734bb2f…d8b3db`, so it
 
 ## 5. Not verified
 
-- `h10t` in B with the full volume.
 - `scripts/ci.sh` as a whole.
 - In ArcaOS: `MD` in a full subdirectory without space (R3).
 - By keyboard: Ctrl+C during `TYPE` and at the question of `DEL`. It is required before H10SH closes.

@@ -742,6 +742,6 @@ A defect of the tools: a false failure, not a defect of os2sel4.
 - **Appearance:** 30 December 2026, in the independent review of R5 of Spec SG. The report of R4 said
   that ArcaOS was not asked.
 - **Effect:** the file is not created and nothing is written, as in ArcaOS. Only the code differs.
-- **Status:** corrected in R2 of Spec H10SH (`docs/specs/H10SH.md`, section 5; D-355, 8); its review
-  and its run in B are pending. It was declared with the close of Spec SG, approved by the promoter
+- **Status:** corrected in R2 of Spec H10SH (`docs/specs/H10SH.md`, section 5; D-355, 8). `h10t` shows it
+  in B on a full volume (`docs/investigacion/h10sh/2026-12-30-r2/README.md`); its review is pending. It was declared with the close of Spec SG, approved by the promoter
   on 29 December 2026.
