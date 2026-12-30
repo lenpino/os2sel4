@@ -9,10 +9,10 @@
   design](https://claude.ai/artifact/LmgmPCR9L82wzj8PPcJ5jJ), stages 0 and 2a.
 - Applicable decisions: D-04, D-143, D-185, D-186, D-189, D-201, D-255, D-293, D-319,
   D-320, D-323, D-324, D-326, D-331, D-351, D-353.
-- Recorded decisions: D-354, with the text of section 9, and D-356, with the result of
-  the baseline.
+- Recorded decisions: D-354, with the text of section 9; D-356, with the result of the
+  baseline; and D-357, with the result of the AHCI probe.
 - Rounds closed: SB3, SB4 and SB1, on 30 December 2026. SB2, authorized that day only for
-  the probe, is measured and waits for the review of the promoter.
+  the probe, is measured, and its recommendation approved; its close waits for `ci.sh`.
 - The working document, with a summary in Spanish for the promoter: [Spec
   SB](https://claude.ai/artifact/Fnc7TmCg3ipXutjxyfxhNR).
 

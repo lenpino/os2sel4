@@ -1,8 +1,8 @@
 # SB2: transfers, interrupt, processor, errors and stop
 
-**The promoter has to decide two things:** whether the spec of stage 2b is written with AHCI, and
-with what load the goal G4 (80 % of computing capacity) is measured. Section 7 has the
-recommendation and the options.
+**Decided.** The promoter approved the recommendation of section 7 on 30 December 2026 (D-357): only
+the new specs are authorized, and no implementation. The round closes with `scripts/ci.sh` (section
+9). One reason of section 7 was wrong and is corrected there.
 
 **Summary.** DMA works in QEMU and in Fusion, with correct data, interrupts and recovery. A
 transfer of 65 536 bytes takes about 0.1 ms, and 170 ms by the port. The 80 % of free processor is
@@ -173,8 +173,14 @@ machines with any driver that issues each command separately [INF].
 
 **Order.** The baseline showed that another program waits for the whole series of requests, not
 for one. With DMA each wait is shorter, but it remains while `files` waits without yielding. So
-stage 1, to suspend requests, is still needed and does not depend on AHCI. Recommended: write
-first the spec of stage 1, and that of 2b after it, over the same way of waiting. [INF]
+suspending requests is still needed and does not depend on AHCI. Recommended: write first that
+spec, and that of 2b after it, over the same way of waiting. [INF]
+
+**Correction, 30 December 2026.** The first version called this «stage 1»; in the approved design it is
+stage 3, and stage 1 is to write less. The decision card also said that it would attack the wait of
+the other programs before there is a new driver. That is wrong: with the port driver `files`, of
+higher priority, copies with the processor, so the programs would still not run. The gain on the
+real disk arrives with both, suspension and the disk server (`docs/specs/SR.md`, section 2).
 
 **G3 with DMA**, the growing write of 65 536 bytes, had to be set after the probe. The write moves
 268 sectors. Even with one command for each, they would take about 21 ms in A, without the flushes
