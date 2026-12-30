@@ -496,6 +496,36 @@ static void late_completions(void)
     CHECK_EQ(turns_idle(&t), 1);
 }
 
+/* The short path: only for a free turn with nothing else to do, and then as a request that enters the line. */
+static void run_now(void)
+{
+    prepare(LIMIT);
+    copied[1] = 7;
+    CHECK_EQ(turns_run_now(&t, 1, PLACE(1, 1)), 1);
+    CHECK_EQ(n_ev, 2);                     /* without begin */
+    CHECK_EQ(ev[0].what, 'r');
+    CHECK_EQ(ev[1].what, 'e');
+    CHECK_EQ(turns_idle(&t), 1);
+
+    waits_of_place[PLACE(1, 1)] = 1;
+    CHECK_EQ(turns_run_now(&t, 1, PLACE(1, 1)), 1);
+    CHECK_EQ(turns_place(&t, 1), PLACE(1, 1));
+    CHECK_EQ(turns_run_now(&t, 1, PLACE(2, 1)), 0);   /* the turn is taken */
+    CHECK_EQ(turns_run_now(&t, 2, PLACE(2, 1)), 1);   /* another is free */
+    turns_enter(&t, 1, PLACE(3, 1));       /* it waits for its turn: there is nothing to do yet */
+    CHECK_EQ(turns_pending(&t), 0);
+    CHECK_EQ(turns_run_now(&t, 2, PLACE(3, 1)), 0);   /* a caller that is in a line */
+    CHECK_EQ(turns_run_now(&t, 2, PLACE(4, 1)), 1);
+    CHECK_EQ(turns_end(&t, 5, 1u << 3), 1);
+    CHECK_EQ(turns_run_now(&t, 2, PLACE(4, 1)), 0);   /* a step can begin */
+    CHECK_EQ(turns_run_one(&t), 1);
+    complete(1);
+    CHECK_EQ(turns_run_now(&t, 2, PLACE(4, 1)), 0);   /* one is ready */
+    run();
+    CHECK_EQ(turns_idle(&t), 1);
+    CHECK_EQ(t.in_lines, 0);
+}
+
 static void bad_run(void *ctx, uint32_t turn, uint32_t place)
 {
     (void)ctx;
@@ -685,6 +715,7 @@ int main(void)
     PRUEBA(saturation);
     PRUEBA(others_go_on);
     PRUEBA(late_completions);
+    PRUEBA(run_now);
     PRUEBA(misuse);
     PRUEBA(random_run);
     return PRUEBA_FIN();

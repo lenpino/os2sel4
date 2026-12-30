@@ -71,11 +71,11 @@ struct request {
 };
 
 struct requests_running {
-    struct request r;
-    struct gen_msg rep;
     int active;
     int abandoned;                  /* its caller was stopped: nobody waits for the answer */
     uint32_t next_turn;             /* TURNS_NONE, or where it goes on */
+    struct gen_msg rep;
+    struct request r;               /* last: its segments are rarely used */
 };
 
 /* An answer that is ready and waits for something else to end. */
@@ -100,21 +100,23 @@ struct requests_config {
 enum requests_phase { REQUESTS_IDLE, REQUESTS_ARRIVING, REQUESTS_RUNNING };
 enum requests_route { REQUESTS_NOW, REQUESTS_TURN, REQUESTS_END, REQUESTS_DRAIN };
 
+/* What every request uses goes first and together, and the tables after it: between two requests the
+ * processor runs somebody else, and each page more is a miss of its translation. */
 struct requests {
     struct requests_config c;
     struct turns turns;
+    enum requests_phase phase;
+    uint32_t now;                                 /* the turn that runs */
+    enum requests_route route;                    /* of the message that arrives */
+    uint32_t n_drains;                            /* active */
+    const struct gen_msg *answer;                 /* to the last message received, or 0 */
+    struct gen_msg reply;                         /* what a request without a turn answered */
+    struct request arriving;                      /* without its segments */
     struct turns_link places[REQUESTS_PLACES];
     struct request line[REQUESTS_PLACES];
     uint32_t pending[GEN_MAX_TASKS];
     struct requests_late ends[GEN_MAX_TASKS];     /* by process that ends */
     struct requests_late drains[GEN_MAX_TASKS];   /* by server that asked */
-    uint32_t n_drains;                            /* active */
-    enum requests_phase phase;
-    uint32_t now;                                 /* the turn that runs */
-    enum requests_route route;                    /* of the message that arrives */
-    struct request arriving;                      /* without its segments */
-    struct gen_msg answer;
-    int have_answer;                              /* answer is for the last message received */
 };
 
 void requests_init(struct requests *q, const struct requests_config *c);
@@ -135,6 +137,8 @@ void requests_need_turn(struct requests *q, uint32_t turn, uint32_t pid, uint64_
 uint32_t requests_turn(const struct requests *q);
 uint64_t requests_kept(const struct requests *q);
 uint32_t requests_stage(const struct requests *q);
+/* 1 if others may have run between its arrival and its turn: what the handler checked may have changed. */
+int requests_was_in_line(const struct requests *q);
 
 /* With a turn: what the handler returns is not the answer. The request leaves its turn,
  * and goes to the end of the line of turn, with stage (not 0) and kept. */

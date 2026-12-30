@@ -172,6 +172,8 @@ static int to_handle(const struct gen_caller *caller, os_handle_t h, uint32_t ri
     uint32_t vol = 0;
 
     *st = OS_OK;
+    if (!requests_arriving(&rq) && !requests_was_in_line(&rq))
+        return 0;   /* nobody ran since the check on arrival */
     if (files_volume_of_handle(&fs, caller->pid, h, right, &vol, &proc) != OS_OK)
         return 0;   /* the LFS gives the same status */
     if (requests_arriving(&rq)) {

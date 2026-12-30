@@ -1244,10 +1244,12 @@ enum os_status files_volume_of_handle(const struct files_fs *fs, uint32_t pid, o
     for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
         const struct objref_ent *e = &fs->ent[i];
 
-        if (e->usada && os_procid_index(e->proc) == pid && os_handle_v(e->h) == os_handle_v(h))
+        if (e->usada && os_procid_index(e->proc) == pid && os_handle_v(e->h) == os_handle_v(h)) {
             *proc = e->proc;
+            return OS_OK;
+        }
     }
-    return OS_OK;
+    return OS_INVALID_HANDLE;   /* not reached: abierto found it */
 }
 
 enum os_status files_volume_of_index(const struct files_fs *fs, os_procid_t proc, os_handle_t h, uint32_t *vol)

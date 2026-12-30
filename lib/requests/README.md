@@ -4,7 +4,7 @@ It is portable C, without seL4. The server gives its work in `struct requests_op
 
 **The demultiplexer may see a request twice.** On arrival, on the main stack, the handler finds which turn the request needs (`requests_need_turn`) and returns; that answer is thrown away. With the turn it runs again, on the stack of the turn, and may wait. A handler that needs no turn does its work on arrival. So nothing here knows the layout of a message, and a request that is refused before it reaches a volume is refused as in a synchronous server.
 
-**What is kept, and when.** If the turn of a request is free and it does not wait, nothing is copied. Only when it waits, or has to stand in line, its caller is saved and its segments are copied. They come back to `gen_seg_buf` before it goes on, so the pointers that its handler holds are still good.
+**What is kept, and when.** If the turn of a request is free, nothing else waits and it does not wait, it runs from where it was received (`turns_run_now`): it does not enter a line and nothing is copied. This is the path of almost every request today, so what it uses is together at the start of `struct requests`. Nobody runs between its arrival and its turn, so what its handler checked on arrival is still true (`requests_was_in_line`). Only when it waits, or has to stand in line, its caller is saved and its segments are copied. They come back to `gen_seg_buf` before it goes on, so the pointers that its handler holds are still good.
 
 **The loop is bounded in both directions** (`requests_once`). It receives at most one message or notice, and then does at most one piece of work, from one wait of a request to the next. With work in the lines it does not sleep, and still asks for a message each time, with `seL4_NBRecv`. So:
 

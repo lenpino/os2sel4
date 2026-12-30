@@ -86,6 +86,7 @@ struct turns_config {
 
 struct turns {
     struct turns_config c;
+    uint32_t in_lines;              /* requests and steps in some line */
     uint32_t ready_head, ready_tail;
     uint32_t next_start;            /* where the search of a turn to begin goes on */
     int resumed_last;               /* the last piece of work was one that was ready */
@@ -130,6 +131,13 @@ uint32_t turns_owner(const struct turns *t, uint32_t turn);
  * nothing to do.
  */
 int turns_run_one(struct turns *t);
+
+/*
+ * The request of place runs in turn at once, without entering its line, as turns_enter
+ * and turns_run_one would do, and without calling begin. Returns 0 and does nothing unless
+ * there is nothing else to do, turn is free and place is in no line.
+ */
+int turns_run_now(struct turns *t, uint32_t turn, uint32_t place);
 
 /* 1 if turns_run_one has something to do. */
 int turns_pending(const struct turns *t);

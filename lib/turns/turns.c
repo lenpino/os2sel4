@@ -8,8 +8,9 @@
 
 /* --- Lines --------------------------------------------------------------------------- */
 
-static void line_append(struct turns_line *l, struct turns_link *links, uint32_t i, uint32_t turn)
+static void line_append(struct turns *t, struct turns_line *l, struct turns_link *links, uint32_t i, uint32_t turn)
 {
+    t->in_lines++;
     links[i].next = TURNS_NONE;
     links[i].prev = l->tail;
     links[i].turn = turn;
@@ -20,8 +21,9 @@ static void line_append(struct turns_line *l, struct turns_link *links, uint32_t
     l->tail = i;
 }
 
-static void line_remove(struct turns_line *l, struct turns_link *links, uint32_t i)
+static void line_remove(struct turns *t, struct turns_line *l, struct turns_link *links, uint32_t i)
 {
+    t->in_lines--;
     if (links[i].prev == TURNS_NONE)
         l->head = links[i].next;
     else
@@ -49,6 +51,7 @@ void turns_init(struct turns *t, const struct turns_config *c)
         strand_fatal("turns: configuration out of range");
     t->c = *c;
     t->ready_head = t->ready_tail = TURNS_NONE;
+    t->in_lines = 0;
     t->next_start = 0;
     t->resumed_last = 0;
     t->generation = t->stale = t->replaced = 0;
@@ -86,7 +89,7 @@ int turns_remove(struct turns *t, uint32_t place)
 
     if (!turns_in_line(t, place))
         return 0;
-    line_remove(line_of(t, place), t->c.places, place);
+    line_remove(t, line_of(t, place), t->c.places, place);
     return 1;
 }
 
@@ -98,8 +101,8 @@ uint32_t turns_advance(struct turns *t, uint32_t place)
         return TURNS_NONE;
     turn = t->c.places[place].turn;
     if (!t->c.places[place].ahead) {
-        line_remove(&t->c.turns[turn].ordinary, t->c.places, place);
-        line_append(&t->c.turns[turn].ahead, t->c.places, place, turn);
+        line_remove(t, &t->c.turns[turn].ordinary, t->c.places, place);
+        line_append(t, &t->c.turns[turn].ahead, t->c.places, place, turn);
         t->c.places[place].ahead = 1;
     }
     return turn;
@@ -112,7 +115,7 @@ void turns_enter(struct turns *t, uint32_t turn, uint32_t place)
     if (turns_remove(t, place))
         t->replaced++;
     t->c.places[place].ahead = 0;
-    line_append(&t->c.turns[turn].ordinary, t->c.places, place, turn);
+    line_append(t, &t->c.turns[turn].ordinary, t->c.places, place, turn);
 }
 
 uint32_t turns_end(struct turns *t, uint32_t owner, uint64_t mask)
@@ -126,7 +129,7 @@ uint32_t turns_end(struct turns *t, uint32_t owner, uint64_t mask)
     for (i = 0; i < t->c.n_turns; i++) {
         if ((mask >> i & 1u) == 0)
             continue;
-        line_append(&t->c.turns[i].first, steps_of(t, i), owner, i);
+        line_append(t, &t->c.turns[i].first, steps_of(t, i), owner, i);
         n++;
     }
     t->c.pending[owner] = n;
@@ -205,11 +208,11 @@ static int admit(struct turns *t, uint32_t turn)
     u->firsts = first && ordinary ? u->firsts + 1 : 0;
     if (first && u->ahead.head == TURNS_NONE) {
         u->owner = u->first.head;
-        line_remove(&u->first, steps_of(t, turn), u->owner);
+        line_remove(t, &u->first, steps_of(t, turn), u->owner);
         return 1;
     }
     u->place = first ? u->ahead.head : u->ordinary.head;
-    line_remove(first ? &u->ahead : &u->ordinary, t->c.places, u->place);
+    line_remove(t, first ? &u->ahead : &u->ordinary, t->c.places, u->place);
     t->c.ops->begin(t->c.ctx, turn, u->place);
     return 1;
 }
@@ -250,6 +253,26 @@ static int start_one(struct turns *t)
         return 1;
     }
     return 0;
+}
+
+int turns_run_now(struct turns *t, uint32_t turn, uint32_t place)
+{
+    struct turns_turn *u;
+
+    if (turn >= t->c.n_turns || place >= t->c.n_places)
+        strand_fatal("turns: turn or place out of range");
+    if (strand_current() != 0)
+        strand_fatal("turns: run outside the main stack");
+    u = &t->c.turns[turn];
+    if (u->place != TURNS_NONE || u->owner != TURNS_NONE || turns_pending(t) || (t->in_lines != 0 && turns_in_line(t, place)))
+        return 0;
+    u->place = place;
+    u->firsts = 0;
+    t->resumed_last = 0;
+    t->next_start = (turn + 1) % t->c.n_turns;
+    strand_start(&u->strand, body, t);
+    returned(t, turn);
+    return 1;
 }
 
 int turns_run_one(struct turns *t)
@@ -317,6 +340,8 @@ int turns_pending(const struct turns *t)
 
     if (t->ready_head != TURNS_NONE)
         return 1;
+    if (t->in_lines == 0)
+        return 0;
     for (i = 0; i < t->c.n_turns; i++) {
         const struct turns_turn *u = &t->c.turns[i];
 

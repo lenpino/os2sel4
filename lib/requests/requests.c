@@ -61,17 +61,24 @@ static void forget(struct requests *q, uint32_t place)
         gen_defer_drop(q->line[place].token);
 }
 
-static void begin(void *ctx, uint32_t turn, uint32_t place)
+static struct requests_running *take(struct requests *q, uint32_t turn, const struct request *from)
 {
-    struct requests *q = ctx;
     struct requests_running *a = &q->c.running[turn];
 
-    copy_header(&a->r, &q->line[place]);
-    if (a->r.token != 0)
-        restore_segments(&a->r.req, &q->line[place]);
+    copy_header(&a->r, from);
     a->active = 1;
     a->abandoned = 0;
     a->next_turn = TURNS_NONE;
+    return a;
+}
+
+static void begin(void *ctx, uint32_t turn, uint32_t place)
+{
+    struct requests *q = ctx;
+    const struct requests_running *a = take(q, turn, &q->line[place]);
+
+    if (a->r.token != 0)
+        restore_segments(&a->r.req, &q->line[place]);
 }
 
 static void run(void *ctx, uint32_t turn, uint32_t place)
@@ -130,8 +137,7 @@ static void ended(void *ctx, uint32_t turn, uint32_t place)
     if (a->next_turn != TURNS_NONE) {
         go_on(q, a);
     } else if (a->r.token == 0) {
-        q->answer = a->rep;
-        q->have_answer = 1;
+        q->answer = &a->rep;   /* it goes before anybody else takes the turn */
     } else if (a->abandoned) {
         gen_defer_drop(a->r.token);
     } else {
@@ -175,7 +181,7 @@ void requests_init(struct requests *q, const struct requests_config *c)
     q->c = *c;
     q->phase = REQUESTS_IDLE;
     q->now = TURNS_NONE;
-    q->have_answer = 0;
+    q->answer = 0;
     q->n_drains = 0;
     for (i = 0; i < c->n_turns; i++)
         c->running[i].active = 0;
@@ -191,22 +197,20 @@ static void enter(struct requests *q)
 {
     struct request *l;
     uint32_t turn = q->arriving.turn;
-    int alone = !turns_pending(&q->turns) && turns_place(&q->turns, turn) == TURNS_NONE &&
-                turns_owner(&q->turns, turn) == TURNS_NONE;
 
+    if (turns_place(&q->turns, turn) == TURNS_NONE && turns_owner(&q->turns, turn) == TURNS_NONE) {
+        (void)take(q, turn, &q->arriving);
+        if (turns_run_now(&q->turns, turn, q->arriving.place))
+            return;
+        q->c.running[turn].active = 0;
+    }
     l = &q->line[q->arriving.place];
-    if (turns_in_line(&q->turns, q->arriving.place)) {
+    if (turns_in_line(&q->turns, q->arriving.place))
         gen_defer_drop(l->token);   /* of a thread that was stopped; turns_enter counts it */
-        alone = 0;
-    }
     copy_header(l, &q->arriving);
-    if (!alone) {
-        l->token = save_caller(&l->caller);
-        keep_segments(l);
-    }
+    l->token = save_caller(&l->caller);
+    keep_segments(l);
     turns_enter(&q->turns, turn, l->place);
-    if (alone)
-        (void)turns_run_one(&q->turns);
 }
 
 static void arrive(struct requests *q)
@@ -221,11 +225,11 @@ static void arrive(struct requests *q)
     r->stage = 0;
     q->route = REQUESTS_NOW;
     q->phase = REQUESTS_ARRIVING;
-    (void)q->c.ops->dispatch(q->c.ctx, &r->caller, &r->req, &q->answer);
+    (void)q->c.ops->dispatch(q->c.ctx, &r->caller, &r->req, &q->reply);
     q->phase = REQUESTS_IDLE;
     switch (q->route) {
     case REQUESTS_NOW:
-        q->have_answer = 1;
+        q->answer = &q->reply;
         return;
     case REQUESTS_TURN:
         enter(q);
@@ -233,7 +237,7 @@ static void arrive(struct requests *q)
     default:
         late = q->route == REQUESTS_END ? &q->ends[r->pid] : &q->drains[r->caller.pid];
         late->token = save_caller(&r->caller);
-        late->rep = q->answer;
+        late->rep = q->reply;
         return;
     }
 }
@@ -264,6 +268,11 @@ uint64_t requests_kept(const struct requests *q)
 uint32_t requests_stage(const struct requests *q)
 {
     return q->c.running[q->now].r.stage;
+}
+
+int requests_was_in_line(const struct requests *q)
+{
+    return q->c.running[q->now].r.token != 0;
 }
 
 void requests_next_turn(struct requests *q, uint32_t turn, uint32_t stage, uint64_t kept)
@@ -373,11 +382,11 @@ void requests_wait(struct requests *q, uint64_t id)
 void requests_once(struct requests *q)
 {
     const struct requests_ops *ops = q->c.ops;
-    const struct gen_msg *answer = q->have_answer ? &q->answer : 0;
+    const struct gen_msg *answer = q->answer;
     enum srv_received r;
     uint64_t bits = 0;
 
-    q->have_answer = 0;
+    q->answer = 0;
     r = ops->receive(!turns_pending(&q->turns), answer, &q->arriving.caller, &q->arriving.req, &bits);
     if (r == SRV_MESSAGE)
         arrive(q);
@@ -385,9 +394,9 @@ void requests_once(struct requests *q)
         ops->notice(q->c.ctx, bits);
     if (!turns_pending(&q->turns))
         return;
-    if (q->have_answer) {   /* before the work of others */
-        q->have_answer = 0;
-        ops->answer(&q->answer);
+    if (q->answer != 0) {   /* before the work of others */
+        ops->answer(q->answer);
+        q->answer = 0;
     }
     (void)turns_run_one(&q->turns);
 }
