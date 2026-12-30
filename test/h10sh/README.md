@@ -10,6 +10,9 @@ UBSan; `scripts/test-host.sh` runs it.
   `DosExecPgm`. A read of the script with a signal gives its data, 95, or 0 bytes.
 - **Writes.** Each `DosWrite` of a redirected command fails with an error, with 0
   bytes, with a part, or with 95.
+- **A partial write and a signal together.** No write of a command starts after
+  a signal; the prompt, the echo and the diagnostics are finished.
+- **Refused commands** with redirections make no file and empty none.
 - **After every session** no program is alive, no handle or search is open, and
   no program was awaited after a signal without being ended.
 

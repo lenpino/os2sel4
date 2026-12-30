@@ -2,16 +2,16 @@
 modulo H10SH.EXE
 tipo EXE
 flags 00000200
-eip 1:0000288A
-esp 2:000153A0
-objeto 1 base=00010000 tamano=0000373B flags=00002005 paginas=1+4
-objeto 2 base=00020000 tamano=000153A0 flags=00002003 paginas=5+1
+eip 1:000029CA
+esp 2:000155A0
+objeto 1 base=00010000 tamano=0000387B flags=00002005 paginas=1+4
+objeto 2 base=00020000 tamano=000155A0 flags=00002003 paginas=5+1
 importa 1 DOSCALLS
-pagina 1:1 fnv=1AF3B92C
-pagina 1:2 fnv=F5D53B4A
-pagina 1:3 fnv=637121BF
-pagina 1:4 fnv=97CE3F0C
-pagina 2:1 fnv=3DA34A28
+pagina 1:1 fnv=815C5041
+pagina 1:2 fnv=98FF4971
+pagina 1:3 fnv=F80A07E6
+pagina 1:4 fnv=8E03BD2A
+pagina 2:1 fnv=6DA6F356
 pagina 2:2 fnv=76EFDDC5
 pagina 2:3 fnv=76EFDDC5
 pagina 2:4 fnv=76EFDDC5

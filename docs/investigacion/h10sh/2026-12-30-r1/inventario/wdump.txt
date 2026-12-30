@@ -28,9 +28,9 @@ module version                                    = 00000000H
 module flags                                      = 00000200H
 # module pages                                    = 00000005H
 object # for initial EIP                          = 00000001H
-initial EIP                                       = 0000288AH
+initial EIP                                       = 000029CAH
 object # for initial ESP                          = 00000002H
-initial ESP                                       = 000153A0H
+initial ESP                                       = 000155A0H
 page size                                         = 00001000H
 last page size (LE)/page shift (LX)               = 00000000H
 fixup section size                                = 000001A3H
@@ -70,7 +70,7 @@ Module Flags = 00000200: PROGRAM | WINDOWCOMPAT
 
                                  Object Table                                 
 ==============================================================================
-object  1: virtual memory size             = 0000373BH
+object  1: virtual memory size             = 0000387BH
           relocation base address          = 00010000H
           object flag bits                 = 00002005H
           object page table index          = 00000001H
@@ -80,16 +80,16 @@ object  1: virtual memory size             = 0000373BH
     page #   1  map page = 00000000H size = 1000H flgs = 00H ValidValid
     page #   2  map page = 00001000H size = 1000H flgs = 00H ValidValid
     page #   3  map page = 00002000H size = 1000H flgs = 00H ValidValid
-    page #   4  map page = 00003000H size = 073BH flgs = 00H ValidValid
+    page #   4  map page = 00003000H size = 087BH flgs = 00H ValidValid
 
-object  2: virtual memory size             = 000153A0H
+object  2: virtual memory size             = 000155A0H
           relocation base address          = 00020000H
           object flag bits                 = 00002003H
           object page table index          = 00000005H
           # of object page table entries   = 00000001H
           reserved                         = 00000000H
           flags = 00002003: READABLE | WRITABLE | BIG
-    page #   5  map page = 0000373BH size = 031EH flgs = 00H ValidValid
+    page #   5  map page = 0000387BH size = 031EH flgs = 00H ValidValid
 
                              Resident Names Table                             
 ==============================================================================
@@ -97,7 +97,7 @@ object  2: virtual memory size             = 000153A0H
 
                                Fixup Page Table                               
 ==============================================================================
-  0:00000000       1:000000A3       2:00000116       3:0000015F
+  0:00000000       1:000000A3       2:00000116       3:00000158
   4:00000181       5:00000181
 
                               Fixup Record Table                              
@@ -105,63 +105,63 @@ object  2: virtual memory size             = 000153A0H
 Source  Target
   type  flags
   ====  ====
-   08    01   src off = 003B   mod ord #   = 01   import ord #     = 011A
-   08    01   src off = 04E1   mod ord #   = 01   import ord #     = 0113
-   08    01   src off = 0510   mod ord #   = 01   import ord #     = 0112
-   08    01   src off = 05C5   mod ord #   = 01   import ord #     = 01A2
-   08    81   src off = 05F3   mod ord #   = 01   import ord #     = EB
-   08    81   src off = 060C   mod ord #   = 01   import ord #     = EB
-   08    01   src off = 07AE   mod ord #   = 01   import ord #     = 0104
-   08    81   src off = 07D0   mod ord #   = 01   import ord #     = DD
-   08    01   src off = 07DC   mod ord #   = 01   import ord #     = 0104
-   08    01   src off = 0807   mod ord #   = 01   import ord #     = 0104
-   08    01   src off = 0813   mod ord #   = 01   import ord #     = 0101
-   08    01   src off = 083C   mod ord #   = 01   import ord #     = 0111
-   08    01   src off = 0873   mod ord #   = 01   import ord #     = 0111
-   08    01   src off = 0897   mod ord #   = 01   import ord #     = 0100
-   08    01   src off = 08AC   mod ord #   = 01   import ord #     = 0101
-   08    01   src off = 090C   mod ord #   = 01   import ord #     = 0101
-   08    01   src off = 096A   mod ord #   = 01   import ord #     = 0101
-   08    81   src off = 0A88   mod ord #   = 01   import ord #     = FF
-   08    81   src off = 0AF1   mod ord #   = 01   import ord #     = DC
-   08    01   src off = 0E31   mod ord #   = 01   import ord #     = 0108
-   08    01   src off = 0E55   mod ord #   = 01   import ord #     = 0107
+   08    01   src off = 0058   mod ord #   = 01   import ord #     = 011A
+   08    01   src off = 04FA   mod ord #   = 01   import ord #     = 0113
+   08    01   src off = 0529   mod ord #   = 01   import ord #     = 0112
+   08    01   src off = 05E4   mod ord #   = 01   import ord #     = 01A2
+   08    81   src off = 0612   mod ord #   = 01   import ord #     = EB
+   08    81   src off = 062B   mod ord #   = 01   import ord #     = EB
+   08    01   src off = 07CD   mod ord #   = 01   import ord #     = 0104
+   08    81   src off = 07EF   mod ord #   = 01   import ord #     = DD
+   08    01   src off = 07FB   mod ord #   = 01   import ord #     = 0104
+   08    01   src off = 0826   mod ord #   = 01   import ord #     = 0104
+   08    01   src off = 0832   mod ord #   = 01   import ord #     = 0101
+   08    01   src off = 085B   mod ord #   = 01   import ord #     = 0111
+   08    01   src off = 0892   mod ord #   = 01   import ord #     = 0111
+   08    01   src off = 08B6   mod ord #   = 01   import ord #     = 0100
+   08    01   src off = 08CB   mod ord #   = 01   import ord #     = 0101
+   08    01   src off = 092B   mod ord #   = 01   import ord #     = 0101
+   08    01   src off = 0989   mod ord #   = 01   import ord #     = 0101
+   08    81   src off = 0AA7   mod ord #   = 01   import ord #     = FF
+   08    81   src off = 0B10   mod ord #   = 01   import ord #     = DC
+   08    01   src off = 0E33   mod ord #   = 01   import ord #     = 0108
+   08    01   src off = 0E47   mod ord #   = 01   import ord #     = 0107
    08    01   src off = 0EB9   mod ord #   = 01   import ord #     = 0108
-   08    01   src off = 0F63   mod ord #   = 01   import ord #     = 0109
-   08    01   src off = 0F8D   mod ord #   = 01   import ord #     = 0107
-   08    01   src off = 00C3   mod ord #   = 01   import ord #     = 0119
-   08    01   src off = 0117   mod ord #   = 01   import ord #     = 0101
-   08    01   src off = 026E   mod ord #   = 01   import ord #     = 015C
-   08    01   src off = 044A   mod ord #   = 01   import ord #     = 0108
-   08    01   src off = 0496   mod ord #   = 01   import ord #     = 0109
-   08    01   src off = 04E7   mod ord #   = 01   import ord #     = 0103
-   08    01   src off = 052F   mod ord #   = 01   import ord #     = 0107
-   08    01   src off = 054D   mod ord #   = 01   import ord #     = 0107
-   08    01   src off = 05C4   mod ord #   = 01   import ord #     = 0103
-   08    01   src off = 06D0   mod ord #   = 01   import ord #     = 010F
-   08    01   src off = 0719   mod ord #   = 01   import ord #     = 010E
-   08    81   src off = 0753   mod ord #   = 01   import ord #     = E2
-   08    81   src off = 0A19   mod ord #   = 01   import ord #     = EA
-   08    81   src off = 0B26   mod ord #   = 01   import ord #     = E4
-   08    01   src off = 0D40   mod ord #   = 01   import ord #     = 011B
-   08    81   src off = 0D75   mod ord #   = 01   import ord #     = EB
-   08    01   src off = 0E2D   mod ord #   = 01   import ord #     = 0118
-   08    81   src off = 0224   mod ord #   = 01   import ord #     = EF
-   08    81   src off = 023E   mod ord #   = 01   import ord #     = DD
-   08    81   src off = 0254   mod ord #   = 01   import ord #     = DD
-   08    01   src off = 02A1   mod ord #   = 01   import ord #     = 0101
-   08    01   src off = 02FF   mod ord #   = 01   import ord #     = 0101
-   08    01   src off = 04E1   mod ord #   = 01   import ord #     = 0119
-   08    01   src off = 05A9   mod ord #   = 01   import ord #     = 0162
-   08    01   src off = 05B8   mod ord #   = 01   import ord #     = 017A
-   08    81   src off = 05CD   mod ord #   = 01   import ord #     = E0
-   08    01   src off = 06D9   mod ord #   = 01   import ord #     = 0163
-   08    01   src off = 0FD7   mod ord #   = 01   import ord #     = 015C
-   08    81   src off = 003F   mod ord #   = 01   import ord #     = EA
-   08    01   src off = 0190   mod ord #   = 01   import ord #     = 012B
-   08    01   src off = 0289   mod ord #   = 01   import ord #     = 012B
-   08    01   src off = 02AD   mod ord #   = 01   import ord #     = 0130
-   08    01   src off = 0644   mod ord #   = 01   import ord #     = 0130
+   08    01   src off = 0F68   mod ord #   = 01   import ord #     = 0109
+   08    01   src off = 0F92   mod ord #   = 01   import ord #     = 0107
+   08    01   src off = 00B0   mod ord #   = 01   import ord #     = 0119
+   08    01   src off = 0109   mod ord #   = 01   import ord #     = 0101
+   08    01   src off = 022A   mod ord #   = 01   import ord #     = 015C
+   08    01   src off = 0406   mod ord #   = 01   import ord #     = 0108
+   08    01   src off = 0452   mod ord #   = 01   import ord #     = 0109
+   08    01   src off = 04A3   mod ord #   = 01   import ord #     = 0103
+   08    01   src off = 04EB   mod ord #   = 01   import ord #     = 0107
+   08    01   src off = 0509   mod ord #   = 01   import ord #     = 0107
+   08    01   src off = 0560   mod ord #   = 01   import ord #     = 0103
+   08    01   src off = 0679   mod ord #   = 01   import ord #     = 010F
+   08    01   src off = 069F   mod ord #   = 01   import ord #     = 010E
+   08    81   src off = 06CA   mod ord #   = 01   import ord #     = E2
+   08    81   src off = 0B5F   mod ord #   = 01   import ord #     = EA
+   08    81   src off = 0C6C   mod ord #   = 01   import ord #     = E4
+   08    01   src off = 0E86   mod ord #   = 01   import ord #     = 011B
+   08    81   src off = 0EBB   mod ord #   = 01   import ord #     = EB
+   08    01   src off = 0F73   mod ord #   = 01   import ord #     = 0118
+   08    81   src off = 0356   mod ord #   = 01   import ord #     = EF
+   08    81   src off = 0370   mod ord #   = 01   import ord #     = DD
+   08    81   src off = 0386   mod ord #   = 01   import ord #     = DD
+   08    01   src off = 03D3   mod ord #   = 01   import ord #     = 0101
+   08    01   src off = 0431   mod ord #   = 01   import ord #     = 0101
+   08    01   src off = 0613   mod ord #   = 01   import ord #     = 0119
+   08    01   src off = 06DB   mod ord #   = 01   import ord #     = 0162
+   08    01   src off = 06EA   mod ord #   = 01   import ord #     = 017A
+   08    81   src off = 06FF   mod ord #   = 01   import ord #     = E0
+   08    01   src off = 0813   mod ord #   = 01   import ord #     = 0163
+   08    01   src off = 0117   mod ord #   = 01   import ord #     = 015C
+   08    81   src off = 017F   mod ord #   = 01   import ord #     = EA
+   08    01   src off = 02D0   mod ord #   = 01   import ord #     = 012B
+   08    01   src off = 03C9   mod ord #   = 01   import ord #     = 012B
+   08    01   src off = 03ED   mod ord #   = 01   import ord #     = 0130
+   08    01   src off = 0784   mod ord #   = 01   import ord #     = 0130
 
                            Import Module Name Table                           
 ==============================================================================

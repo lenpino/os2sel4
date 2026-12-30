@@ -2,7 +2,8 @@
 
 Version 0.2 of the interpreter adds `DEL`, `REN`, `MD` and `RD`, and corrects BUG-025, BUG-026 and the three defects of I-15. It uses only calls that os2sel4 already has. The new binary replaces 0.1, so it needs one ArcaOS session.
 
-- **Status:** **approved** by the promoter on 30 December 2026, with I-20 (R2). R1 is implemented and waits for its review
+- **Status:** **approved** by the promoter on 30 December 2026, with I-20 (R2). R1 is implemented; its seven
+  precisions are approved, and the two corrections of its review wait for approval
   (`docs/investigacion/h10sh/2026-12-30-r1/README.md`).
 - **Base:** `main` at `d54e256`, with Spec SG closed.
 - **Decisions that apply:** D-04, D-96, D-186, D-293, D-328, D-334, D-336, D-337, D-341, D-348, D-350, D-352, D-353.
@@ -106,6 +107,7 @@ Version 0.1 cuts a command line at 512 bytes without a message [OBS]. With `DEL`
 
 - `new` is a name alone. If it has `\`, `/` or `:`, the command gives 87 and makes no call.
 - A `*` or `?` in either name gives 87.
+- 87 also for a first name that ends in `\`, `/` or `:`, and for a name, first or new, whose last component is exactly `.` or `..`. The rule looks at the whole component: `A.`, `..A` and `A..` are ordinary names (precision of R1, approved on 30 December 2026).
 - The interpreter builds the target with the directory of `old`: `REN E:\SUB\A.TXT B.TXT` calls `DosMove` with `E:\SUB\B.TXT`. Without this rule, `B.TXT` would be taken in the current directory.
 - So `REN` never asks for a move between directories, and does not depend on R3b.
 

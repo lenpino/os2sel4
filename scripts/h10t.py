@@ -55,7 +55,7 @@ ORACULO = R1 / "SH.TXT"
 # SHA-256 of the files that are not in SHA256.TXT of R1: PIPES.EXE of S0
 # (docs/investigacion/h7/2026-11-30-r4/os2sel4/sha256.txt) and the programs of
 # H10a (out/s0/h10a/, built by scripts/s0-build.sh).
-H10SH_SHA = "07459e4435566fff8258a74861a6d514c2d22fd0020556efc03be6681a631641"   # H10SH.EXE 0.2 (Spec H10SH, 6; D-355)
+H10SH_SHA = "4734bb2f781521afb34067964ca00b44c559dbc84938ea269c3a91d892d8b3db"   # H10SH.EXE 0.2 (Spec H10SH, 6; D-355)
 SHA_PROPIOS = {
     "PIPES.EXE": "d237a4af86f9ae2e477cb1585b9c4c67775284a8579bc83f90ebad3005ad3ee2",
     "H10AUNO.EXE": "8042208d5b4787cf86584f1857d15ec07fc2381b9248020496c6dc92bb188e2e",

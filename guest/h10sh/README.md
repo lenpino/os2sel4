@@ -53,11 +53,17 @@ of H10 that needs it. The output for 0.1 is in
   only normal files, goes on after 5, 32 and 206, and asks `(Y/N)?` when the
   last part is `*` or `*.*`. It asks before it opens the redirections of the
   command, so an `N` leaves nothing changed. `REN` builds the target with the
-  directory of the first name; a first name that ends in a separator, `:`,
-  `.` or `..` gives 87, because its target would be in another directory.
+  directory of the first name. A first name that ends in a separator or `:`
+  gives 87, and so does a name whose whole last component is `.` or `..`;
+  `A.` and `..A` are ordinary names.
+- **Refused arguments (criterion 6):** the arguments of an internal command
+  are checked before its redirections are applied, so a refused command makes
+  and empties no file.
 - **Output (4.6):** a write that fails, or that writes nothing, stops the
   command, and `H10SH: write: error N` appears after the redirection ends.
-  0 bytes without an error are reported as 112.
+  0 bytes without an error are reported as 112. After a partial write, a
+  Ctrl+C stops the output of a command before the next call. The prompt, the
+  echo and what goes to handle 2 are always finished.
 - **External programs (D-337, 3):** a name without `.` gets `.EXE`. A name
   with `\`, `/` or `:` is used as given. Otherwise `DosSearchPath` with
   `SEARCH_CUR_DIRECTORY` looks in the current directory and then in the

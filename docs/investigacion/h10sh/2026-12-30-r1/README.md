@@ -3,18 +3,20 @@
 30 December 2026. Base: `c012d98`. Spec: `docs/specs/H10SH.md`, section 4; D-355.
 
 **Summary.** `H10SH.EXE` 0.2 has `DEL`, `REN`, `MD` and `RD`, and the five defects are
-corrected. All the host tests pass, and `h10t`, `h10` and `h10ds` passed in B at the first
-attempt. The ArcaOS session (R3) and the closing runs (R4) are pending.
+corrected. The promoter reviewed the round and asked for two corrections, which are done
+(section 5) and give a new binary. The keyboard tests during `TYPE` and at the question of
+`DEL`, the ArcaOS session (R3) and the closing runs (R4) are pending.
 
 ## 1. Binary
 
 | | 0.1 | 0.2 |
 | --- | --- | --- |
-| SHA-256 | `1d8a36c5bc235995b15035f2f2ae2216fee265e084334a2d7688bade29817c17` | `07459e4435566fff8258a74861a6d514c2d22fd0020556efc03be6681a631641` |
+| SHA-256 | `1d8a36c5bc235995b15035f2f2ae2216fee265e084334a2d7688bade29817c17` | `4734bb2f781521afb34067964ca00b44c559dbc84938ea269c3a91d892d8b3db` |
 | Imports | 28 | 32: also 226, 259, 270 and 271 |
 
 - The Open Watcom of `toolchain.lock`, installed in the cloud, gives the registered SHA-256
   for the source of 0.1. So the environment builds the same bytes as the container of the iMac.
+- The first binary of this round, `07459e44…a631641`, is replaced by this one (section 5).
 - The inventory of D-328 is in `inventario/`. No import is absent or provisional in `api/`.
 - The SHA-256 is now written once, as `H10SH_SHA` of `scripts/h10t.py`. The three images use it.
 
@@ -32,7 +34,8 @@ part of `scripts/test-host.sh`. Its README explains the simulation.
   once, and nothing more is written (criterion 5).
 - **`DEL`.** 0, 1, 64, 65 and 200 files; errors 1, 5, 21, 32 and 206 in the middle; every
   answer to the question.
-- **Refused commands** make no call at all (criterion 6).
+- **Refused commands** make no call at all (criterion 6), and since the review they do not
+  apply their redirections either (section 5).
 
 ## 3. Images
 
@@ -41,8 +44,9 @@ part of `scripts/test-host.sh`. Its README explains the simulation.
 with `Y`, and the errors 2, 3, 5, 16, 18, 32, 87 and 251. Boot 2 lists what S4 left.
 `esperado/SH4.TXT` was written from section 5 of Spec SG, before any run.
 
-**Runs in B** (iMac, VMware Fusion, 30 December 2026, commit `6c343c3` without local changes;
-binary with the SHA-256 of section 1). Each one passed at the first attempt, without a `FALLA` line.
+**Runs in B with the first binary** (iMac, VMware Fusion, 30 December 2026, commit `6c343c3` without
+local changes; `07459e44…a631641`). Each one passed at the first attempt, without a `FALLA` line. They
+are not evidence of the binary of section 1: the three runs must be repeated with it.
 
 | Test | Result | Run, in `~/os2sel4/out/h10sh-r1/os2sel4` of the iMac |
 | --- | --- | --- |
@@ -60,12 +64,15 @@ The full volume in `h10t` is not here. It is left for R2, because its expected e
 
 ## 4. Precisions that the spec did not have
 
-None changes a rule of the spec. They are for the review.
+None changes a rule of the spec. The promoter approved the seven on 30 December 2026, and
+asked to make the second one precise.
 
 1. **The question of `DEL` comes before the redirections are opened.** So `DEL * > LOG` with
    `N` does not make or empty `LOG`, and the question and the echo of the answer stay on the console.
-2. **`REN` also refuses, with 87, a first name that ends in `\`, `/`, `:`, `.` or `..`, and the new
-   names `.` and `..`.** The target would be in another directory, which D-355 (3) forbids.
+2. **`REN` also refuses, with 87, a first name that ends in `\`, `/` or `:`, and a name, the first or
+   the new one, whose last component is exactly `.` or `..`.** The rule looks at the whole last
+   component. `E:\SUB\..` is refused; `A.`, `..A` and `A..` are ordinary names and go to `DosMove`. The
+   refused forms name no entry of the directory of the first name, where D-355 (3) keeps `REN`.
 3. **A signal between the echo and `DosDelete` stops also a `DEL` of one name.** The spec says it
    only for a pattern. `MD`, `RD`, `REN` and `CD` finish their only call.
 4. **A failed `DosRead` of the commands** gives `H10SH: read: error N` before the interpreter ends,
@@ -74,8 +81,32 @@ None changes a rule of the spec. They are for the review.
 6. **After Ctrl+C in a script, the next lines run,** as in 0.1. The spec asks that no line is lost.
 7. **A line that is too long** is echoed up to its byte 512, before the message.
 
-## 5. Not verified
+## 5. Corrections of the review
 
+The review of the promoter, on 30 December 2026, found two faults in commit `6c343c3`.
+
+1. **A refused command applied its redirections.** `REN A > KEEP` gave 87, but had already emptied
+   `KEEP`, against criterion 6. Now `accepts()` looks at the arguments of an internal command before
+   anything is opened. It covers the number of words of `DEL`, `REN`, `MD` and `RD`; the names of `REN`;
+   `TYPE` without a name; `SET` without a name or without room; and `DIR` with a name that is too long.
+2. **After a partial `DosWrite`, the rest was written without a look at the signal.** Now the output of
+   a command looks at it before each next call, and says `H10SH: interrupted` if something was left. The
+   exceptions are the prompt, the echo of a command and every text on handle 2, that is, the
+   diagnostics and the question of `DEL`: they are always finished.
+
+**Tests.** `refused_before_redirections` crosses 21 refused commands with five redirections over test
+files. No file is made, and the existing one keeps its bytes. `parts_and_signals` makes each write
+partial, with a signal at each point of the session, and checks that no write of the command starts
+after the signal. It does the same with a console that takes half of each write, and checks that the
+prompt, the echo and the diagnostics are whole. Both tests fail with the source of `6c343c3` and pass
+with the corrected one. `test/h10sh/` now makes 2 648 098 checks, with 0 failures.
+
+**What stays the same.** A command that is accepted and then fails, such as `TYPE` of a file that does
+not exist or a program that is not found, has already opened its redirections, as in 0.1.
+
+## 6. Not verified
+
+- By keyboard: Ctrl+C during `TYPE` and at the question of `DEL`. They have only the host tests.
 - The behaviour in ArcaOS of the new binary.
 - `scripts/ci.sh` as a whole. The cloud ran `scripts/test-host.sh` and the builds of the three images.
 - The closing run `scripts/ci.sh --run` asks for 30 GB free. The iMac had 9.6 GiB after these runs.

@@ -165,10 +165,20 @@ static int stopped;                  /* a signal left a part of the command undo
 
 /* --- Output ---------------------------------------------------------------- */
 
+/* 1 if a signal asks the command to stop; what comes next is not done. */
+static int stop(void)
+{
+    if (!interrupted)
+        return 0;
+    stopped = 1;
+    return 1;
+}
+
 /* Writes the n bytes of s, in more than one call after a part. A call that
  * writes nothing and gives no error, as a full FAT volume does, is
- * ERROR_DISK_FULL. */
-static APIRET write_all(ULONG h, const char *s, ULONG n)
+ * ERROR_DISK_FULL. With command 1, the output of a command, a signal stops
+ * before the next call; what put_raw and the diagnostics write is finished. */
+static APIRET write_all(ULONG h, const char *s, ULONG n, int command)
 {
     while (n != 0) {
         ULONG done = 0;
@@ -181,6 +191,8 @@ static APIRET write_all(ULONG h, const char *s, ULONG n)
             break;
         s += done;
         n -= done;
+        if (n != 0 && command && stop())
+            break;
     }
     return 0;
 }
@@ -189,16 +201,7 @@ static APIRET write_all(ULONG h, const char *s, ULONG n)
  * report a failure, so it is ignored. */
 static void put_raw(ULONG h, const char *s)
 {
-    write_all(h, s, strlen(s));
-}
-
-/* 1 if a signal asks the command to stop; what comes next is not done. */
-static int stop(void)
-{
-    if (!interrupted)
-        return 0;
-    stopped = 1;
-    return 1;
+    write_all(h, s, strlen(s), 0);
 }
 
 /* An APIRET 95 of a call is a signal, also if the handler did not see it. */
@@ -220,12 +223,12 @@ static void put_n(ULONG h, const char *s, ULONG n)
 {
     APIRET rc;
     if (h != 1) {
-        write_all(h, s, n);
+        write_all(h, s, n, 0);
         return;
     }
     if (!going())
         return;
-    rc = note_interrupt(write_all(h, s, n));
+    rc = note_interrupt(write_all(h, s, n, 1));
     if (rc == ERROR_INTERRUPT)
         stop();
     else
@@ -294,18 +297,23 @@ static const char *env_get(const char *name)
     return 0;
 }
 
-/* Removes name and, when value is not empty, appends NAME=value. Without room
- * for it, returns -1 and changes nothing (BUG-026). */
-static int env_set(const char *name, ULONG n, const char *value)
+/* 1 if env_set has room for name (n bytes) with value (BUG-026). */
+static int env_fits(const char *name, ULONG n, const char *value)
 {
-    char *e;
-    ULONG i, vn = strlen(value), kept = env_len;
+    const char *e;
+    ULONG vn = strlen(value), kept = env_len;
     for (e = env; *e; e += strlen(e) + 1)
         if (env_match(e, name, n))
             kept -= strlen(e) + 1;
-    if (vn != 0 && kept + n + vn + 3 > MAX_ENV)
-        return -1;
-    e = env;
+    return vn == 0 || kept + n + vn + 3 <= MAX_ENV;
+}
+
+/* Removes name and, when value is not empty, appends NAME=value, for which
+ * env_fits gave 1. */
+static void env_set(const char *name, ULONG n, const char *value)
+{
+    char *e = env;
+    ULONG i, vn = strlen(value);
     while (*e) {
         ULONG len = strlen(e) + 1;
         if (env_match(e, name, n)) {
@@ -317,14 +325,13 @@ static int env_set(const char *name, ULONG n, const char *value)
     if (env_len == 0)
         env[1] = 0;   /* an empty block is two zeros */
     if (vn == 0)
-        return 0;
+        return;
     for (i = 0; i < n; i++)
         env[env_len++] = (char)upper(name[i]);
     env[env_len++] = '=';
     memcpy(env + env_len, value, vn + 1);
     env_len += vn + 1;
     env[env_len] = 0;
-    return 0;
 }
 
 static void env_init(void)
@@ -549,6 +556,8 @@ static int apply(const SEGMENT *g, SAVED *in, SAVED *out)
 
 /* --- Internal commands ----------------------------------------------------- */
 
+/* The commands get arguments that accepts(), below, did not refuse. */
+
 /* Length of the first word of s (up to a space or the end). */
 static ULONG word_len(const char *s)
 {
@@ -634,10 +643,6 @@ static void cmd_dir(char *arg)
     APIRET rc;
     trim_end(arg);
     n = strlen(arg);
-    if (n + 3 > sizeof spec) {
-        error("DIR", arg, ERROR_FILENAME_EXCED_RANGE);
-        return;
-    }
     memcpy(spec, arg, n + 1);
     if (n == 0 || spec[n - 1] == '\\' || spec[n - 1] == ':')
         strcpy(spec + n, "*");
@@ -695,10 +700,6 @@ static void cmd_type(char *arg)
     ULONG fh, got;
     APIRET rc;
     trim_end(arg);
-    if (*arg == 0) {
-        error("TYPE", 0, ERROR_INVALID_PARAMETER);
-        return;
-    }
     if (stop())
         return;
     rc = open_in(arg, &fh);
@@ -730,8 +731,7 @@ static void cmd_set(char *arg)
             }
         return;
     }
-    if (eq == arg || env_set(arg, (ULONG)(eq - arg), eq + 1) != 0)
-        error("SET", arg, eq == arg ? ERROR_INVALID_PARAMETER : ERROR_NOT_ENOUGH_MEMORY);
+    env_set(arg, (ULONG)(eq - arg), eq + 1);
 }
 
 static void cmd_ver(void)
@@ -833,10 +833,6 @@ static void del_pattern(const char *spec)
 static void cmd_del(const char *arg)
 {
     APIRET rc;
-    if (count_words(arg) != 1) {
-        error("DEL", arg, ERROR_INVALID_PARAMETER);
-        return;
-    }
     if (stop())
         return;
     if (has_wildcard(arg)) {
@@ -848,45 +844,51 @@ static void cmd_del(const char *arg)
         error("DEL", arg, rc);
 }
 
-/* 1 for a last part that names no entry of its directory: empty, "." or "..". */
+/* 1 for a last part that names no entry of its directory: empty, or exactly
+ * "." or "..". A name that only ends in a dot, or starts with one, is a name. */
 static int no_entry(const char *s)
 {
     return s[0] == 0 || strcmp(s, ".") == 0 || strcmp(s, "..") == 0;
 }
 
-/* The new name goes in the directory of the old one, so this never asks for a
- * move between directories. */
-static void cmd_ren(const char *arg)
+/* Splits "old new" into old_path and file_path. The new name goes in the
+ * directory of the old one, so REN never asks for a move between directories.
+ * Returns 0, or the error of a command that is refused. */
+static char old_path[MAX_LINE + 1];
+
+static APIRET ren_paths(const char *arg)
 {
-    char old[MAX_LINE + 1];
     const char *new_name;
     ULONG n = word_len(arg);
-    APIRET rc = ERROR_INVALID_PARAMETER;
-    if (count_words(arg) == 2) {
-        memcpy(old, arg, n);
-        old[n] = 0;
-        new_name = skip_spaces((char *)arg + n);
-        if (!has_wildcard(arg) && last_part(new_name) == new_name && !no_entry(new_name)
-            && !no_entry(last_part(old))) {
-            rc = join(old, new_name, strlen(new_name));
-            if (rc == 0)
-                rc = DosMove(old, file_path);
-        }
-    }
+    if (count_words(arg) != 2 || has_wildcard(arg))
+        return ERROR_INVALID_PARAMETER;
+    memcpy(old_path, arg, n);
+    old_path[n] = 0;
+    new_name = skip_spaces((char *)arg + n);
+    if (last_part(new_name) != new_name || no_entry(new_name) || no_entry(last_part(old_path)))
+        return ERROR_INVALID_PARAMETER;
+    return join(old_path, new_name, strlen(new_name));
+}
+
+static void cmd_ren(const char *arg)
+{
+    APIRET rc = ren_paths(arg);
+    if (rc == 0)
+        rc = DosMove(old_path, file_path);
     if (rc != 0)
         error("REN", arg, rc);
 }
 
 static void cmd_md(const char *arg)
 {
-    APIRET rc = count_words(arg) != 1 ? ERROR_INVALID_PARAMETER : DosCreateDir(arg, 0);
+    APIRET rc = DosCreateDir(arg, 0);
     if (rc != 0)
         error("MD", arg, rc);
 }
 
 static void cmd_rd(const char *arg)
 {
-    APIRET rc = count_words(arg) != 1 ? ERROR_INVALID_PARAMETER : DosDeleteDir(arg);
+    APIRET rc = DosDeleteDir(arg);
     if (rc != 0)
         error("RD", arg, rc);
 }
@@ -894,6 +896,48 @@ static void cmd_rd(const char *arg)
 static int is_del(const char *s, ULONG n)
 {
     return word_is(s, n, "DEL") || word_is(s, n, "ERASE");
+}
+
+/* Looks at the arguments of the internal command s, before its redirections
+ * are applied: a refused command opens, makes and empties nothing (Spec H10SH,
+ * criterion 6). Returns 1, or 0 after the message. */
+static int accepts(const char *s)
+{
+    ULONG n = word_len(s);
+    const char *arg = skip_spaces((char *)s + n), *what = 0, *eq;
+    APIRET rc = 0;
+    if (word_is(s, n, "DIR")) {
+        what = "DIR";
+        if (strlen(arg) > MAX_PATH)   /* the buffer of cmd_dir */
+            rc = ERROR_FILENAME_EXCED_RANGE;
+    } else if (word_is(s, n, "TYPE")) {
+        what = "TYPE";
+        if (*arg == 0)
+            rc = ERROR_INVALID_PARAMETER;
+    } else if (word_is(s, n, "SET")) {
+        what = "SET";
+        eq = strchr(arg, '=');
+        if (eq == arg)
+            rc = ERROR_INVALID_PARAMETER;
+        else if (eq != 0 && !env_fits(arg, (ULONG)(eq - arg), eq + 1))
+            rc = ERROR_NOT_ENOUGH_MEMORY;
+    } else if (word_is(s, n, "REN") || word_is(s, n, "RENAME")) {
+        what = "REN";
+        rc = ren_paths(arg);
+    } else {
+        if (is_del(s, n))
+            what = "DEL";
+        else if (word_is(s, n, "MD") || word_is(s, n, "MKDIR"))
+            what = "MD";
+        else if (word_is(s, n, "RD") || word_is(s, n, "RMDIR"))
+            what = "RD";
+        if (what != 0 && count_words(arg) != 1)
+            rc = ERROR_INVALID_PARAMETER;
+    }
+    if (rc == 0)
+        return 1;
+    error(what, arg, rc);
+    return 0;
 }
 
 /* 1 if s names an internal command (that it then runs when run is 1). */
@@ -1090,7 +1134,7 @@ static int confirm(const SEGMENT *g, const char *cmd)
     ULONG n = word_len(cmd), before = signals;
     const char *arg = skip_spaces((char *)cmd + n), *last = last_part(arg);
     int r;
-    if (!is_del(cmd, n) || count_words(arg) != 1 || (strcmp(last, "*") != 0 && strcmp(last, "*.*") != 0))
+    if (!is_del(cmd, n) || (strcmp(last, "*") != 0 && strcmp(last, "*.*") != 0))
         return 1;
     if (g->in[0] != 0) {
         error("DEL", arg, ERROR_INVALID_PARAMETER);
@@ -1124,7 +1168,7 @@ static void run_one(SEGMENT *g)
     char *cmd = skip_spaces(g->cmd);
     if (*cmd == 0)
         return;
-    if (!confirm(g, cmd) || apply(g, &in, &out) != 0)
+    if (!accepts(cmd) || !confirm(g, cmd) || apply(g, &in, &out) != 0)
         return;
     if (!internal(cmd, 1)) {
         start(cmd, 0);

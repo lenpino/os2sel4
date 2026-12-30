@@ -70,6 +70,8 @@ static int sig_reads;                  /* a signal at a read of the script: 0 da
 static int sig_seen, sig_in_line;      /* delivered; since the line that runs was read */
 static int in_handler, awaited_after_signal;
 static ULONG file_writes, fail_at;     /* writes on a file by handle 1, and the one that fails */
+static ULONG after_signal;             /* writes of a command that start after a signal in its line */
+static int console_parts;              /* the console takes half of each write */
 static enum { F_ERROR, F_ZERO, F_PART, F_95 } fail_mode;
 static ULONG searches, find_pos;
 static char find_spec[600];
@@ -207,6 +209,8 @@ APIRET DosWrite(ULONG h, const void *b, ULONG n, ULONG *got)
 {
     HANDLE_ *x = &handles[h];
     APIRET rc = 0;
+    if (x->kind == H_FILE)
+        after_signal += sig_in_line;
     point();
     *got = n;
     if (x->kind == H_FILE) {
@@ -223,6 +227,8 @@ APIRET DosWrite(ULONG h, const void *b, ULONG n, ULONG *got)
     } else if (x->kind == H_OUT || x->kind == H_ERR) {
         char *t = x->kind == H_OUT ? out : err;
         ULONG *l = x->kind == H_OUT ? &out_len : &err_len;
+        if (console_parts)
+            n = *got = (n + 1) / 2;
         if (*l + n + 1 > (x->kind == H_OUT ? sizeof out : sizeof err) || all_len + n + 1 > sizeof all)
             abort();
         memcpy(t + *l, b, n);
@@ -234,7 +240,7 @@ APIRET DosWrite(ULONG h, const void *b, ULONG n, ULONG *got)
     } else
         rc = 6;
     point();
-    if (x->kind == H_OUT && n == 1 && *(const char *)b == ']')
+    if (x->kind == H_OUT && *got == 1 && *(const char *)b == ']')
         sig_in_line = 0;   /* the end of the prompt: what came before is of the line before */
     return rc;
 }
@@ -619,7 +625,7 @@ static void prepare(void)
         if (files[i].name[0] != 0)
             drop_file(&files[i]);
     sig_at = fail_at = read_error_at = 0;
-    sig_reads = 0;
+    sig_reads = console_parts = 0;
     find_next_rc = seek_rc = dup_rc = 0;
 }
 
@@ -634,7 +640,7 @@ static void session_n(const char *s, ULONG n)
     npositions = nprocs = started = waited = searches = 0;
     out_len = err_len = all_len = script_reads = script_pos = 0;
     out[0] = err[0] = all[0] = log_[0] = 0;
-    calls = file_writes = changes = disk_calls = 0;
+    calls = file_writes = changes = disk_calls = after_signal = 0;
     sig_seen = sig_in_line = awaited_after_signal = 0;
     script = s;
     script_len = n;
@@ -654,6 +660,7 @@ static void session_n(const char *s, ULONG n)
     for (i = 1; i <= nprocs; i++)
         CHECK(!procs[i].alive);
     CHECK(!awaited_after_signal);
+    CHECK_EQ(after_signal, 0);
 }
 
 static void session(const char *s)
@@ -957,11 +964,15 @@ static void ren_targets(void)
         {"E:/SUB/A.TXT\tB.TXT", "MOVE E:/SUB/A.TXT E:/SUB/B.TXT\n"},
         {"..\\A.TXT B.TXT", "MOVE ..\\A.TXT ..\\B.TXT\n"},
         {"E:\\SUB DIR2", "MOVE E:\\SUB E:\\DIR2\n"},
+        /* "." and ".." are refused only as a whole last part. */
+        {"A. B.", "MOVE A. B.\n"},
+        {"E:\\SUB\\..A ..B", "MOVE E:\\SUB\\..A E:\\SUB\\..B\n"},
+        {"A.. .B", "MOVE A.. .B\n"},
     };
     static const char *const bad[] = {
         "", "A.TXT", "A.TXT B.TXT C.TXT", "A.TXT E:B.TXT", "A.TXT \\B.TXT", "A.TXT SUB/B.TXT",
         "A.TXT ..\\B.TXT", "A*.TXT B.TXT", "A.TXT B?.TXT", "E:\\SUB\\ X", "E: X", ".. X", "E:\\SUB\\. X",
-        "A.TXT ..", "A.TXT .",
+        "A.TXT ..", "A.TXT .", ". X", "E:\\SUB\\.. X", "E:.. X",
     };
     static char s[700];
     ULONG i;
@@ -1059,6 +1070,119 @@ static void writes_that_fail(void)
                        : m == F_ZERO ? "H10SH: write: error 112\r\n" : "H10SH: interrupted\r\n");
                 CHECK(strcmp(err, msg) == 0);
             }
+    }
+}
+
+/* A refused command does not apply its redirections: the files of the test keep
+ * their bytes, and no file is made (criterion 6). */
+static void refused_before_redirections(void)
+{
+    static const char *const cmds[] = {
+        "DEL", "DEL A B", "ERASE A B", "DEL E:\\D\\* < E:\\T.TXT", "MD", "MD A B", "MKDIR A B", "RD", "RD A B", "RMDIR A B",
+        "REN", "REN E:\\T.TXT", "RENAME E:\\T.TXT A B", "REN E:\\T.TXT E:\\U.TXT", "REN E:\\T* U.TXT", "REN E:\\T.TXT ..",
+        "TYPE", "SET =A", "SET BIG=", "DIR ", "REN E:\\",
+    };
+    static const char *const redirs[] = {"> E:\\KEEP", ">> E:\\KEEP", "> E:\\NEW", ">> E:\\NEW", "< E:\\KEEP > E:\\NEW"};
+    static char s[900], fill[8000], big[300];
+    ULONG c, k, n = sizeof cmds / sizeof cmds[0];
+    char *initial[] = {fill, 0}, **previous = environ;
+    memset(fill, 'a', sizeof fill - 1);
+    fill[1] = '=';
+    memset(big, 'L', sizeof big - 1);
+    environ = initial;
+    for (c = 0; c < n; c++)
+        for (k = 0; k < 5; k++) {
+            FILE_ *f;
+            setup();
+            add_file("E:\\KEEP", 0x20, "keep", 4);
+            /* The last three have a long argument: no room (8), and 206 twice. */
+            sprintf(s, "%s%s%s %s\r\nECHO next\r\n", cmds[c], c >= n - 3 ? big : "", c == n - 1 ? "\\A X" : "", redirs[k]);
+            session(s);
+            CHECK_EQ(changes + disk_calls + file_writes, 0);
+            f = find_file("E:\\KEEP");
+            CHECK(f != 0 && f->len == 4 && memcmp(f->data, "keep", 4) == 0);
+            CHECK(find_file("E:\\NEW") == 0);
+            CHECK_EQ(times(err, "\r\n"), 1);
+            CHECK(strstr(err, c < n - 3 ? ": error 87\r\n" : c == n - 3 ? ": error 8\r\n" : ": error 206\r\n") != 0);
+            CHECK(said("\r\nnext\r\n"));
+        }
+    environ = previous;
+    /* Control: the same redirection of an accepted command empties the file. */
+    setup();
+    add_file("E:\\KEEP", 0x20, "keep", 4);
+    session("MD E:\\N > E:\\KEEP\r\n");
+    CHECK_EQ(find_file("E:\\KEEP")->len, 0);
+}
+
+/* A part of a write and a signal at every point: session() requires that no
+ * write of the command starts after the signal (D-355, 5). */
+static void parts_and_signals(void)
+{
+    static const char *const cmds[] = {"ECHO hola", "TYPE E:\\T.TXT", "DIR E:\\D", "VER", "CD"};
+    static char good[MAX_DATA];
+    char s[200], echo[60];
+    ULONG c, i, k, n, w, good_len, cut = 0;
+    for (c = 0; c < 5; c++) {
+        sprintf(s, "%s > E:\\OUT\r\nECHO next\r\n", cmds[c]);
+        setup();
+        session(s);
+        w = file_writes;
+        good_len = find_file("E:\\OUT")->len;
+        memcpy(good, find_file("E:\\OUT")->data, good_len);
+        for (k = 1; k <= w; k++) {
+            setup();
+            fail_at = k;
+            fail_mode = F_PART;
+            session(s);
+            n = calls;
+            for (i = 1; i <= n; i++) {
+                FILE_ *f;
+                setup();
+                fail_at = k;
+                fail_mode = F_PART;
+                sig_at = i;
+                session(s);
+                f = find_file("E:\\OUT");
+                CHECK(f != 0 && f->len <= good_len && memcmp(good, f->data, f->len) == 0);
+                /* Without a message, the output is whole. */
+                CHECK(f->len == good_len || said("H10SH: interrupted\r\n"));
+                CHECK(!said("H10SH: write"));
+                cut += file_writes == k && f->len < good_len;
+            }
+        }
+    }
+    /* A signal in the last write leaves nothing undone, so there is no message. */
+    for (i = n = 0; i <= n; i++) {
+        setup();
+        sig_at = i;   /* 0: no signal */
+        session("ECHO hola > E:\\OUT\r\n");
+        if (i == 0)
+            n = calls;
+        CHECK(!said("H10SH: interrupted") == (find_file("E:\\OUT") != 0 && find_file("E:\\OUT")->len == 6));
+    }
+    CHECK(cut != 0);   /* the signal came with the part, and the rest was not written */
+    /* The prompt, the echo and the diagnostics are finished, also after a signal. */
+    for (c = 0; c < 5; c++) {
+        static char whole[2000];
+        sprintf(s, "%s\r\nNOEXISTE\r\nECHO next\r\n", cmds[c]);
+        sprintf(echo, "[E:\\]%s\r\n", cmds[c]);
+        setup();
+        session(s);
+        strcpy(whole, all);
+        setup();
+        console_parts = 1;
+        session(s);
+        CHECK(strcmp(whole, all) == 0);
+        n = calls;
+        for (i = 1; i <= n; i++) {
+            setup();
+            console_parts = 1;
+            sig_at = i;
+            session(s);
+            CHECK(said(echo) && said("[E:\\]NOEXISTE\r\n") && said("[E:\\]ECHO next\r\n"));
+            CHECK(said("H10SH: cannot find NOEXISTE: error 2\r\n") || said("H10SH: interrupted\r\n"));
+            CHECK_EQ(times(err, "H10SH: "), times(err, "\r\n"));
+        }
     }
 }
 
@@ -1221,6 +1345,8 @@ int main(void)
     PRUEBA(ren_targets);
     PRUEBA(md_rd_and_word_counts);
     PRUEBA(writes_that_fail);
+    PRUEBA(refused_before_redirections);
+    PRUEBA(parts_and_signals);
     PRUEBA(signal_at_every_point);
     PRUEBA(signal_during_del);
     PRUEBA(signal_at_the_question);
