@@ -1,8 +1,7 @@
 # SB4: the baseline
 
 **Closed.** The promoter reviewed the round and accepted the baseline on 30 December 2026, with
-the decisions of D-356. SB2 still waits for the close
-and the approval of SB1.
+the decisions of D-356. SB2 still waits for the close and the approval of SB1.
 
 **Summary.** While one program writes or reads a file in a series of calls, another program
 of the same priority stops until the series ends: about 21 to 23 s in A. No goal of G1 to G4
@@ -94,8 +93,8 @@ The criterion asks that no phase be more than 2 % slower with the time stamps, i
   replace it.
 
 **Decided (D-356):** the baseline is accepted, the criterion stays as not met, and a cost of about
-1 % is written beside the times. No general correction is applied to them. The delays of section 1 are thousands of times larger than their limits,
-so this cost changes no verdict.
+1 % is written beside the times. No general correction is applied to them. The delays of
+section 1 are thousands of times larger than their limits, so this cost changes no verdict.
 
 ## 4. The other criteria
 
@@ -136,8 +135,8 @@ clock moves in steps of 2 ms, and not the operation [INF]. In B, G2a with DMA di
 the full result and the adjusted one; that is informative.
 
 **Decided (D-356):** 4 ms for both, as an experimental limit. The original 2 and 1 ms stay as
-architectural goals, subject to a future validation with more precise instruments. 4 ms is the smallest whole number of ms whose half is above the
-value without load of every boot of A, by the approved rule [CALC]. The difference between
+architectural goals, subject to a future validation with more precise instruments. 4 ms is
+the smallest whole number of ms whose half is above the value without load of every boot of A, by the approved rule [CALC]. The difference between
 boots, up to 0.23 ms, is then under 10 %.
 
 **The condition of G5.** The control shows that five pairs can move a phase by more than 4 %

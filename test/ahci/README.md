@@ -44,7 +44,8 @@ SB2.
 `scripts/test-ahci.sh --tcg` makes the disk again, runs the probe in QEMU without
 acceleration, and checks the record with `scripts/ahci_comprobar.py` and the SHA-256 of the
 disk. The result is functional only: no time is reported. The run is kept in
-`out/corridas/sb1/`.
+`out/corridas/sb1/`. On macOS, `scripts/test-ahci.sh A` does the same with hvf, and
+`scripts/test-ahci.sh B` in Fusion, with the disk on `sata0:0`.
 
 Architecture: the PCI ports, the time stamp counter and the calls to seL4 are in
 `arch/x86_64/`; `ahci.h` and `dma.c` do not depend on it (D-143).
