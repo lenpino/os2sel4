@@ -613,7 +613,14 @@ A defect of the tools: a false failure, not a defect of os2sel4.
   `gen_files_const.h` missing. The images rebuilt were `h8`, `h9`, `h9cm` and `i8`
   in A and in B, and `h10am`, `h10amd`, `h10bi`, `h10ds` and `h10mx` in B. The
   analysis then passed with no change in the code.
-- **Status:** open. `scripts/ci.sh` does not change.
+- **Fourth appearance:** 29 December 2026, R4 of Spec SG
+  (`docs/investigacion/sg/2026-12-29-sg-r4/README.md`).
+- **Detected before the run** (29 December 2026): `scripts/build.sh` keeps in every
+  `out/build-*` the fingerprint of the sources of the generated code, and
+  `scripts/ci.sh` does not start if a build that it does not redo has another one
+  (`compilaciones-antiguas` of `scripts/preflight.toml`). It prints the builds to
+  redo. The mitigation by hand is not needed any more.
+- **Status:** open. The analysis itself still reads every `out/build-*`.
 
 ## I-14. RF = 1 outside a REP at the gate of H10d, attributed to nested VT-x
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Local verification in one step (Spec SP, R0; D-145, D-185).
 #
-# Usage: scripts/ci.sh [--run] [--limpio]
+# Usage: scripts/ci.sh [--run] [--limpio] [--previa] [--commit REV]
+#                      [--aceptar ID=REASON]...
 #   (no options)  in the container: host tests (including the static
 #                 portability rule, the kal42 naming rule and stubgen) and
 #                 the builds of every image of A and B. From macOS it re-runs
@@ -17,6 +18,17 @@
 #                 generated code of out/gen and the build directory of every
 #                 suite that scripts/test-host.sh runs (the OUT of its
 #                 Makefile), so every step builds from scratch (D-245, 7).
+#   --previa      only checks the conditions of the run and ends
+#   --commit REV  the run is blocked if HEAD is not REV
+#   --aceptar ID=REASON  runs without the condition ID, if
+#                 scripts/preflight.toml allows it; the reason goes to the
+#                 summary
+#
+# Before the first step, scripts/preflight.py checks the conditions of
+# scripts/preflight.toml (sources, old builds, machine, tools): on the host
+# and in the container. If one that blocks does not hold, nothing starts,
+# out/ci stays as it was, the script says what was found and how to solve it,
+# and it exits with 3. The reports are out/previa/*.json, copied to out/ci/.
 #
 # Steps:
 #   test-host   scripts/test-host.sh
@@ -129,7 +141,8 @@
 # out/ci/<step>.log; with --run, the COM1 and COM2 logs of every test are
 # copied to out/ci/serial/<config>-<suite>.com1.log and .com2.log. At the end
 # it prints one line per step («ci: <step> ok|falla|omitido <seconds>») and
-# «ci: OK» or «ci: FALLA». Exits with 0 only if every step passed.
+# «ci: OK» or «ci: FALLA». Exits with 0 only if every step passed,
+# with 1 if a step failed and with 3 if the run was blocked before starting.
 #
 # I-8 (maintenance after D-342): after run-A and run-B, every line
 # «time: medida tarde …» of the COM2 logs of the step (a wait of the time
@@ -153,14 +166,34 @@ source "$(dirname "$0")/common.sh"
 
 RUN=0
 LIMPIO=()
-for arg in "$@"; do
-    case "$arg" in
-        --run) in_container && die "--run corre en macOS (QEMU con hvf y VMware Fusion)"; RUN=1 ;;
-        --limpio) LIMPIO=(--limpio) ;;
-        *) die "opción desconocida «$arg» (use --run, --limpio u omítalas)" ;;
+SOLO_PREVIA=0
+PREVIA=()   # the options that scripts/preflight.py also takes
+ARGS=("$@")
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --run) in_container && die "--run corre en macOS (QEMU con hvf y VMware Fusion)"; RUN=1; PREVIA+=(--run) ;;
+        --limpio) LIMPIO=(--limpio); PREVIA+=(--limpio) ;;
+        --previa) SOLO_PREVIA=1 ;;
+        --commit | --aceptar)
+            [ $# -ge 2 ] || die "$1 requiere un valor"
+            PREVIA+=("$1" "$2"); shift ;;
+        *) die "opción desconocida «$1» (use --run, --limpio, --previa, --commit, --aceptar u omítalas)" ;;
     esac
+    shift
 done
-[ "$RUN" = 1 ] || container_exec "$0" "$@"
+set -- ${ARGS[@]+"${ARGS[@]}"}
+
+# The conditions of a valid run (scripts/preflight.toml). Outside the container
+# the ones of the container are checked too, before anything else runs: with
+# --run here; without it, by this same script when it runs again in there.
+PREVIA=(python3 -I scripts/preflight.py ${PREVIA[@]+"${PREVIA[@]}"})
+(cd "$ROOT" && "${PREVIA[@]}") || exit $?
+if [ "$RUN" = 1 ]; then
+    container_run "${PREVIA[@]}" || exit $?
+else
+    container_exec "$0" "$@"
+fi
+[ "$SOLO_PREVIA" = 0 ] || exit 0
 
 VARIANTS_A=(s1 s3 s5 s7 s8 s9 st s10n s11n s12n h6s h8v h8t h9a h9bn h9cn h10bn h10cn h10dn)
 VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n s12 s12n h5 n4 h6s h6 h6b h6ba h6bm h6bk h7 h7m h7b h8i h9a h9b h9bn h9c h9cn h10a h10b h10bn h10c h10cn h10dc h10dn h10de h10t h10)
@@ -173,6 +206,7 @@ STEPS=(test-host build-A build-B analisis arquitectura)
 CI_DIR="$ROOT/out/ci"
 rm -rf "$CI_DIR"
 mkdir -p "$CI_DIR"
+for f in "$ROOT"/out/previa/*.json; do cp "$f" "$CI_DIR/previa-$(basename "$f")"; done
 
 # D-245, 7: --limpio also starts the host tests from scratch. Their build
 # directories are the OUT of the Makefile of every suite of test-host.sh; the
@@ -281,6 +315,9 @@ run_step() {
 }
 
 declare -a SUMMARY
+while IFS= read -r line; do
+    SUMMARY+=("$line")
+done < <(cat "$ROOT"/out/previa/*.resumen)
 failed=0
 for step in "${STEPS[@]}"; do
     if [ "$failed" = 1 ]; then
@@ -316,6 +353,8 @@ done
 printf '%s\n' "${SUMMARY[@]}" | tee "$CI_DIR/resumen.txt"
 if [ "$failed" = 1 ]; then
     echo "ci: FALLA" | tee -a "$CI_DIR/resumen.txt"
+    echo "Si la causa no es el producto (equipo, fuentes, caché, dependencia), agregue a"
+    echo "scripts/preflight.toml la condición que la habría detectado antes de empezar."
     exit 1
 fi
 echo "ci: OK" | tee -a "$CI_DIR/resumen.txt"

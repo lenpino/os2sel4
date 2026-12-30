@@ -141,6 +141,22 @@
   commit que cierre un requisito, y `scripts/ci.sh --run` (desde macOS, con
   las pruebas de integración en QEMU y VMware Fusion) al cerrar una spec. La
   salida de cada paso queda en `out/ci/`.
+- Verificación previa: `scripts/ci.sh` comprueba antes de empezar las
+  condiciones de `scripts/preflight.toml` (fuentes, compilaciones antiguas,
+  equipo y herramientas). Si una no se cumple, no corre nada y sale con
+  código 3, que no es una falla del producto.
+  - Pasa siempre `--commit <commit>` con el que quieres probar. Para comprobar
+    sin correr: `scripts/ci.sh --previa`, con las mismas opciones.
+  - Si se bloquea, sigue los pasos que imprime (también en
+    `out/previa/*.json`) y repite la orden. Resuélvelo sin preguntar cuando
+    diga «lo resuelve: el agente». No la esquives llamando a los pasos por
+    separado, ni borres trabajo sin commit, ramas o `git stash`.
+  - `--aceptar` con una condición que dice «autorización expresa del usuario»
+    exige esa autorización para esa corrida. Las condiciones aceptadas salen
+    en el resumen: cítalas en el informe.
+  - Si una corrida falla por algo ajeno al producto que la verificación no
+    detectó, agrega la condición a `scripts/preflight.toml` antes de repetirla.
+    El encabezado del archivo explica cómo.
 - Language: since 11 December 2026, the project documentation is written in
   English: `docs/`, specs, READMEs, reports and commit messages. Code
   comments have been in English since 17 October 2026. The conversation
