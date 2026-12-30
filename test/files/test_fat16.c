@@ -262,7 +262,7 @@ static enum os_status abrir(uint32_t h, const char *ruta, uint32_t d, uint32_t m
     os_objid_t obj;
     uint32_t der, acc;
 
-    return files_abrir(&fs, P1, hd(h), ruta, (uint32_t)strlen(ruta), d, modo, 0, &obj, &der, &acc);
+    return files_abrir(&fs, P1, hd(h), ruta, (uint32_t)strlen(ruta), d, modo, 0, 0, &obj, &der, &acc);
 }
 
 static enum os_status existe(const char *ruta)

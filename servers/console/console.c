@@ -449,8 +449,8 @@ enum os_status kal42_ipc_objref_drop_all(const struct gen_caller *caller, os_pro
 
 /* Spec S12, R2 (D-256): there is nothing to open here. */
 enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, uint32_t flags,
-                                     uint32_t mode, os_size_t cbfile, const uint8_t *name, uint32_t name_len,
-                                     os_objid_t *obj, uint32_t *rights, uint32_t *action)
+                                     uint32_t mode, os_size_t cbfile, uint32_t refuse_attrs, const uint8_t *name,
+                                     uint32_t name_len, os_objid_t *obj, uint32_t *rights, uint32_t *action)
 {
     (void)caller;
     (void)proc;
@@ -458,6 +458,7 @@ enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_
     (void)flags;
     (void)mode;
     (void)cbfile;
+    (void)refuse_attrs;
     (void)name;
     (void)name_len;
     (void)obj;
@@ -640,6 +641,31 @@ enum os_status kal42_ipc_io_query(const struct gen_caller *caller, os_handle_t h
     *class = CLASE_DISPOSITIVO;
     *flags = FLAG_CARACTERES | FLAG_SALIDA | FLAG_ENTRADA;
     return OS_OK;
+}
+
+/* Spec SG, R2 (D-352): the console has no metadata of a file. */
+enum os_status kal42_ipc_io_stat(const struct gen_caller *caller, os_handle_t h, uint32_t *attr, uint32_t *valid,
+                                 uint64_t *size, uint64_t *allocated, uint64_t *created, uint64_t *accessed,
+                                 uint64_t *written)
+{
+    enum os_status st = validar(caller, h, 0);
+
+    *attr = *valid = 0;
+    *size = *allocated = *created = *accessed = *written = 0;
+    return st != OS_OK ? st : OS_NOT_SUPPORTED;
+}
+
+enum os_status kal42_ipc_io_set_stat(const struct gen_caller *caller, os_handle_t h, uint32_t mask, uint32_t attr,
+                                     uint64_t created, uint64_t accessed, uint64_t written)
+{
+    enum os_status st = validar(caller, h, 0);
+
+    (void)mask;
+    (void)attr;
+    (void)created;
+    (void)accessed;
+    (void)written;
+    return st != OS_OK ? st : OS_NOT_SUPPORTED;
 }
 
 /* --- text: the session (Spec H6, R5; D-263, D-271) ------------------------------------- */

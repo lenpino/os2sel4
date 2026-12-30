@@ -67,6 +67,9 @@ wasm -q -fo="$OUT/xcptasm.o" "$ROOT/guest/doscalls/xcptasm.asm"
 $WCC -fo="$OUT/senales.o" "$ROOT/guest/doscalls/senales.c"   # Spec H7b, R4: 378
 $WCC -wx -we -fo="$OUT/dirs.o" "$ROOT/guest/doscalls/dirs.c"   # Spec H10, H10b: 255, 264, 265, 274
 $WCC -wx -we -fo="$OUT/searchp.o" "$ROOT/guest/doscalls/searchp.c"   # Spec H10, H10b: 228
+# Spec SG, R2: 110, 223, 259 and 279, and the conversion module that os2 also uses.
+$WCC -wx -we -I"$ROOT/lib/os2name" -I"$GEN/include" -fo="$OUT/fileman.o" "$ROOT/guest/doscalls/fileman.c"
+$WCC -wx -we -I"$ROOT/lib/os2name" -I"$GEN/include" -fo="$OUT/os2stat.o" "$ROOT/lib/os2name/os2stat.c"
 cat > "$OUT/doscalls.lnk" <<LNK
 system os2v2_dll
 $DLL_OPTS
@@ -81,6 +84,8 @@ file $OUT/xcptasm.o
 file $OUT/senales.o
 file $OUT/dirs.o
 file $OUT/searchp.o
+file $OUT/fileman.o
+file $OUT/os2stat.o
 @$GEN/guest/doscalls_exports.lnk
 @$ROOT/guest/doscalls/privadas.lnk
 LNK

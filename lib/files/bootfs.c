@@ -78,8 +78,8 @@ static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct fil
         e->attr = BOOTFS_ATTR;
         e->size = c.size;
         e->allocated = c.size;
-        e->date = 0;
-        e->time = 0;
+        e->valid = 0;
+        e->written = 0;
         e->name_len = (uint32_t)c.name_len;
         for (i = 0; i < e->name_len; i++)
             e->name[i] = c.name[i];
@@ -87,6 +87,18 @@ static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct fil
         *end = 0;
         break;
     }
+    return OS_OK;
+}
+
+/* pfs.h (Spec SG, R2): what list shows of the file; the archive gives no time. */
+static enum os_status stat(void *ctx, uint32_t id, struct files_stat *s)
+{
+    struct cpio_entry e;
+
+    s->attr = BOOTFS_ATTR;
+    s->valid = 0;
+    s->size = s->allocated = entrada(ctx, id, &e) ? e.size : 0;
+    s->created = s->accessed = s->written = 0;
     return OS_OK;
 }
 
@@ -129,6 +141,9 @@ void files_bootfs_pfs(struct files_bootfs *b, struct files_pfs *pfs)
     pfs->unit = 1u;   /* read-only: it never grows a file */
     pfs->buscar = buscar;
     pfs->crear = 0;
+    pfs->make_dir = 0;
+    pfs->empty = 0;
+    pfs->parent = 0;   /* only the root */
     pfs->quitar = 0;
     pfs->tam = tam;
     pfs->leer = leer;
@@ -137,5 +152,9 @@ void files_bootfs_pfs(struct files_bootfs *b, struct files_pfs *pfs)
     pfs->escribir = 0;
     pfs->libre = libre;
     pfs->list = list;
+    pfs->stat = stat;
+    pfs->can_unlink = 0;   /* read-only: no file is removed */
+    pfs->rename = 0;
+    pfs->set_stat = 0;
     pfs->release = 0;   /* an offset in the archive stays valid */
 }

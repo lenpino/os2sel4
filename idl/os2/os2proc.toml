@@ -599,3 +599,96 @@ errors = []
 in = [
   { name = "signal", type = "u32" },
 ]
+
+# --- File management (Spec SG, R2; D-352) ------------------------------------
+# DosDelete and DosForceDelete: os2 resolves the name of the program and
+# files removes the file. DOSCALLS gives the length of the name
+# (guest/doscalls/fileman.c). The APIRETs are those of ArcaOS (Spec SG, 5).
+[[op]]
+name = "delete_file"
+id = 31
+reply = true
+errors = ["ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED", "ERROR_NOT_DOS_DISK",
+          "ERROR_SHARING_VIOLATION", "ERROR_INVALID_NAME", "ERROR_FILENAME_EXCED_RANGE"]
+in = [
+  { name = "name", type = "bytes", max = 260 },
+]
+
+# DosQueryPathInfo: the metadata of files.stat in record, 48 bytes
+# little-endian with the layout of FILE_STAT (api/doscalls.toml), the same
+# that io.stat gives for a handle. DOSCALLS checks the level and the buffer,
+# and converts the times and the attributes (lib/os2name/os2stat).
+[[op]]
+name = "stat_path"
+id = 32
+reply = true
+errors = ["ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND", "ERROR_INVALID_ACCESS", "ERROR_INVALID_DRIVE",
+          "ERROR_NOT_DOS_DISK", "ERROR_SHARING_VIOLATION", "ERROR_INVALID_NAME", "ERROR_FILENAME_EXCED_RANGE",
+          "ERROR_INVALID_PATH"]
+in = [
+  { name = "name", type = "bytes", max = 260 },
+]
+out = [
+  { name = "record", type = "bytes", max = 48 },
+]
+
+# DosMove (Spec SG, R3): os2 resolves the two names, which are of the same
+# drive or give 17, and files renames the file or directory (files.rename), only
+# inside its directory. ERROR_INVALID_FUNCTION, provisional: another directory
+# (R3b). ERROR_DIRECTORY_IN_CDS: a process has its current directory in the
+# directory or below it. ERROR_CIRCULARITY_REQUESTED: a directory into itself. The
+# APIRETs are those of ArcaOS (Spec SG, 5).
+[[op]]
+name = "move_file"
+id = 33
+reply = true
+errors = ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED",
+          "ERROR_NOT_SAME_DEVICE", "ERROR_NOT_DOS_DISK", "ERROR_SHARING_VIOLATION", "ERROR_FILENAME_EXCED_RANGE",
+          "ERROR_CIRCULARITY_REQUESTED", "ERROR_DIRECTORY_IN_CDS"]
+in = [
+  { name = "old", type = "bytes", max = 260 },
+  { name = "new", type = "bytes", max = 260 },
+]
+
+# DosSetPathInfo (Spec SG, R3): files.set_stat over the resolved name. record
+# is FILE_CHANGE of api/doscalls.toml, 32 bytes little-endian: what changes and
+# its neutral values, which DOSCALLS checked and converted. The request is a
+# user of the file that lets nobody read or write it, as in ArcaOS: any open
+# file gives 32.
+[[op]]
+name = "set_path"
+id = 34
+reply = true
+errors = ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED",
+          "ERROR_INVALID_ACCESS", "ERROR_INVALID_DRIVE", "ERROR_NOT_DOS_DISK", "ERROR_SHARING_VIOLATION",
+          "ERROR_INVALID_PARAMETER", "ERROR_INVALID_NAME", "ERROR_FILENAME_EXCED_RANGE", "ERROR_INVALID_PATH"]
+in = [
+  { name = "name",   type = "bytes", max = 260 },
+  { name = "record", type = "bytes", max = 32 },
+]
+
+# DosCreateDir (Spec SG, R4): files.make_dir over the resolved name.
+# ERROR_INVALID_FUNCTION, provisional: a volume without directories (C:). The
+# APIRETs are those of ArcaOS (Spec SG, 5); ERROR_DISK_FULL is inferred.
+[[op]]
+name = "create_dir"
+id = 35
+reply = true
+errors = ["ERROR_INVALID_FUNCTION", "ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED", "ERROR_NOT_DOS_DISK",
+          "ERROR_SHARING_VIOLATION", "ERROR_CANNOT_MAKE", "ERROR_DISK_FULL", "ERROR_FILENAME_EXCED_RANGE"]
+in = [
+  { name = "name", type = "bytes", max = 260 },
+]
+
+# DosDeleteDir (Spec SG, R4): files.remove_dir over the resolved name.
+# ERROR_CURRENT_DIRECTORY: it is the current directory of a process, of this one
+# or of another, in any drive.
+[[op]]
+name = "delete_dir"
+id = 36
+reply = true
+errors = ["ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED", "ERROR_CURRENT_DIRECTORY", "ERROR_NOT_DOS_DISK",
+          "ERROR_FILENAME_EXCED_RANGE"]
+in = [
+  { name = "name", type = "bytes", max = 260 },
+]

@@ -36,6 +36,8 @@ enum files_medida_op { MEDIDA_OPEN = 0, MEDIDA_READ = 1, MEDIDA_WRITE = 2, MEDID
 
 /* 1 if the path is /disk or under it. */
 int files_disco_ruta(const uint8_t *nombre, uint32_t largo);
+/* 1 if the hold is of a file or directory of disk (Spec SG, R4). */
+int files_disco_hold(const struct files_fs *fs, uint32_t hold);
 /* 1 if the handle h of the process pid refers to a file of disk. */
 int files_disco_handle(const struct files_fs *fs, uint32_t pid, os_handle_t h);
 /* Records the cycles of one request; op is an enum files_medida_op. */

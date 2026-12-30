@@ -31,6 +31,9 @@ wasm -q -fo="$DLL_DIR/xcptasm.o" "$ROOT/guest/doscalls/xcptasm.asm"
 wcc386 -q -bt=os2 -zl -s -ox -fo="$DLL_DIR/senales.o" "$ROOT/guest/doscalls/senales.c"   # Spec H7b, R4: 378
 wcc386 -q -bt=os2 -zl -s -ox -wx -we -fo="$DLL_DIR/dirs.o" "$ROOT/guest/doscalls/dirs.c"   # Spec H10, H10b: 255, 264, 265, 274
 wcc386 -q -bt=os2 -zl -s -ox -wx -we -fo="$DLL_DIR/searchp.o" "$ROOT/guest/doscalls/searchp.c"   # Spec H10, H10b: 228
+# Spec SG: 110, 223, 259 and 279 (R2), 218, 219 and 271 (R3), and the conversion module that os2 also uses.
+wcc386 -q -bt=os2 -zl -s -ox -wx -we -I"$ROOT/lib/os2name" -I"$GEN/include" -fo="$DLL_DIR/fileman.o" "$ROOT/guest/doscalls/fileman.c"
+wcc386 -q -bt=os2 -zl -s -ox -wx -we -I"$ROOT/lib/os2name" -I"$GEN/include" -fo="$DLL_DIR/os2stat.o" "$ROOT/lib/os2name/os2stat.c"
 # Own base and internal fixups kept, without flag 10h (Spec S6a, R5; D-70):
 # the base is documented in guest/doscalls/README.md.
 DOSCALLS_BASE=${DOSCALLS_BASE:-0x1C000000}
@@ -50,6 +53,8 @@ file $DLL_DIR/xcptasm.o
 file $DLL_DIR/senales.o
 file $DLL_DIR/dirs.o
 file $DLL_DIR/searchp.o
+file $DLL_DIR/fileman.o
+file $DLL_DIR/os2stat.o
 @$GEN/guest/doscalls_exports.lnk
 LNK
 wlink @"$DLL_DIR/doscalls.lnk"

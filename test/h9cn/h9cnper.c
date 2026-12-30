@@ -9,12 +9,20 @@
  * with NATIVE_CLIENT "h10bnc" and NATIVE_PREFIX "H10BN" (test/h10bn/), and
  * the image h10cn with NATIVE_CLIENT "h10cnc", NATIVE_PREFIX "H10CN" and
  * NATIVE_RIGHTS with the READ right, for its reader (Spec H10, H10c;
- * test/h10cn/).
+ * test/h10cn/). The image sgn adds NATIVE_HOLD and NATIVE_SEARCH, two
+ * directories that the personality holds for the client, as os2 does for an
+ * OS/2 process (Spec SG, R4; test/sgn/): the first one protected, so that the
+ * client cannot remove it, and the second one for a search, which finds nothing
+ * after the client removed it and made another one with its name.
  */
 
 #include <sel4/sel4.h>
 
 #include "gen_cspace.h"
+#ifdef NATIVE_HOLD
+#include "gen_files_client.h"
+#include "gen_files_const.h"
+#endif
 #include "gen_objects_client.h"
 #include "gen_proc_client.h"
 #include "gen_task_client.h"
@@ -56,6 +64,35 @@ static void exigir(const char *paso, uint32_t st, uint32_t esperado)
         falla(paso, st);
 }
 
+#ifdef NATIVE_HOLD
+static uint32_t held, search;
+
+static uint32_t hold(os_procid_t proc, const char *dir, uint32_t len, uint32_t mode)
+{
+    uint32_t h = 0;
+    uint64_t file = 0, size = 0;
+
+    exigir("files.hold", gen_files_hold(GEN_SERVER_FILES, proc, mode, dir, len, &h, &file, &size), OS_OK);
+    return h;
+}
+
+/* After the client: the search does not move to the new directory, and what no hold protects can be removed. */
+static void check_holds(os_procid_t proc)
+{
+    char name[16];
+    uint32_t next = 0, end = 0, attr = 0, valid = 0, len = 0;
+    uint64_t size = 0, allocated = 0, written = 0;
+
+    exigir("files.list", gen_files_list(GEN_SERVER_FILES, proc, search, 0, 0, 0, &next, &end, &attr, &size, &allocated,
+                                        &valid, &written, name, sizeof name, &len), OS_OK);
+    exigir("search end", end, 1);
+    exigir("files.release", gen_files_release(GEN_SERVER_FILES, proc, search), OS_OK);
+    exigir("files.release again", gen_files_release(GEN_SERVER_FILES, proc, search), OS_NOT_FOUND);
+    exigir("files.release", gen_files_release(GEN_SERVER_FILES, proc, held), OS_OK);
+    exigir("files.remove_dir", gen_files_remove_dir(GEN_SERVER_FILES, NATIVE_HOLD, sizeof NATIVE_HOLD - 1), OS_OK);
+}
+#endif
+
 int main(void)
 {
     static const char imagen[] = NATIVE_CLIENT;
@@ -75,6 +112,10 @@ int main(void)
                                                   os_objid(OBJ_CONSOLA), NATIVE_RIGHTS, 0, &h),
            OS_OK);
     exigir("task.create_thread", gen_task_create_thread(proc, 1, PRIO_NATIVO), OS_OK);
+#ifdef NATIVE_HOLD
+    held = hold(proc, NATIVE_HOLD, sizeof NATIVE_HOLD - 1, GEN_FILES_HOLD_DIRECTORY);
+    search = hold(proc, NATIVE_SEARCH, sizeof NATIVE_SEARCH - 1, GEN_FILES_HOLD_SEARCH);
+#endif
     exigir("task.start_thread", gen_task_start_thread(proc, 1), OS_OK);
     /* Polls: no seL4_Wait here (A3 of docs/reglas-arquitectura.toml). */
     for (;;) {
@@ -86,6 +127,9 @@ int main(void)
     if (os_procid_v(fproc) != os_procid_v(proc) || ftid != 1 || ftipo != seL4_Fault_VMFault ||
         os_vaddr_v(dir) != H9CN_DIR_FALLO)
         falla("fault", (uint64_t)ftipo << 32 | ftid);
+#ifdef NATIVE_HOLD
+    check_holds(proc);
+#endif
     exigir("proc.terminate", gen_proc_terminate(proc, MOTIVO_FAULT, ftipo), OS_OK);
     gen_time_wait_for(os_duration(100u * UN_MS));
     kal42_puts(NATIVE_PREFIX " OK " OS2SEL4_CONFIG "\n");

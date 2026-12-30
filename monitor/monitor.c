@@ -960,6 +960,16 @@ bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out)
 }
 
 /*
+ * Conversion monitor.replace_refusal (Spec SG, R3; D-352, 12): ulAttribute of
+ * DosOpen to refuse_attrs of objref.open.
+ */
+bool gen_monitor_replace_refusal(uint32_t attribute, gen_word_t *out)
+{
+    *out = os2name_replace_refusal(attribute);
+    return true;
+}
+
+/*
  * Conversion monitor.dup_target (Spec H7, R3; D-287, 4): the target of
  * DosDupHandle, 0xFFFF and 0xFFFFFFFF ask for a new handle.
  */

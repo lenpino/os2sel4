@@ -136,8 +136,9 @@ enum os_status kal42_ipc_objref_drop_all(const struct gen_caller *caller, os_pro
 }
 
 enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_t proc, os_handle_t h,
-                                     uint32_t disposition, uint32_t mode, os_size_t cbfile, const uint8_t *name,
-                                     uint32_t name_len, os_objid_t *obj, uint32_t *rights, uint32_t *action)
+                                     uint32_t disposition, uint32_t mode, os_size_t cbfile, uint32_t refuse_attrs,
+                                     const uint8_t *name, uint32_t name_len, os_objid_t *obj, uint32_t *rights,
+                                     uint32_t *action)
 {
     (void)caller;
     (void)proc;
@@ -145,6 +146,7 @@ enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_
     (void)disposition;
     (void)mode;
     (void)cbfile;
+    (void)refuse_attrs;
     (void)name;
     (void)name_len;
     (void)obj;
@@ -250,6 +252,35 @@ enum os_status kal42_ipc_io_query(const struct gen_caller *caller, os_handle_t h
     *class = PIPES_CLASE;
     *flags = lado == PIPES_LECTURA ? PIPES_FLAG_ENTRADA : PIPES_FLAG_SALIDA;
     return OS_OK;
+}
+
+/* Spec SG, R2 (D-352): a pipe has no metadata of a file. */
+enum os_status kal42_ipc_io_stat(const struct gen_caller *caller, os_handle_t h, uint32_t *attr, uint32_t *valid,
+                                 uint64_t *size, uint64_t *allocated, uint64_t *created, uint64_t *accessed,
+                                 uint64_t *written)
+{
+    uint32_t rights, lado;
+
+    *attr = *valid = 0;
+    *size = *allocated = *created = *accessed = *written = 0;
+    if (!es_proceso(caller) || pipes_ref_de(&pipes, caller->pid, h, &rights, &lado) != OS_OK)
+        return OS_INVALID_HANDLE;
+    return OS_NOT_SUPPORTED;
+}
+
+enum os_status kal42_ipc_io_set_stat(const struct gen_caller *caller, os_handle_t h, uint32_t mask, uint32_t attr,
+                                     uint64_t created, uint64_t accessed, uint64_t written)
+{
+    uint32_t rights, lado;
+
+    (void)mask;
+    (void)attr;
+    (void)created;
+    (void)accessed;
+    (void)written;
+    if (!es_proceso(caller) || pipes_ref_de(&pipes, caller->pid, h, &rights, &lado) != OS_OK)
+        return OS_INVALID_HANDLE;
+    return OS_NOT_SUPPORTED;
 }
 
 /* --- xfer and proclife (D-223 in full; D-295, 2 and 3) ---------------------------------- */

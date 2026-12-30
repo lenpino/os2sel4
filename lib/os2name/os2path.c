@@ -129,7 +129,7 @@ enum os2name_motivo os2path_resolve(const struct os2path_map *map, const struct 
         if (use == OS2PATH_FILE || use == OS2PATH_PATTERN)
             return OS2NAME_VACIO;
         if (n == 0)
-            return OS2NAME_RUTA;
+            return use == OS2PATH_OBJECT ? OS2NAME_VACIO : OS2NAME_RUTA;
         *out_len = k;
         return OS2NAME_OK;
     }
@@ -141,7 +141,7 @@ enum os2name_motivo os2path_resolve(const struct os2path_map *map, const struct 
         last = end == n;
         for (i = start; i < end; i++) {
             if (in[i] == '*' || in[i] == '?') {
-                if (use == OS2PATH_FILE)
+                if (use == OS2PATH_FILE || use == OS2PATH_OBJECT)
                     return OS2NAME_COMODIN;   /* any position, as os2name_canonico (Spec S12, R4) */
                 if (!last || use == OS2PATH_DIRECTORY)
                     return OS2NAME_RUTA;      /* inferred, not observed */
@@ -157,10 +157,15 @@ enum os2name_motivo os2path_resolve(const struct os2path_map *map, const struct 
         if (last)
             break;
     }
-    if (use != OS2PATH_DIRECTORY && k == 3)
+    if (use != OS2PATH_DIRECTORY && use != OS2PATH_OBJECT && k == 3)
         return OS2NAME_VACIO;   /* «X:\SUB\..»-like names of a pattern that end at the root */
     *out_len = k;
     return OS2NAME_OK;
+}
+
+int os2path_is_device(const char *in, uint32_t n)
+{
+    return n == 3 && upper(in[0]) == 'C' && upper(in[1]) == 'O' && upper(in[2]) == 'N';
 }
 
 uint32_t os2path_to_neutral(const struct os2path_map *map, const char *full, uint32_t len, char *out)
@@ -188,6 +193,49 @@ uint32_t os2path_to_neutral(const struct os2path_map *map, const char *full, uin
             out[k++] = full[i] == '\\' ? '/' : full[i];
     }
     return k;
+}
+
+/* The bytes of the component of p that starts at i, without one dot at its end; *next is after its «/». */
+static uint32_t component(const char *p, uint32_t len, uint32_t i, uint32_t *next)
+{
+    uint32_t e = i;
+
+    while (e < len && p[e] != '/')
+        e++;
+    *next = e + 1;
+    return e > i && p[e - 1] == '.' ? e - 1 - i : e - i;
+}
+
+int os2path_below(const char *a, uint32_t alen, const char *top, uint32_t tlen)
+{
+    uint32_t i = 1, j = 1, n, m, next_i, next_j, k;   /* both begin with «/» */
+
+    while (j < tlen) {
+        if (i >= alen)
+            return 0;
+        n = component(a, alen, i, &next_i);
+        m = component(top, tlen, j, &next_j);
+        if (n != m)
+            return 0;
+        for (k = 0; k < n; k++) {
+            if (upper(a[i + k]) != upper(top[j + k]))
+                return 0;
+        }
+        i = next_i;
+        j = next_j;
+    }
+    return 1;
+}
+
+int os2path_ends_in_dots(const char *in, uint32_t n)
+{
+    uint32_t dots = 0;
+
+    while (n > 0 && in[n - 1] == '.') {
+        n--;
+        dots++;
+    }
+    return (dots == 1 || dots == 2) && (n == 0 || separator(in[n - 1]) || (n == 2 && in[1] == ':'));
 }
 
 void os2path_set_dir(struct os2path_cwd *cwd, const char *full, uint32_t len)

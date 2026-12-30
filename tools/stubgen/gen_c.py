@@ -565,6 +565,13 @@ class _Api:
         if tambien is not None:
             # Spec H7, R3 (D-294): the value as the guest gave it (also_to).
             return f"(gen_word_t){self.arg(tambien.nombre)}"
+        for q in self.exp.params:
+            # Spec SG, R3: a field of a structure that the call reads.
+            f = next((x for x in q.struct.campos if x.hacia == c.nombre), None) if q.struct is not None else None
+            if f is not None:
+                bajo = f"gen_le_get(s_{q.nombre} + {f.offset}u, 4u)"
+                return bajo if f.ancho == 4 else (f"({bajo} | (gen_word_t)gen_le_get(s_{q.nombre} + "
+                                                  f"{f.offset + 4}u, 4u) << 32)")
         p = next(q for q in self.exp.params if q.to == c.nombre)
         fuente = f"v_{p.nombre}" if p.tipo == "ptr" else self.arg(p.nombre)
         if p.escala is not None:
@@ -774,6 +781,12 @@ class _Api:
             self.e("        return ret;")
             self.e("    }")
         for c in st.campos:
+            if c.tipo == "u64":   # Spec SG, R2: the 8 bytes of a u64 output
+                palabra = f"rep.w[{self.wout[c.desde]}]"
+                self.e(f"    /* {c.nombre} <- {c.desde} */")
+                self.e(f"    gen_le_put(s_{p.nombre} + {c.offset}u, (uint32_t){palabra}, 4u);")
+                self.e(f"    gen_le_put(s_{p.nombre} + {c.offset + 4}u, (uint32_t)({palabra} >> 32), 4u);")
+                continue
             self.valor_campo(p, c)
             self.e(f"    gen_le_put(s_{p.nombre} + {c.offset}u, v, {c.ancho}u);")
         self.e(f"    if (n_{p.nombre} != 0 && gen_guest_write({dirp}, s_{p.nombre}, n_{p.nombre}) != 0) {{")
@@ -817,7 +830,8 @@ class _Api:
             return self.emitir_monitor()
         # Spec H6, R7: a structure (E1 to E3) has its own validation and writing,
         # and a ptr that gives a size (E4) is read before the others.
-        estructuras = [p for p in exp.params if p.struct is not None]
+        estructuras = [p for p in exp.params if p.struct is not None and not p.struct.entrada]
+        leidas = [p for p in exp.params if p.struct is not None and p.struct.entrada]   # Spec SG, R3
         ptrs = [p for p in exp.params if p.tipo == "ptr" and p.struct is None]
         lee = [p for p in ptrs if p.dir in ("in", "inout") and p.nombre not in exp.tamanos_ptr]
         escribe = [p for p in ptrs if p.dir in ("out", "inout")]
@@ -857,6 +871,8 @@ class _Api:
         for v in (list(tam.values()) + list(cap.values()) + list(val.values())
                   + [f"v_{q}" for q in sorted(exp.tamanos_ptr)]):
             self.e(f"    uint32_t {v};")
+        for p in leidas:
+            self.e(f"    uint8_t s_{p.nombre}[{p.struct.size}];")
         for p in estructuras:
             self.e(f"    uint8_t s_{p.nombre}[{p.struct.size}];")
             self.e(f"    uint32_t n_{p.nombre};")
@@ -898,6 +914,11 @@ class _Api:
             self.e(f"        {self.mala(dirq, False, pq)}")
         for p in estructuras:
             self.validar_struct(p)
+        for p in leidas:
+            dirp, size = self.arg(p.nombre), f"{p.struct.size}u"
+            self.e(f"    /* {p.nombre}: struct {p.struct.nombre}, {size[:-1]} bytes, read ({p.struct.source}) */")
+            self.e(f"    if (!{self.ptr_ok(p, size)} || gen_guest_read({dirp}, s_{p.nombre}, {size}) != 0)")
+            self.e(f"        {self.mala(dirp, False, p)}")
 
         # Rules 1 to 4 of "Validación generada", per ptr in stack order.
         for p in ptrs:
@@ -1331,6 +1352,12 @@ bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out);
  * constantes OPEN_* de gen_objref_const.h). false: error interno.
  */
 bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out);
+
+/*
+ * Conversion monitor.replace_refusal (Spec SG, R3; D-352, 12): ulAttribute of
+ * DosOpen to refuse_attrs of objref.open. false: internal error.
+ */
+bool gen_monitor_replace_refusal(uint32_t attribute, gen_word_t *out);
 
 /*
  * Conversión monitor.dup_target (Spec H7, R3; D-287, 4): el destino de

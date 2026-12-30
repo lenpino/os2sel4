@@ -131,7 +131,7 @@ static enum os_status abrir(os_procid_t p, uint32_t h, const char *ruta, uint32_
     os_objid_t obj;
     uint32_t der, acc;
 
-    return files_abrir(&fs, p, hd(h), ruta, (uint32_t)strlen(ruta), d, modo, cb, &obj, &der, accion ? accion : &acc);
+    return files_abrir(&fs, p, hd(h), ruta, (uint32_t)strlen(ruta), d, modo, cb, 0, &obj, &der, accion ? accion : &acc);
 }
 
 static enum os_status retener(os_procid_t p, const char *ruta, uint32_t modo)
@@ -174,12 +174,12 @@ static void rutas(void)
     CHECK_EQ(abrir(P1, 2, "/ram//X", ABRE, R, 0, 0), OS_INVALID_ARGUMENT);   /* an empty component */
     CHECK_EQ(abrir(P1, 2, "/nada/X", ABRE, R, 0, 0), OS_NO_VOLUME);   /* H9b R2: was NOT_FOUND */
     CHECK_EQ(abrir(P1, 2, "/RAM/X", ABRE, R, 0, 0), OS_NO_VOLUME);   /* volume names are exact; H9b R2: was NOT_FOUND */
-    CHECK_EQ(files_abrir(&fs, P1, hd(2), "/ram/X\0Y", 8, ABRE, R, 0, &(os_objid_t){ 0 }, &(uint32_t){ 0 },
+    CHECK_EQ(files_abrir(&fs, P1, hd(2), "/ram/X\0Y", 8, ABRE, R, 0, 0, &(os_objid_t){ 0 }, &(uint32_t){ 0 },
                          &(uint32_t){ 0 }),
              OS_INVALID_ARGUMENT);   /* a zero byte in the name */
     CHECK_EQ(abrir(P1, 2, "/ram/X", ABRE, 0, 0, 0), OS_INVALID_ARGUMENT);   /* no access */
     CHECK_EQ(abrir(P1, 2, "/ram/X", ABRE | GEN_OBJREF_OPEN_REPLACE, R, 0, 0), OS_INVALID_ARGUMENT);
-    CHECK_EQ(abrir(P1, 2, "/ram/X", ABRE, R | 0x20u, 0, 0), OS_INVALID_ARGUMENT);
+    CHECK_EQ(abrir(P1, 2, "/ram/X", ABRE, R | 0x40u, 0, 0), OS_INVALID_ARGUMENT);
     CHECK_EQ(abrir(P1, 2, "/ram/X", ABRE, R | GEN_OBJREF_MODE_DEVICE, 0, 0), OS_NOT_SUPPORTED);
     CHECK_EQ(abrir(P1, 2, "/ram/X", 0, R, 0, 0), OS_ALREADY_EXISTS);
     CHECK_EQ(abrir(P1, 2, "/ram/Y", 0, R, 0, 0), OS_NOT_FOUND);
@@ -189,7 +189,7 @@ static void rutas(void)
 /* The edges of a path (264 bytes, FILES_RUTA_MAX) and of the size a PFS declares (tam_max). */
 static void bordes(void)
 {
-    static const struct files_capacidades chica = { 0, FILES_CONSERVA_ESCRITO, FILES_COMPARA_ASCII, 255, 100 };
+    static const struct files_capacidades chica = { 0, FILES_CONSERVA_ESCRITO, FILES_COMPARA_ASCII, 255, 100, 0 };
     static char ruta[300];
     struct files_pfs pfs;
     uint32_t v;
@@ -203,8 +203,8 @@ static void bordes(void)
     /* «/» + 15 + «/» + 247 = 264 bytes: admitted; 265 (a name of 248): INVALID_ARGUMENT. */
     memcpy(ruta, "/abcdefghijklmno/", 17);
     memset(ruta + 17, 'n', sizeof ruta - 17);
-    CHECK_EQ(files_abrir(&fs, P1, hd(1), ruta, 264, CREA, RW, 0, &obj, &der, &acc), OS_OK);
-    CHECK_EQ(files_abrir(&fs, P1, hd(2), ruta, 265, CREA, RW, 0, &obj, &der, &acc), OS_INVALID_ARGUMENT);
+    CHECK_EQ(files_abrir(&fs, P1, hd(1), ruta, 264, CREA, RW, 0, 0, &obj, &der, &acc), OS_OK);
+    CHECK_EQ(files_abrir(&fs, P1, hd(2), ruta, 265, CREA, RW, 0, 0, &obj, &der, &acc), OS_INVALID_ARGUMENT);
     /* cbFile up to tam_max (100) and not one more. */
     CHECK_EQ(abrir(P1, 3, "/abcdefghijklmno/T", CREA, RW, 100, 0), OS_OK);
     CHECK_EQ(abrir(P1, 4, "/abcdefghijklmno/U", CREA, RW, 101, 0), OS_NO_MEMORY);
@@ -224,10 +224,10 @@ static void bordes(void)
 
         memcpy(larga, "/ram/", 5);
         memset(larga + 5, 'L', 256);
-        CHECK_EQ(files_abrir(&fs, P1, hd(7), larga, 5 + 256, CREA, RW, 0, &obj, &der, &acc), OS_NAME_RANGE);
+        CHECK_EQ(files_abrir(&fs, P1, hd(7), larga, 5 + 256, CREA, RW, 0, 0, &obj, &der, &acc), OS_NAME_RANGE);
         CHECK_EQ(files_retener(&fs, P2, larga, 5 + 256, R, &ret_id, &ret_archivo, &ret_tam), OS_NAME_RANGE);
         CHECK_EQ(files_existe(&fs, larga, 5 + 256, &v), OS_NAME_RANGE);
-        CHECK_EQ(files_abrir(&fs, P1, hd(7), larga, 5 + 255, CREA, RW, 0, &obj, &der, &acc), OS_OK);
+        CHECK_EQ(files_abrir(&fs, P1, hd(7), larga, 5 + 255, CREA, RW, 0, 0, &obj, &der, &acc), OS_OK);
         files_cerrar(&fs, P1, hd(7));
         /* Without «/» or a zero byte first: INVALID_ARGUMENT before the length. */
         larga[5 + 100] = 0;
@@ -411,7 +411,7 @@ static uint32_t mismos_bytes(const uint8_t *a, size_t len)
         memcpy(ruta, "/bootfs/", 8);
         for (i = 0; i < e.name_len; i++)
             ruta[8 + i] = mayusculas(e.name[i]);
-        CHECK_EQ(files_abrir(&fs, P1, hd(h), ruta, (uint32_t)(8 + e.name_len), ABRE, R | DW, 0, &(os_objid_t){ 0 },
+        CHECK_EQ(files_abrir(&fs, P1, hd(h), ruta, (uint32_t)(8 + e.name_len), ABRE, R | DW, 0, 0, &(os_objid_t){ 0 },
                              &(uint32_t){ 0 }, &(uint32_t){ 0 }),
                  OS_OK);
         total = 0;
@@ -617,7 +617,7 @@ static void bootfs_enumeration(void)
     preparar();
     names[0] = 0;
     while (files_list(&fs, "/bootfs", 7, &cursor, &e, &end) == OS_OK && !end && n < 10) {
-        CHECK_EQ(e.attr, 0x21);
+        CHECK_EQ(e.attr, FILES_ATTR_READONLY | FILES_ATTR_ARCHIVE);
         CHECK_EQ(e.allocated, e.size);
         len += (size_t)snprintf(names + len, sizeof names - len, "%s%.*s", n ? " " : "", (int)e.name_len, e.name);
         n++;

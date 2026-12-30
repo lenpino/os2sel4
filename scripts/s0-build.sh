@@ -641,6 +641,32 @@ for x in XK:H10MK.1 XT:H10MT.1 XV:H10MV.1 XW:H10MW.1; do
     link "h10pc2/H10${x%%:*}.EXE" os2v2 "file $OBJ/inicio.o" "file $PCO/h10x.o" "$LIB" "import H10Imp ${x#*:}"
 done
 
+# The ArcaOS probes of Spec SG, R1 (test/sg/README.md), into out/s0/sg/: new
+# binaries only (D-293). They link the unchanged objects h10pc.o and h10.o.
+SG="$ROOT/test/sg"
+mkdir -p "$OUT/sg" "$OBJ/sg"
+$PCWCC -i=$SG -fo="$OBJ/sg/sgr1.o" "$SG/sgr1.c"
+link sg/SGR1.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sg/sgr1.o" "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk" "@$SG/sg.lnk"
+$PCWCC -i=$SG -fo="$OBJ/sg/sgr2.o" "$SG/sgr2.c"
+link sg/SGR2.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sg/sgr2.o" "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk" "@$SG/sg.lnk"
+$PCWCC -i=$SG -fo="$OBJ/sg/sgr3.o" "$SG/sgr3.c"
+link sg/SGR3.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sg/sgr3.o" "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk" "@$SG/sg.lnk"
+
+# The guest of the contrast image sg (test/sg/image/README.md), for os2sel4
+# only: SG.EXE, with the cases of sgr1.c and sgr3.c. A new binary only (D-293).
+$PCWCC -i=$SG -dSG_IMAGE -fo="$OBJ/sg/sgi.o" "$SG/image/sgi.c"
+link sg/SG.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sg/sgi.o" "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk" "@$SG/sg.lnk"
+
+# The guest of the measurement image sgm (Spec SG, R5; test/sgm/README.md), for
+# os2sel4 only. A new binary only (D-293).
+$PCWCC -i=$SG -fo="$OBJ/sg/sgm.o" "$ROOT/test/sgm/sgm.c"
+link sg/SGM.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sg/sgm.o" "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk" "@$SG/sg.lnk"
+
 # The guest of the line input image h10c (Spec H10, H10c; test/h10c/README.md),
 # for os2sel4 only, into out/s0/h10c/: H10C.EXE, with the helpers of
 # test/h10/h10.o and KbdCharIn of TEXT32.LIB. A new binary only (D-293).

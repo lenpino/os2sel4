@@ -72,11 +72,13 @@ $(OUT)/reloc_b%.dll: $(OUT)/reloc.o $(OUT)/otra.o
 
 # Since Spec S10 (R6) the exports also name the local APIs of guest/doscalls/tlm.c,
 # and since Spec H6b (R4) those of guest/doscalls/flatsel.asm, and since Spec H7b
-# (R1) those of guest/doscalls/xcpt.c and xcptasm.asm.
+# (R1) those of guest/doscalls/xcpt.c and xcptasm.asm, and since Spec SG (R2)
+# those of guest/doscalls/fileman.c.
 $(OUT)/doscalls_b2.dll: $(RAIZ)/out/test-dll/doscalls_stubs.o $(RAIZ)/out/test-dll/tlm.o $(RAIZ)/out/test-dll/flatsel.o \
 		$(RAIZ)/out/test-dll/xcpt.o $(RAIZ)/out/test-dll/xcptasm.o $(RAIZ)/out/test-dll/senales.o \
-		$(RAIZ)/out/test-dll/dirs.o $(RAIZ)/out/test-dll/searchp.o
-	printf '$(DLL_OPTS)\noption offset=$(B2)\nname $@\nfile $<\nfile $(RAIZ)/out/test-dll/tlm.o\nfile $(RAIZ)/out/test-dll/flatsel.o\nfile $(RAIZ)/out/test-dll/xcpt.o\nfile $(RAIZ)/out/test-dll/xcptasm.o\nfile $(RAIZ)/out/test-dll/senales.o\nfile $(RAIZ)/out/test-dll/dirs.o\nfile $(RAIZ)/out/test-dll/searchp.o\n@$(RAIZ)/out/gen/guest/doscalls_exports.lnk\n' > $@.lnk
+		$(RAIZ)/out/test-dll/dirs.o $(RAIZ)/out/test-dll/searchp.o \
+		$(RAIZ)/out/test-dll/fileman.o $(RAIZ)/out/test-dll/os2stat.o
+	printf '$(DLL_OPTS)\noption offset=$(B2)\nname $@\nfile $<\nfile $(RAIZ)/out/test-dll/tlm.o\nfile $(RAIZ)/out/test-dll/flatsel.o\nfile $(RAIZ)/out/test-dll/xcpt.o\nfile $(RAIZ)/out/test-dll/xcptasm.o\nfile $(RAIZ)/out/test-dll/senales.o\nfile $(RAIZ)/out/test-dll/dirs.o\nfile $(RAIZ)/out/test-dll/searchp.o\nfile $(RAIZ)/out/test-dll/fileman.o\nfile $(RAIZ)/out/test-dll/os2stat.o\n@$(RAIZ)/out/gen/guest/doscalls_exports.lnk\n' > $@.lnk
 	wlink @$@.lnk
 
 DLLS := $(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll $(OUT)/doscalls_b2.dll $(OUT)/sintetico.dll $(OUT)/sintetico16.dll

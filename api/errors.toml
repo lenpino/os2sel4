@@ -392,3 +392,32 @@ source = "fuentes.md, «Excepciones y señales (Spec H7b, R0)»: bseerr.h; cp1.i
 status = "PEER_CLOSED"
 apiret = "ERROR_BROKEN_PIPE"
 source = "D-296 (1) (Spec H7, R4); observado en ArcaOS: DosWrite sin lectores da 109 (sonda PIPES, caso sin_lector, docs/investigacion/s0/2026-11-29d/)"
+
+# Spec SG, R2 (D-352): a wildcard in the name of DosQueryPathInfo.
+[[error]]
+name = "ERROR_INVALID_PATH"
+value = 253
+source = "fuentes.md, «Spec SG, R2: formats of level 1»: bseerr.h; observed in ArcaOS (Spec SG, R1)"
+
+# Spec SG, R3 (D-352): DosMove to another drive.
+[[error]]
+name = "ERROR_NOT_SAME_DEVICE"
+value = 17
+source = "fuentes.md, «Spec SG, R3: rename and set»: bseerr.h; observed in ArcaOS (Spec SG, R1)"
+
+# Spec SG, R4 (D-352): the current directory of a process in DosDeleteDir and in
+# DosMove, and a directory moved into itself.
+[[error]]
+name = "ERROR_CURRENT_DIRECTORY"
+value = 16
+source = "fuentes.md, «Spec SG, R4: directories»: observed in ArcaOS (Spec SG, R1)"
+
+[[error]]
+name = "ERROR_CIRCULARITY_REQUESTED"
+value = 250
+source = "fuentes.md, «Spec SG, R4: directories»: cp1.inf, toc:748; observed in ArcaOS (Spec SG, R1)"
+
+[[error]]
+name = "ERROR_DIRECTORY_IN_CDS"
+value = 251
+source = "fuentes.md, «Spec SG, R4: directories»: cp1.inf, toc:748; observed in ArcaOS (Spec SG, R1)"

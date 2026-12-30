@@ -157,3 +157,12 @@ description = "no free directory entry"
 name = "PATH_NOT_FOUND"
 value = 24
 description = "a directory of the path does not exist"
+
+# Spec SG, R4 (D-352): the removal of a directory that holds something, kept
+# apart from BUSY (a user protects it) and from ACCESS_DENIED (what it is, or
+# where it is, refuses it). OS/2 answers the same APIRET for the last two
+# (observed in ArcaOS, Spec SG, R1), but a native client can tell them apart.
+[[status]]
+name = "NOT_EMPTY"
+value = 25
+description = "the directory is not empty"

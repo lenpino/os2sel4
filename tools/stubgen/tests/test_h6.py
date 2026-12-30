@@ -61,15 +61,15 @@ class Produccion(unittest.TestCase):
 
     def test_stub_y_exportacion(self):
         stubs = self.t["guest/doscalls_stubs.asm"]
-        self.assertIn("; DOSCALLS.218 -> provisional: sin despacho (D-23)\npublic DosSetFileInfo\n", stubs)
-        self.assertIn("    mov eax,0000100DAh\n", stubs)
-        self.assertIn("export DosSetFileInfo.218\n", self.t["guest/doscalls_exports.lnk"])
+        self.assertIn("; DOSCALLS.230 -> provisional: sin despacho (D-23)\npublic DosGetDateTime\n", stubs)
+        self.assertIn("    mov eax,0000100E6h\n", stubs)
+        self.assertIn("export DosGetDateTime.230\n", self.t["guest/doscalls_exports.lnk"])
 
     def test_sin_despacho(self):
         # Neither in gen_dispatch nor in gen_dispatch_known: the D-23 path.
         d = self.t["monitor/gen_dispatch.c"]
-        self.assertNotIn("0x000100DAu", d)
-        self.assertNotIn("api_doscalls_218", d)
+        self.assertNotIn("0x000100E6u", d)
+        self.assertNotIn("api_doscalls_230", d)
         self.assertIn("case 0x0001011Au:", d)   # DosWrite (282), still dispatched
 
     def test_nls_provisional(self):

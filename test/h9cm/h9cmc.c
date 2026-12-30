@@ -96,7 +96,7 @@ static os_handle_t open_call(const char *id, const char *path, uint32_t disposit
 
     while (path[n])
         n++;
-    require(id, gen_objects_open(GEN_SERVER_FILES, disposition, RW, os_size(0), 0, path, n, &h, &action), 0, 0);
+    require(id, gen_objects_open(GEN_SERVER_FILES, disposition, RW, os_size(0), 0, 0, path, n, &h, &action), 0, 0);
     calls++;
     samples++;
     return h;
@@ -163,12 +163,12 @@ static void list_phase(const char *id)
 
     begin();
     while (!end) {
-        uint32_t next = 0, attr, date, time, len;
-        uint64_t size, allocated;
+        uint32_t next = 0, attr, valid, len;
+        uint64_t size, allocated, written;
         char name[64];
 
-        require(id, gen_files_list(GEN_SERVER_FILES, cursor, dir, sizeof dir - 1, &next, &end, &attr, &size,
-                                   &allocated, &date, &time, name, sizeof name, &len), 0, 0);
+        require(id, gen_files_list(GEN_SERVER_FILES, os_procid(0), 0, cursor, dir, sizeof dir - 1, &next, &end, &attr, &size,
+                                   &allocated, &valid, &written, name, sizeof name, &len), 0, 0);
         cursor = next;
         calls++;
         samples++;

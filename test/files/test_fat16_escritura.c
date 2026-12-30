@@ -386,7 +386,7 @@ static enum os_status abrir_p(os_procid_t p, uint32_t h, const char *ruta, uint3
 {
     os_objid_t obj;
     uint32_t der, acc = 0;
-    enum os_status st = files_abrir(&fs, p, hd(h), ruta, (uint32_t)strlen(ruta), d, modo, cb, &obj, &der, &acc);
+    enum os_status st = files_abrir(&fs, p, hd(h), ruta, (uint32_t)strlen(ruta), d, modo, cb, 0, &obj, &der, &acc);
 
     if (accion)
         *accion = acc;
@@ -524,7 +524,7 @@ static void modo_lectura(void)
     CHECK_EQ(abrir_p(P1, 1, "/disk/H9A.TXT", REEMPLAZA, W, 100, NULL), OS_ACCESS_DENIED);
     /* The operations of the PFS refuse by themselves, below the LFS. */
     CHECK_EQ(files_existe(&fs, "/disk/H9A.TXT", 13, &id), OS_OK);
-    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "X.TXT", 5, &id), OS_ACCESS_DENIED);
+    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "X.TXT", 5, 0, &id), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.quitar(pfs.ctx, 0), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.crecer(pfs.ctx, 0, 5000), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.truncar(pfs.ctx, 0), OS_ACCESS_DENIED);
@@ -873,7 +873,7 @@ static void orden(void)
     CHECK_EQ(ram.nzonas - m, 1);
     CHECK_EQ(ram.zonas[m], Z_DATOS);
     m = ram.nzonas;
-    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "NUEVO.TXT", 9, &id), OS_OK);
+    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "NUEVO.TXT", 9, 0, &id), OS_OK);
     CHECK_EQ(ram.nzonas - m, 2);   /* the end mark in the next entry, then the entry (BUG-021) */
     CHECK_EQ(ram.zonas[m], Z_RAIZ);
     CHECK_EQ(ram.zonas[m + 1], Z_RAIZ);
@@ -2338,8 +2338,8 @@ static void unit_ram(void)
     CHECK_EQ(rp.unit, 1);
     files_init(&f2, vigente, reserva, PIDS, RANURAS);
     CHECK_EQ(files_montar(&f2, "ram", 3, &rp, &v), OS_OK);
-    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, NUEVO, RW, 0, &obj, &der, &acc), OS_OK);
-    CHECK_EQ(files_abrir(&f2, P2, hd(1), "/ram/B", 6, NUEVO, RW, 0, &obj, &der, &acc), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P1, hd(1), "/ram/A", 6, NUEVO, RW, 0, 0, &obj, &der, &acc), OS_OK);
+    CHECK_EQ(files_abrir(&f2, P2, hd(1), "/ram/B", 6, NUEVO, RW, 0, 0, &obj, &der, &acc), OS_OK);
     /* A reserves 4000 bytes, its first chunk takes 1000. */
     CHECK_EQ(files_escribir(&f2, os_procid_index(P1), 0, hd(1), datos, 1000, 4000, 0, &e), OS_OK);
     CHECK_EQ(f2.vol[v].reservado, 3000);
@@ -2741,7 +2741,7 @@ static void pfs_bounds(void)
     CONSISTENTE();
 
     /* Empty file: 0 and 0 OK, 0 and 1 INTERNAL, for both. */
-    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "VACIO.TXT", 9, &empty), OS_OK);
+    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "VACIO.TXT", 9, 0, &empty), OS_OK);
     CHECK_EQ(pfs.tam(pfs.ctx, empty), 0);
     memcpy(copy, ram.d, (size_t)DISCO * BLQ_SECTOR);
     esc = ram.escrituras;

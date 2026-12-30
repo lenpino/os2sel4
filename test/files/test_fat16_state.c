@@ -284,7 +284,7 @@ static uint32_t open_id(const char *name)
     uint32_t id = 0, attr;
 
     if (pfs.buscar(pfs.ctx, FILES_ROOT, name, (uint32_t)strlen(name), &id, &attr) != OS_OK)
-        CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, name, (uint32_t)strlen(name), &id), OS_OK);
+        CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, name, (uint32_t)strlen(name), 0, &id), OS_OK);
     return id;
 }
 
@@ -314,7 +314,7 @@ static void step(void)
     snprintf(name, sizeof name, "N%u.DAT", next_random(NAMES));
     st = pfs.buscar(pfs.ctx, dir, name, (uint32_t)strlen(name), &id, &attr);
     if (st == OS_NOT_FOUND)
-        st = pfs.crear(pfs.ctx, dir, name, (uint32_t)strlen(name), &id);
+        st = pfs.crear(pfs.ctx, dir, name, (uint32_t)strlen(name), 0, &id);
     AGREES();
     if (st != OS_OK)
         return;
