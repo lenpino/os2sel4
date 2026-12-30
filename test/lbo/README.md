@@ -9,7 +9,9 @@ is not part of `scripts/ci.sh`.
 - **`LBO.EXE`:** the probe, started by the image; its child, `LBO c`, is the load.
   The schedule, the loads, the probes and the lines are those of `lbm`
   (`test/lbm/README.md`), with `Dos*` calls. The empty call is `DosSetFilePtr`
-  with a move of 0, which touches no volume.
+  with a move of 0, which touches no volume. os2sel4 has no shared memory yet:
+  the load writes its own records after its last phase, and a second thread of
+  the probe waits for its end, without calls in the schedule.
 - **`lbcont`:** the counter of `lbm`, a boot task of priority 50.
 
 `LBO.EXE` writes on COM1; the counter and `files`, on COM2. Its times are the

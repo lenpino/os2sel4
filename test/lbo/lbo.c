@@ -1,9 +1,10 @@
 /* LBO.EXE (Spec SB, 3.1 to 3.3; test/lbo/README.md): the baseline seen by OS/2
  * programs, for os2sel4 only (B). The same schedule, loads and records as the
  * native programs of test/lbm/, with Dos* calls: the probe is the program that
- * the image starts, and the load is its child («LBO c»). The records and the
- * end of the load go through named shared memory, so only the probe writes,
- * after both have measured.
+ * the image starts, and the load is its child («LBO c»). os2sel4 has no shared
+ * memory yet, so each one keeps and writes its own records. The load writes
+ * after its last phase and ends; a second thread of the probe waits for that
+ * end, so the schedule makes no extra call; then the probe writes.
  *
  * E: is the FAT volume, C: is ram and D: the bootfs. Times are the counter of
  * the processor shifted right 10 bits (clock_k), 32 bits: they wrap after more
@@ -25,7 +26,6 @@ extern ULONG clock_k(void);
     __value [__eax] __modify [__edx];
 
 #define SELF "LBO.EXE"
-#define SHARED_NAME "\\SHAREMEM\\LBO.MEM"
 #define LOADS 2048u
 #define PROBES 32768u
 #define WRITE_BYTES 65536u
@@ -36,6 +36,7 @@ extern ULONG clock_k(void);
 #define PIECE 512u
 #define PERIOD_MS 20u
 #define CONFIG "E:\\LB.CFG"
+#define STACK 0x4000u
 #define OBJ_FLAGS (PAG_READ | PAG_WRITE | PAG_COMMIT)
 
 typedef struct {
@@ -44,15 +45,15 @@ typedef struct {
 typedef struct {
     ULONG start, before, after;
 } PROBE;
-typedef struct {
-    volatile ULONG done;         /* the load has ended */
-    volatile ULONG failed;       /* the step that failed, or 0 */
-    volatile ULONG rc;
-    ULONG n, lost;
-    LOAD l[LOADS];
-} SHARED;
 
-static SHARED *sh;
+/* Of the load */
+static LOAD *loads;
+static ULONG n_loads, lost_loads, failed, failed_rc;
+/* Of the probe: written by its second thread when the load ends */
+static volatile ULONG done;
+static ULONG wait_rc;
+static RESULTCODES result;
+
 static UCHAR *data;
 static char line[4096];
 static ULONG used;
@@ -90,19 +91,19 @@ static void record(char op, ULONG bytes, ULONG start, APIRET rc)
 {
     ULONG end = clock_k();
 
-    if (rc != 0 && sh->failed == 0) {
-        sh->rc = rc;
-        sh->failed = (ULONG)op;
+    if (rc != 0 && failed == 0) {
+        failed_rc = rc;
+        failed = (ULONG)op;
     }
-    if (sh->n == LOADS) {
-        sh->lost++;
+    if (n_loads == LOADS) {
+        lost_loads++;
         return;
     }
-    sh->l[sh->n].op = (ULONG)op;
-    sh->l[sh->n].bytes = bytes;
-    sh->l[sh->n].start = start;
-    sh->l[sh->n].end = end;
-    sh->n++;
+    loads[n_loads].op = (ULONG)op;
+    loads[n_loads].bytes = bytes;
+    loads[n_loads].start = start;
+    loads[n_loads].end = end;
+    n_loads++;
 }
 
 static ULONG open_file(const char *path, ULONG flags, ULONG mode)
@@ -134,50 +135,6 @@ static void idle(ULONG ms)
     ULONG t = clock_k();
 
     record('i', 0, t, DosSleep(ms));
-}
-
-static ULONG load(void)
-{
-    static char path[] = "E:\\W00.DAT";
-    ULONG h, i, n, t, pos;
-    APIRET rc = DosGetNamedSharedMem((void **)&sh, SHARED_NAME, PAG_READ | PAG_WRITE);
-
-    if (rc != 0)
-        return 1;
-    idle(idle_s * 1000u);
-    h = open_file("E:\\P.DAT", OPEN_ACTION_CREATE_IF_NEW, OPEN_RW_DENYNONE);
-    write_call(h, 'p');
-    close_file(h);
-    idle(1000);
-    for (i = 0; i < writes && sh->failed == 0; i++) {
-        if (i % FILE_WRITES == 0) {
-            if (i != 0)
-                close_file(h);
-            path[4] = (char)('0' + i / FILE_WRITES / 10u % 10u);
-            path[5] = (char)('0' + i / FILE_WRITES % 10u);
-            h = open_file(path, OPEN_ACTION_CREATE_IF_NEW, OPEN_RW_DENYNONE);
-        }
-        write_call(h, 'w');
-    }
-    if (writes != 0)
-        close_file(h);
-    idle(1000);
-    h = open_file("E:\\R4MB.DAT", OPEN_ACTION_OPEN_IF_EXISTS, OPEN_R_DENYNONE);
-    for (i = 0; i < reads && sh->failed == 0; i++) {
-        if (i != 0 && i % FILE_READS == 0) {
-            t = clock_k();
-            rc = DosSetFilePtr(h, 0, FILE_BEGIN, &pos);
-            record('k', 0, t, rc);
-        }
-        n = 0;
-        t = clock_k();
-        rc = DosRead(h, data, READ_BYTES, &n);
-        record('r', READ_BYTES, t, rc != 0 ? rc : n != READ_BYTES);
-    }
-    close_file(h);
-    idle(1000);
-    sh->done = 1;
-    return 0;
 }
 
 /* --- Output, in lines of at most 60 bytes ------------------------------------ */
@@ -224,6 +181,67 @@ static ULONG fail(const char *step, ULONG v)
     end_line();
     flush_lines();
     return 1;
+}
+
+/* --- The phases of the load --- */
+
+static ULONG load(void)
+{
+    static char path[] = "E:\\W00.DAT";
+    ULONG h, i, n, t, pos;
+    APIRET rc = DosAllocMem((void **)&loads, LOADS * sizeof *loads, OBJ_FLAGS);
+
+    if (rc != 0)
+        return fail("loads", rc);
+    idle(idle_s * 1000u);
+    h = open_file("E:\\P.DAT", OPEN_ACTION_CREATE_IF_NEW, OPEN_RW_DENYNONE);
+    write_call(h, 'p');
+    close_file(h);
+    idle(1000);
+    for (i = 0; i < writes && failed == 0; i++) {
+        if (i % FILE_WRITES == 0) {
+            if (i != 0)
+                close_file(h);
+            path[4] = (char)('0' + i / FILE_WRITES / 10u % 10u);
+            path[5] = (char)('0' + i / FILE_WRITES % 10u);
+            h = open_file(path, OPEN_ACTION_CREATE_IF_NEW, OPEN_RW_DENYNONE);
+        }
+        write_call(h, 'w');
+    }
+    if (writes != 0)
+        close_file(h);
+    idle(1000);
+    h = open_file("E:\\R4MB.DAT", OPEN_ACTION_OPEN_IF_EXISTS, OPEN_R_DENYNONE);
+    for (i = 0; i < reads && failed == 0; i++) {
+        if (i != 0 && i % FILE_READS == 0) {
+            t = clock_k();
+            rc = DosSetFilePtr(h, 0, FILE_BEGIN, &pos);
+            record('k', 0, t, rc);
+        }
+        n = 0;
+        t = clock_k();
+        rc = DosRead(h, data, READ_BYTES, &n);
+        record('r', READ_BYTES, t, rc != 0 ? rc : n != READ_BYTES);
+    }
+    close_file(h);
+    idle(1000);
+    if (failed != 0)
+        return fail("load", failed_rc << 8 | failed);
+    for (i = 0; i < n_loads; i++) {
+        text("LB L");
+        hex(loads[i].op);
+        hex(loads[i].bytes);
+        hex(loads[i].start);
+        hex(loads[i].end);
+        end_line();
+    }
+    text("LB L fin n=");
+    text(pc_dec(n_loads));
+    text(" perdidos=");
+    text(pc_dec(lost_loads));
+    end_line();
+    flush_lines();
+    return 0;
 }
 
 /* --- The probe ----------------------------------------------------------------- */
@@ -288,19 +306,26 @@ static ULONG measure_period(void)
     return (t1 - t0) / (m1 - m0) * PERIOD_MS;
 }
 
+/* Second thread: it sleeps in os2 until the load ends. */
+static void __syscall wait_load(ULONG pid)
+{
+    ULONG ended;
+
+    wait_rc = DosWaitChild(DCWA_PROCESS, DCWW_WAIT, &result, &ended, pid);
+    done = 1;
+    DosExit(EXIT_THREAD, 0);
+}
+
 static ULONG measure(void)
 {
     static char failed_name[PC_FAIL], letter[] = "?";
-    ULONG base, period, start = 1, n = 0, lost = 0, i, pid, h, action;
+    ULONG base, period, start = 1, n = 0, lost = 0, i, tid, h, action;
     RESULTCODES r;
     APIRET rc;
 
     rc = config();
     if (rc != 0)
         return fail("config", rc);
-    rc = DosAllocSharedMem((void **)&sh, SHARED_NAME, sizeof *sh, OBJ_FLAGS);
-    if (rc != 0)
-        return fail("shared", rc);
     rc = DosAllocMem((void **)&records, PROBES * sizeof *records, OBJ_FLAGS);
     if (rc != 0)
         return fail("records", rc);
@@ -311,9 +336,11 @@ static ULONG measure(void)
     rc = pc_exec(EXEC_ASYNCRESULT, SELF, "c", &r, failed_name, sizeof failed_name);
     if (rc != 0)
         return fail("exec", rc);
-    pid = r.codeTerminate;
+    rc = DosCreateThread(&tid, wait_load, r.codeTerminate, CREATE_READY | STACK_COMMITTED, STACK);
+    if (rc != 0)
+        return fail("thread", rc);
     base = clock_k();
-    while (!sh->done) {
+    while (!done) {
         ULONG before = clock_k(), due = base + start * period, k;
 
         if (probe == 'n') {
@@ -342,9 +369,10 @@ static ULONG measure(void)
         k = (clock_k() - base) / period + 1u;
         start = k > start ? k : start + 1u;
     }
-    DosWaitChild(DCWA_PROCESS, DCWW_WAIT, &r, &pid, pid);
-    if (sh->failed != 0)
-        return fail("load", sh->rc << 8 | sh->failed);
+    if (wait_rc != 0)
+        return fail("wait", wait_rc);
+    if (result.codeTerminate != 0 || result.codeResult != 0)
+        return fail("child", result.codeTerminate << 16 | result.codeResult);
     /* The counter writes its lines on COM2 and renames the mark. */
     rc = DosOpen("C:\\FIN", &h, &action, 0, FILE_NORMAL, OPEN_ACTION_CREATE_IF_NEW, OPEN_RW_DENYNONE, 0);
     if (rc != 0)
@@ -376,19 +404,6 @@ static ULONG measure(void)
     text(pc_dec(n));
     text(" perdidos=");
     text(pc_dec(lost));
-    end_line();
-    for (i = 0; i < sh->n; i++) {
-        text("LB L");
-        hex(sh->l[i].op);
-        hex(sh->l[i].bytes);
-        hex(sh->l[i].start);
-        hex(sh->l[i].end);
-        end_line();
-    }
-    text("LB L fin n=");
-    text(pc_dec(sh->n));
-    text(" perdidos=");
-    text(pc_dec(sh->lost));
     end_line();
     flush_lines();
     /* files writes its stamps on COM2 when the mark goes. */
