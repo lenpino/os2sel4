@@ -1,4 +1,4 @@
-Stacks, turns and lines of the requests of a server (Spec SR, R1; D-358). Nobody uses it in production yet: `files` in R2 and `objects` in R3.
+Stacks, turns and lines of the requests of a server (Spec SR, R1; D-358). `files` uses it since R2, through `lib/requests`; `objects` will in R3.
 
 A turn is like the counter of an office with its own desk. Whoever is at the counter may leave the papers on the desk while a file comes from the archive, and the clerk attends to the other counters meanwhile.
 
@@ -8,7 +8,7 @@ A turn is like the counter of an office with its own desk. Whoever is at the cou
 
 **Protection of the stacks, in three layers.** The root task maps the stacks of `request_stacks` (`servers.toml`) from `GEN_REQUEST_STACKS`, each at the end of a step of 128 KB. The rest of the step is not mapped, at least 64 KB, so an overflow is a fault of the server, which the root task reports, and does not reach the stack of another request. The last 8 words of each stack are checked each time that it gives the processor back, as in a server without that region. And the stack is filled with a pattern, so `turns_stack_used` gives the highest use.
 
-**No starvation.** The steps of the end of a process go before the ordinary requests, but after `first_limit` steps in a row with an ordinary request in line, one ordinary request goes.
+**No starvation.** The steps of the end of a process go before the ordinary requests, but after `first_limit` steps in a row with an ordinary request in line, one ordinary request goes. `turns_advance` puts a request in line before those steps, for an end that must find it done; it counts in the limit as a step.
 
 **Sanitizers.** With `-fsanitize=address` the library tells each change of stack to AddressSanitizer. In the images that code does not exist.
 

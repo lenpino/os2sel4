@@ -57,6 +57,11 @@ os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/turns OS2SEL4_TURNS_ARCH)
 add_library(kal42_turns STATIC turns/turns.c turns/strand.c ${OS2SEL4_TURNS_ARCH}/prepare.c ${OS2SEL4_TURNS_ARCH}/switch.S)
 target_include_directories(kal42_turns PUBLIC turns PRIVATE ${OS2SEL4_TURNS_ARCH})
 
+# The requests of a server over those turns (Spec SR, R2): requests.c has no seL4.
+add_library(kal42_requests STATIC requests/requests.c)
+target_include_directories(kal42_requests PUBLIC requests)
+target_link_libraries(kal42_requests PUBLIC kal42_turns kal42_srvloop)
+
 # seL4 VSpace primitives (Spec SP, R2; D-181): root task and memory server.
 os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/sel4arch OS2SEL4_SEL4ARCH_ARCH)
 add_library(kal42_sel4arch STATIC ${OS2SEL4_SEL4ARCH_ARCH}/sel4arch.c)
@@ -247,7 +252,7 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_turns kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2name os2bloque os2hijos kal42_marks os2signal textses os2sem os2term
+foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_turns kal42_requests kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2name os2bloque os2hijos kal42_marks os2signal textses os2sem os2term
         os2sel4_clients
         os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_files kal42_pipes kal42_consola kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)

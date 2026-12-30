@@ -44,7 +44,8 @@ struct turns_ops {
 /* Double link of a line; the ends are TURNS_NONE. */
 struct turns_link {
     uint32_t next, prev;
-    uint32_t turn;                  /* the line it is in, or TURNS_NONE */
+    uint32_t turn;                  /* the turn of the line it is in, or TURNS_NONE */
+    uint32_t ahead;                 /* of a request: it is in the line ahead (turns_advance) */
 };
 
 struct turns_line {
@@ -60,9 +61,10 @@ enum turns_wait_state {
 struct turns_turn {
     struct strand strand;
     struct turns_line ordinary, first;
+    struct turns_line ahead;        /* requests of the first class, which go before its steps */
     uint32_t place;                 /* request that has the turn, or TURNS_NONE */
     uint32_t owner;                 /* owner of the step that has the turn, or TURNS_NONE */
-    uint32_t firsts;                /* steps in a row with an ordinary request in line */
+    uint32_t firsts;                /* starts of the first class in a row with an ordinary request in line */
     uint32_t next_ready;
     int suspended;
     enum turns_wait_state wait;
@@ -110,6 +112,13 @@ int turns_remove(struct turns *t, uint32_t place);
  */
 uint32_t turns_end(struct turns *t, uint32_t owner, uint64_t mask);
 
+/*
+ * The request of place, which is in line, goes to the first class, before every step
+ * of its turn: an end that arrived after it must find what it does. Returns its turn, or
+ * TURNS_NONE if it is in no line.
+ */
+uint32_t turns_advance(struct turns *t, uint32_t place);
+
 /* The ordinary request and the owner of the step that have turn; TURNS_NONE without one. */
 uint32_t turns_place(const struct turns *t, uint32_t turn);
 uint32_t turns_owner(const struct turns *t, uint32_t turn);
@@ -121,6 +130,15 @@ uint32_t turns_owner(const struct turns *t, uint32_t turn);
  * nothing to do.
  */
 int turns_run_one(struct turns *t);
+
+/* 1 if turns_run_one has something to do. */
+int turns_pending(const struct turns *t);
+
+/* 1 if the request of place is in a line. */
+int turns_in_line(const struct turns *t, uint32_t place);
+
+/* On the stack of a turn: 1 if turns_wait(id) would not suspend it. */
+int turns_is_complete(const struct turns *t, uint64_t id);
 
 /* On the stack of a turn: the identifier of the next wait, for whoever completes it. */
 uint64_t turns_expect(struct turns *t);

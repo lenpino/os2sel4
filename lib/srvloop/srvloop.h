@@ -23,6 +23,27 @@ struct srv_service {
  */
 void srv_loop(const struct srv_service *services, unsigned n) __attribute__((noreturn));
 
+/*
+ * The parts of that loop, for a server that has its own (lib/requests; Spec SR,
+ * R2): the demultiplexer of the service of req, or the reply without a status; the
+ * hooks below for the bits of the bound notification.
+ */
+int srv_dispatch(const struct srv_service *services, unsigned n, const struct gen_caller *caller,
+                 const struct gen_msg *req, struct gen_msg *rep);
+void srv_deliver_notice(uint64_t bits);
+
+/*
+ * One receive of that loop. Sends answer to the last caller, if it is not 0, and waits for a
+ * message or a notice; with wait 0 it only takes what is there, and the bound
+ * notification goes before a message (seL4_NBRecv; seL4 Reference Manual 16.0.0,
+ * section 2.2). SRV_NOTHING: there was nothing, or it was ignored as srv_loop does.
+ */
+enum srv_received { SRV_NOTHING, SRV_MESSAGE, SRV_NOTICE };
+enum srv_received srv_receive(int wait, const struct gen_msg *answer, struct gen_caller *caller, struct gen_msg *req,
+                              uint64_t *bits);
+/* The answer to the last message received. */
+void srv_answer(const struct gen_msg *rep);
+
 /* Hook: the bound notification of the server woke the loop up with bits. The
  * bit KAL42_NOTIFY_ALARM is not among them: it goes to srv_on_alarm. */
 void srv_notify(uint64_t bits);

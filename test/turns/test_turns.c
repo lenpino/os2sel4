@@ -257,6 +257,50 @@ static void end_goes_first(void)
     CHECK_EQ(turns_idle(&t), 1);
 }
 
+/*
+ * A request that arrived before an end, and that the end must find done, goes before its
+ * step; the rest of the line stays behind. It counts in the limit as a step, so ends that
+ * bring requests ahead do not starve the others either.
+ */
+static void ahead_of_the_end(void)
+{
+    uint32_t i, n;
+
+    prepare(LIMIT);
+    turns_enter(&t, 0, PLACE(1, 1));
+    turns_enter(&t, 0, PLACE(2, 1));
+    turns_enter(&t, 0, PLACE(3, 1));
+    CHECK_EQ(turns_advance(&t, PLACE(9, 9)), TURNS_NONE);
+    CHECK_EQ(turns_advance(&t, PLACE(3, 1)), 0);
+    CHECK_EQ(turns_advance(&t, PLACE(3, 1)), 0);
+    turns_end(&t, 3, 1);
+    run();
+    CHECK_EQ(when('b', 0, PLACE(3, 1)) < when('s', 0, 3), 1);
+    CHECK_EQ(when('s', 0, 3) < when('b', 0, PLACE(1, 1)), 1);
+    CHECK_EQ(when('b', 0, PLACE(1, 1)) < when('b', 0, PLACE(2, 1)), 1);
+    CHECK_EQ(turns_idle(&t), 1);
+
+    turns_enter(&t, 1, PLACE(1, 1));
+    turns_advance(&t, PLACE(1, 1));
+    CHECK_EQ(turns_pending(&t), 1);
+    CHECK_EQ(turns_remove(&t, PLACE(1, 1)), 1);
+    CHECK_EQ(turns_pending(&t), 0);
+    CHECK_EQ(turns_idle(&t), 1);
+
+    prepare(LIMIT);
+    turns_enter(&t, 0, PLACE(20, 1));
+    for (i = 0; i < 2 * LIMIT; i++) {
+        turns_enter(&t, 0, PLACE(i, 1));
+        turns_advance(&t, PLACE(i, 1));
+        turns_end(&t, i, 1);
+    }
+    for (n = 0; when('b', 0, PLACE(20, 1)) == n_ev; n++)
+        turns_run_one(&t);
+    CHECK_EQ(n, LIMIT + 1);
+    run();
+    CHECK_EQ(turns_idle(&t), 1);
+}
+
 /* The two volumes of an end go on at the same time: a busy one does not hold the other. */
 static void end_in_two_turns(void)
 {
@@ -633,6 +677,7 @@ int main(void)
     PRUEBA(independent_turns);
     PRUEBA(ready_on_return);
     PRUEBA(end_goes_first);
+    PRUEBA(ahead_of_the_end);
     PRUEBA(end_in_two_turns);
     PRUEBA(endless_ends);
     PRUEBA(ready_and_starts);
