@@ -152,7 +152,7 @@ The value matters when more ends can be pending at once, which begins with R3. T
 | `scripts/ci.sh --commit 8d686b3` on the iMac, 44 minutes | **Failed in the static analysis.** Host tests and builds of A and B passed. The Makefile of the new tests put a file in assembly in the same command, so 32 files could not be analysed. No finding in the code |
 | `scripts/ci.sh --commit a36d9c7` on the iMac, with the correction | Pass, with code 0: host tests (35 of 35 sets), builds of A and B, static analysis and architecture. No new finding and no condition accepted |
 | Cloud, `ec0301a`: `test/filesrv`, `test/turns`, `-fanalyzer`, architecture and portability; the ten integration tests and the ten boots of above | Pass. The disks of `h9cn`, `h9cm` and `sgn` are again those of before |
-| `scripts/ci.sh --commit ec0301a` on the iMac | **In progress** |
+| `scripts/ci.sh --commit ec0301a` on the iMac, 44 minutes | Pass, with code 0: host tests (35 of 35 sets), builds of A and B, static analysis with 0 new findings, and architecture. No condition accepted |
 | Integration tests of `ec0301a` on the iMac, A and B | **Pending** |
 
 **Use of the stacks** on seL4, with a temporary probe over `h9cm`, `h9cn`, `sgn` and `h10bn`: 2672 bytes of
