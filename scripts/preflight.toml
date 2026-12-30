@@ -1,0 +1,447 @@
+# Conditions of a valid run of scripts/ci.sh. scripts/preflight.py reads this
+# file before every run; if a condition with nivel = "bloquea" does not hold,
+# the run does not start (exit code 3).
+#
+# HOW TO ADD A CONDITION. When a run fails, or passes, for a reason that is not
+# the product (the machine, the sources, a cache, a dependency), add here the
+# check that would have stopped it before it started:
+#   1. Copy the entry that looks most like it and give it a new id.
+#   2. Prefer a generic type: comando, archivos, texto, programas, paquetes.
+#      Only if none fits, write a function check_<type> in preflight.py, add it
+#      to TYPES and test it in test/host/test_preflight.py.
+#   3. «antecedente» says which run failed, with its log or report.
+#   4. See it block with the fault present and pass without it
+#      (scripts/ci.sh --previa).
+#   5. Commit it with the correction, or alone.
+# A threshold is raised or lowered with a new precedent, never to let a run
+# through: for that there is --aceptar, which leaves its reason in the summary.
+#
+# Fields of every [[condicion]]:
+#   id, titulo    name and one line (Spanish: the text is printed)
+#   tipo          a key of TYPES in preflight.py; its parameters go in the entry
+#   nivel         "bloquea" or "avisa"
+#   donde         "inicio": once, where ci.sh started; "host": outside the
+#                 container; "contenedor": inside it
+#   modos         ["contenedor"], ["run"] or both (by default)
+#   porque        what goes wrong if it does not hold
+#   antecedente   the evidence
+#   resuelve      "agente" or "usuario"
+#   pasos         what to do, in order. The checks add the exact commands
+#   acepta        optional: who may decide to run without it, "agente" or
+#                 "usuario". Without the field it cannot be skipped
+# In «salida», «exigido» and «prohibido» (regular expressions), {lock:key} is
+# the value of that key of toolchain.lock.
+
+# --- Sources ---------------------------------------------------------------------------------
+
+[[condicion]]
+id = "commit-esperado"
+titulo = "El commit es el que se quiere probar"
+tipo = "revision"
+nivel = "bloquea"
+donde = "inicio"
+porque = "La corrida probaría otras fuentes y su resultado no diría nada del cambio."
+antecedente = "Pedido del promotor, 29 de diciembre de 2026 («fuentes incorrectas»); se comprueba con --commit."
+resuelve = "agente"
+pasos = [
+    "Confirme cuál es el commit correcto con el historial de ambos.",
+    "Si hay cambios sin commit, no cambie de rama en esta copia: use un clon aparte.",
+    "Si el árbol está limpio, sitúese en el commit esperado y repita.",
+]
+
+[[condicion]]
+id = "conflictos"
+titulo = "No hay conflictos de fusión sin resolver"
+tipo = "comando"
+shell = "git -c safe.directory='*' diff --name-only --diff-filter=U"
+vacia = true
+nivel = "bloquea"
+donde = "inicio"
+porque = "Las fuentes son una mezcla a medias de dos versiones."
+antecedente = "Preventiva; sin una corrida fallida registrada."
+resuelve = "agente"
+pasos = ["Termine la fusión que usted inició. Si no la inició usted, deténgase y avise al usuario."]
+
+[[condicion]]
+id = "sin-commit"
+titulo = "Archivos de código sin commit"
+tipo = "comando"
+shell = "git -c safe.directory='*' status --porcelain --ignore-submodules=all -- . ':!docs' ':!*.md'"
+vacia = true
+nivel = "avisa"
+donde = "inicio"
+porque = "La corrida incluye estos archivos: su resultado no corresponde solo al commit. Es normal antes del commit de un requisito, no al cerrar una spec."
+antecedente = "D-293: una ronda cierra con la evidencia de un commit."
+resuelve = "agente"
+pasos = ["Compruebe que cada archivo de la lista es parte del cambio que quiere probar."]
+
+[[condicion]]
+id = "rama-atrasada"
+titulo = "La rama tiene lo último que se descargó de su remoto"
+tipo = "comando"
+shell = '''n=$(git -c safe.directory='*' rev-list --count 'HEAD..@{upstream}' 2>/dev/null) || exit 0
+[ "$n" = 0 ] || { echo "faltan $n commits del remoto"; exit 1; }'''
+nivel = "avisa"
+donde = "inicio"
+porque = "Puede que se esté probando una versión anterior."
+antecedente = "Pedido del promotor, 29 de diciembre de 2026 («fuentes incorrectas»)."
+resuelve = "agente"
+pasos = ["Mire los commits que faltan y decida si la corrida debe incluirlos."]
+
+[[condicion]]
+id = "submodulos"
+titulo = "Los submódulos de kernel/ están completos, en su commit y sin cambios"
+tipo = "submodulos"
+commits = { "kernel/seL4" = "kernel.seL4.commit", "kernel/seL4_tools" = "kernel.seL4_tools.commit", "kernel/sel4runtime" = "kernel.sel4runtime.commit" }
+nivel = "bloquea"
+donde = "inicio"
+porque = "Sin ellos no compila ninguna imagen; en otro commit se prueba otro kernel."
+antecedente = "Las copias nuevas del repositorio, como las de la nube, llegan sin submódulos (29 de diciembre de 2026)."
+resuelve = "agente"
+pasos = [
+    "Ejecute las órdenes de abajo para los que faltan o están en otro commit.",
+    "Si un submódulo tiene cambios que usted no hizo, no los descarte: avise al usuario.",
+    "Si el repositorio y toolchain.lock no coinciden, avise al usuario: cambiar de kernel es una decisión (D-342).",
+]
+
+[[condicion]]
+id = "git-dentro-de-la-copia"
+titulo = "La historia de git está completa dentro de la copia"
+tipo = "git_externo"
+nivel = "bloquea"
+donde = "host"
+porque = "El contenedor solo ve la carpeta del repositorio. Los pasos que usan git fallan dentro de él."
+antecedente = "docs/conocimiento/T1-R4/resultado.md: build-B falló porque los objetos alternativos de git estaban en el host."
+resuelve = "agente"
+pasos = [
+    "No corra CI en un «git worktree» ni en un clon hecho con --shared o --reference.",
+    "Haga un clon completo en otra carpeta: git clone --no-local <esta copia> <carpeta nueva>.",
+    "Traiga ahí sus submódulos y corra ci.sh en esa carpeta.",
+]
+
+[[condicion]]
+id = "listas-de-ci"
+titulo = "Cada prueba de ci.sh tiene su guion y su imagen"
+tipo = "listas_ci"
+nivel = "bloquea"
+donde = "inicio"
+porque = "La corrida se detendría a mitad de camino, en la primera imagen o prueba que falte."
+antecedente = "Preventiva; sin una corrida fallida registrada."
+resuelve = "agente"
+pasos = ["Corrija las listas VARIANTS_* y TESTS_* de scripts/ci.sh, o agregue el guion que falta."]
+
+[[condicion]]
+id = "operaciones-os2proc"
+titulo = "Las personalidades de prueba tienen todas las operaciones de os2proc"
+tipo = "operaciones"
+idl = "idl/os2/os2proc.toml"
+archivos = ["test/s4/s4test.c", "test/s10p/s10ptest.c", "test/h10dc/h10dctest.c"]
+nivel = "bloquea"
+donde = "inicio"
+porque = "Las imágenes s4, s10p y h10dc no enlazan. Las pruebas del host no lo muestran, y la corrida falla recién en build-B."
+antecedente = "docs/investigacion/sg/2026-12-29-sg-r4/README.md, «Two failures of ci.sh»: s4 no enlazó (corregido en 5c5282c)."
+resuelve = "agente"
+pasos = ["Agregue cada función que falta, como las demás del mismo archivo que solo existen para enlazar."]
+
+[[condicion]]
+id = "datos-de-prueba"
+titulo = "Están la plantilla de disco y las referencias de ArcaOS"
+tipo = "archivos"
+rutas = ["test/fixtures/h9/plantilla/*", "test/fixtures/s0/*.txt", "test/fixtures/hello.exe"]
+nivel = "bloquea"
+donde = "inicio"
+porque = "Las pruebas con disco y los contrastes con ArcaOS no tienen con qué trabajar."
+antecedente = "Preventiva; sin una corrida fallida registrada."
+resuelve = "agente"
+pasos = ["Mire con «git status» si se borraron por error y recupere solo esos archivos con «git restore <archivo>»."]
+
+[[condicion]]
+id = "dockerfile-y-lock"
+titulo = "build/Dockerfile y toolchain.lock fijan las mismas versiones"
+tipo = "texto"
+archivos = ["build/Dockerfile"]
+exigido = [
+    "^ARG SEL4_BASE={lock:container.base_image}$",
+    "^ARG OW_TAG={lock:container.open_watcom.tag}$",
+    "^ARG OW_SHA256={lock:container.open_watcom.sha256}$",
+    "cppcheck={lock:container.cppcheck} ",
+]
+nivel = "bloquea"
+donde = "inicio"
+porque = "La imagen se construiría con herramientas distintas de las registradas."
+antecedente = "Preventiva; sin una corrida fallida registrada."
+resuelve = "usuario"
+pasos = ["Muestre al usuario la diferencia: cambiar una versión de la cadena de herramientas es su decisión."]
+
+# --- Caches and earlier builds ---------------------------------------------------------------
+
+[[condicion]]
+id = "compilaciones-antiguas"
+titulo = "Las compilaciones que ci.sh no rehace salieron de las fuentes actuales"
+tipo = "compilaciones"
+# The inputs of the generated code and of the compile commands: what the static
+# analysis reads from an old out/build-*. scripts/build.sh keeps their
+# fingerprint in out/build-*/huella.txt.
+entradas = [
+    '^(idl|api|configs|tools/stubgen)/',
+    '^test/.*/(idl|api)/',
+    '(^|/)CMakeLists\.txt$',
+    '\.cmake$',
+    '^test/.*servers\.toml$',
+]
+nivel = "bloquea"
+donde = "inicio"
+porque = "El análisis estático lee todos los out/build-*. Uno antiguo da hallazgos falsos, como «undeclared», después de unos 20 minutos de corrida."
+antecedente = "I-13 de docs/incidencias.md: 22, 23, 28 y 29 de diciembre de 2026."
+resuelve = "agente"
+pasos = ["Rehaga estas imágenes con las órdenes de abajo, una después de otra y nunca en paralelo."]
+
+[[condicion]]
+id = "fechas-de-archivos"
+titulo = "Ningún archivo cambió conservando una fecha anterior a la última compilación"
+tipo = "fechas"
+nivel = "bloquea"
+donde = "inicio"
+porque = "ninja y make comparan fechas: no recompilan un archivo con fecha antigua, y la corrida prueba el código anterior. Ocurre al extraer un .tar o copiar conservando fechas."
+antecedente = "Preventiva: las rondas de SG llegaron al iMac como archivos .tar.gz."
+resuelve = "agente"
+pasos = ["Actualice la fecha de estos archivos con la orden de abajo; su contenido no cambia."]
+
+[[condicion]]
+id = "cache-de-cmake"
+titulo = "Las cachés de CMake se hicieron para esta ruta"
+tipo = "cache_cmake"
+nivel = "bloquea"
+donde = "contenedor"
+porque = "CMake rechaza una caché hecha en otra ruta y la compilación falla."
+antecedente = "Preventiva: el contenedor monta el repositorio en /os2sel4 y en la nube la ruta puede ser otra."
+resuelve = "agente"
+pasos = ["Rehaga estas imágenes desde cero con las órdenes de abajo, una después de otra."]
+
+# --- The machine -----------------------------------------------------------------------------
+
+[[condicion]]
+id = "corrida-activa"
+titulo = "Nadie más usa out/ de esta copia"
+tipo = "corrida_activa"
+guiones = '^(ci|build|guest|stubgen|test-.*|check-(analisis|os2-link)|.*_correr|h10_r1|metricas|mutar|s0-build|run-(qemu|fusion))\.sh$'
+nivel = "bloquea"
+donde = "inicio"
+porque = "Dos guiones a la vez se borran archivos en out/guest y out/test-dll; fallan los dos."
+antecedente = "docs/investigacion/h10/2026-12-23-h10d-d2/README.md, 8.2, corrida 6: ci.sh rehacía out/guest durante una prueba. También 29 de diciembre de 2026, varios build.sh en paralelo."
+resuelve = "agente"
+pasos = [
+    "Espere a que termine y repita. No detenga un proceso o contenedor que usted no inició.",
+    "Si no puede esperar, trabaje en un clon completo en otra carpeta.",
+]
+
+[[condicion]]
+id = "disco-libre"
+titulo = "Hay espacio libre en el disco"
+tipo = "disco"
+# run: the rule of 30 GB of the closing runs. contenedor: 10 GB, the limit that
+# stopped the run of Spec SC; there is no measurement of that mode.
+minimo_gb = { run = 30, contenedor = 10 }
+nivel = "bloquea"
+donde = "inicio"
+porque = "La corrida puede quedarse sin espacio en run-B, después de casi una hora."
+antecedente = "docs/investigacion/h10/2026-12-23-h10d-d1/README.md, 7.1 («No space left on device»), y docs/investigacion/lfs-pfs/2026-12-27-sc-r2-r3/README.md, sección 5."
+resuelve = "usuario"
+pasos = [
+    "Mida qué ocupa el espacio con la orden de abajo.",
+    "Borre solo lo que usted creó y pueda rehacer. No borre líneas base (out/baseline-*) ni corridas guardadas (out/corridas).",
+    "Si no alcanza, muestre las cifras al usuario. En el iMac, reiniciar liberó antes la memoria de intercambio.",
+]
+acepta = "usuario"
+
+[[condicion]]
+id = "docker"
+titulo = "Docker responde"
+tipo = "comando"
+# Not «docker info»: it can call the credential helper (see docker-credenciales).
+shell = "docker version --format 'servidor {{.Server.Version}}'"
+salida = '^servidor \d'
+nivel = "bloquea"
+donde = "host"
+porque = "Todos los pasos de compilación y análisis corren en el contenedor."
+antecedente = "docs/conocimiento/T1-R4/continuacion.md: el primer arranque se detuvo porque el socket de Docker no existía."
+resuelve = "agente"
+pasos = [
+    "En macOS, inicie Docker Desktop con «open -a Docker» y espere hasta dos minutos a que «docker version» responda.",
+    "Si queda a medio arrancar, pida al usuario que lo abra: el 29 de diciembre de 2026 solo funcionó así.",
+]
+
+[[condicion]]
+id = "docker-credenciales"
+titulo = "Docker no usa el auxiliar de credenciales de Docker Desktop"
+tipo = "comando"
+# Reads the configuration and does not run the helper: running it is what
+# makes macOS ask.
+shell = '''[ "$(uname)" = Darwin ] || exit 0
+f=${DOCKER_CONFIG:-$HOME/.docker}/config.json
+[ -f "$f" ] || exit 0
+! grep -qE '"[^"]+"[[:space:]]*:[[:space:]]*"desktop"' "$f" || { echo "$f usa docker-credential-desktop"; exit 1; }'''
+ordenes = [
+    '''mkdir -p out/docker-config && cp -R ~/.docker/contexts ~/.docker/cli-plugins out/docker-config/ 2>/dev/null; python3 -c 'import json,os; c=json.load(open(os.path.expanduser("~/.docker/config.json"))); json.dump({k: c[k] for k in ("currentContext", "cliPluginsExtraDirs") if k in c}, open("out/docker-config/config.json", "w"))' ''',
+    'export DOCKER_CONFIG="$PWD/out/docker-config"',
+]
+nivel = "bloquea"
+donde = "host"
+porque = "Cada compilación abre ese programa. Si lo lanza un agente, macOS pide permiso y la compilación queda detenida hasta que alguien responde."
+antecedente = "29 de diciembre de 2026, R5 de SG en el iMac: 111 procesos detenidos, 131 s por compilación en vez de 9 s, y una corrida de 3 horas en vez de 1."
+resuelve = "agente"
+pasos = [
+    "Cree una configuración temporal con la primera orden. No contiene credenciales; las imágenes del proyecto son públicas.",
+    "Repita ci.sh con DOCKER_CONFIG definida, en la misma terminal u orden: cada orden nueva del agente empieza sin ella.",
+    "No cambie ~/.docker ni los permisos de macOS.",
+]
+acepta = "agente"
+
+[[condicion]]
+id = "programas-del-host"
+titulo = "Están los programas que usan las pruebas en macOS"
+tipo = "programas"
+nombres = ["git", "cc", "shasum", "netstat", "python3"]
+nivel = "bloquea"
+donde = "host"
+modos = ["run"]
+porque = "Las pruebas de integración los llaman; sin uno, la corrida falla después de compilar."
+antecedente = "Preventiva; sin una corrida fallida registrada."
+resuelve = "usuario"
+pasos = ["Diga al usuario qué falta. «cc» y «git» vienen con las herramientas de línea de órdenes de Xcode."]
+
+[[condicion]]
+id = "qemu"
+titulo = "QEMU es el del proyecto, no el del PATH"
+tipo = "comando"
+shell = '''q=${QEMU_X86:-$(brew --prefix qemu)/bin/qemu-system-x86_64}
+[ -x "$q" ] || { echo "no existe «$q»"; exit 1; }
+"$q" --version'''
+salida = 'version {lock:macos.qemu.version}\b'
+nivel = "bloquea"
+donde = "host"
+modos = ["run"]
+porque = "En el iMac hay otro QEMU, modificado para OS/2 PPC. Con él, o con otra versión, los resultados de A no son comparables."
+antecedente = "CLAUDE.md, «Entorno», y toolchain.lock."
+resuelve = "agente"
+pasos = [
+    "Si QEMU_X86 está definida, quítela o apúntela al QEMU de Homebrew.",
+    "No ejecute «brew upgrade» ni «brew link --overwrite». Si la versión instalada es otra, avise al usuario.",
+]
+acepta = "usuario"
+
+[[condicion]]
+id = "vmware"
+titulo = "VMware Fusion está y no tiene encendida una máquina de esta copia"
+tipo = "comando"
+shell = '''v=${VMRUN:-/Applications/VMware Fusion.app/Contents/Library/vmrun}
+[ -x "$v" ] || { echo "no existe vmrun en «$v»"; exit 1; }
+l=$("$v" -T fusion list) || { echo "vmrun no responde: $l"; exit 1; }
+case "$l" in *"$ROOT/out/"*) printf '%s\n' "$l"; exit 1 ;; esac'''
+nivel = "bloquea"
+donde = "host"
+modos = ["run"]
+porque = "La configuración B corre en Fusion. Una máquina encendida de esta copia usa los archivos que la corrida borra."
+antecedente = "scripts/test-h10.sh se niega a empezar por la misma razón."
+resuelve = "agente"
+pasos = [
+    "Si la máquina quedó de una prueba suya, apáguela con «vmrun -T fusion stop <ruta.vmx> hard».",
+    "Si no la inició usted, puede ser una demostración del usuario: pregúntele.",
+]
+
+[[condicion]]
+id = "puertos-vnc"
+titulo = "Los puertos de VNC de las pruebas están libres"
+tipo = "puertos"
+puertos = [5971, 5972, 5973]
+nivel = "bloquea"
+donde = "host"
+modos = ["run"]
+porque = "Las pruebas con teclado (h8i, h10c y h10) enviarían las teclas a otro programa o no arrancarían."
+antecedente = "Preventiva; sin una corrida fallida registrada."
+resuelve = "agente"
+pasos = ["Identifique el proceso con la orden de abajo. Si no es suyo, pregunte al usuario antes de cerrarlo."]
+
+[[condicion]]
+id = "otras-maquinas"
+titulo = "VirtualBox no tiene máquinas encendidas"
+tipo = "comando"
+shell = "command -v VBoxManage >/dev/null || exit 0; VBoxManage list runningvms"
+vacia = true
+nivel = "bloquea"
+donde = "host"
+modos = ["run"]
+porque = "La máquina de ArcaOS no debe estar encendida durante las pruebas de B: usa el mismo procesador y cambia los tiempos."
+antecedente = "Regla de README.md, «Local verification»; docs/investigacion/h10/2026-12-23-h10d-d1/README.md, 7.2."
+resuelve = "usuario"
+pasos = ["Pida al usuario que apague esa máquina; no la apague usted: puede tener una sesión en curso."]
+acepta = "usuario"
+
+[[condicion]]
+id = "carga-del-equipo"
+titulo = "El equipo no está sobrecargado"
+tipo = "carga"
+maximo_por_cpu = 1.0
+nivel = "avisa"
+donde = "host"
+modos = ["run"]
+porque = "test-h6s falló varias veces con el equipo cargado. No se demostró que la carga sea la causa."
+antecedente = "I-2 de docs/incidencias.md."
+resuelve = "agente"
+pasos = ["Si puede, espere a que baje la carga. Si test-h6s falla, anote este aviso en I-2."]
+
+# --- The container ---------------------------------------------------------------------------
+
+[[condicion]]
+id = "herramientas"
+titulo = "Están las herramientas de compilación"
+tipo = "programas"
+nombres = ["git", "make", "gcc", "cmake", "ninja", "python3", "cppcheck", "wcc386", "wasm", "wlink", "wlib", "grub-mkrescue", "xorriso", "mformat"]
+nivel = "bloquea"
+donde = "contenedor"
+porque = "Sin una de ellas falla un paso posterior."
+antecedente = "En la nube la imagen se arma a mano, porque build/Dockerfile no se puede construir ahí (29 de diciembre de 2026)."
+resuelve = "agente"
+pasos = ["Reconstruya la imagen con build/Dockerfile, o agregue a la imagen local el programa que falta."]
+
+[[condicion]]
+id = "version-gcc"
+titulo = "gcc es el fijado"
+tipo = "comando"
+shell = "gcc --version | head -1"
+salida = '{lock:container.gcc}\)'
+nivel = "bloquea"
+donde = "contenedor"
+porque = "Otra versión cambia los avisos de -Werror y de -fanalyzer, y el binario."
+antecedente = "Spec SQ, R2: las listas de excepciones corresponden a una versión."
+resuelve = "agente"
+pasos = ["Reconstruya la imagen con build/Dockerfile."]
+acepta = "usuario"
+
+[[condicion]]
+id = "version-cppcheck"
+titulo = "cppcheck es el fijado"
+tipo = "paquetes"
+versiones = { cppcheck = "container.cppcheck" }
+nivel = "bloquea"
+donde = "contenedor"
+porque = "Otra versión da hallazgos distintos, y el paso «analisis» falla sin que el código tenga un defecto."
+antecedente = "28 de diciembre de 2026, en la nube: check-analisis.sh dio FALLA con los mismos hallazgos antes y después del cambio."
+resuelve = "agente"
+pasos = [
+    "En el iMac, reconstruya la imagen con build/Dockerfile.",
+    "En la nube no se puede. Acepte la condición solo para una corrida parcial y compare el análisis con el del commit anterior: esa corrida no cierra un requisito.",
+]
+acepta = "agente"
+
+[[condicion]]
+id = "otros-paquetes"
+titulo = "Los demás paquetes tienen la versión registrada"
+tipo = "paquetes"
+versiones = { python3 = "container.python3", cmake = "container.cmake", ninja-build = "container.ninja", grub-pc-bin = "container.grub-pc-bin", grub-common = "container.grub-common", xorriso = "container.xorriso", mtools = "container.mtools" }
+nivel = "avisa"
+donde = "contenedor"
+porque = "build/Dockerfile no fija estas versiones, así que pueden cambiar al reconstruir la imagen."
+antecedente = "Preventiva; sin una corrida fallida registrada."
+resuelve = "agente"
+pasos = ["Si la corrida falla en un paso que usa ese paquete, empiece por esta diferencia."]

@@ -27,14 +27,16 @@ comprobar_root || { return 1 2>/dev/null || exit 1; }
 in_container() { [ "${OS2SEL4_CONTAINER:-}" = 1 ]; }
 
 # If the script was called from macOS, re-runs it in the container with the
-# repository mounted at /os2sel4. Usage: container_exec "$0" "$@"
+# repository mounted at /os2sel4. CI_DESDE_HOST tells scripts/preflight.py
+# that the conditions of the host were already checked there.
+# Usage: container_exec "$0" "$@"
 container_exec() {
     in_container && return 0
     local script=$1; shift
     docker build -q -t "$IMAGE" "$ROOT/build" >/dev/null
     local tty=()
     [ -t 0 ] && [ -t 1 ] && tty=(-it)
-    exec docker run --rm ${tty[@]+"${tty[@]}"} \
+    exec docker run --rm ${tty[@]+"${tty[@]}"} -e CI_DESDE_HOST=1 \
         -v "$ROOT:/os2sel4" -w /os2sel4 \
         "$IMAGE" "scripts/$(basename "$script")" "$@"
 }
@@ -75,7 +77,7 @@ container_run() {
         return
     fi
     docker build -q -t "$IMAGE" "$ROOT/build" >/dev/null
-    docker run --rm -v "$ROOT:/os2sel4" -w /os2sel4 "$IMAGE" "$@"
+    docker run --rm -e CI_DESDE_HOST=1 -v "$ROOT:/os2sel4" -w /os2sel4 "$IMAGE" "$@"
 }
 
 # Boot lines of the time server in COM2 (Spec ST, R2): calibration, warning

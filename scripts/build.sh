@@ -377,6 +377,13 @@ fi
 rm -rf "$OUT_DIR"
 mkdir -p "$BUILD_DIR" "$OUT_DIR"
 
+# The stamp of this build for scripts/preflight.py: the fingerprint of the
+# inputs of the generated code (I-13) and the digest of every source, taken
+# before stubgen and written only if the whole build passes. It stops here if a
+# source changed with a date from before the last build: ninja would skip it.
+HUELLA=$(python3 -I "$ROOT/scripts/preflight.py" --huella "$BUILD_DIR")
+rm -f "$BUILD_DIR/huella.txt"
+
 # Code generated from idl/ and api/ (S2, R8), before building. The S3 image
 # adds the IDL of the echo services and uses test/s3/servers.toml (S3, R9).
 "$ROOT/scripts/stubgen.sh"
@@ -507,6 +514,8 @@ GRUB
         | grep -v '^xorriso : UPDATE' || true
     [ -f "$OUT_DIR/os2sel4.iso" ] || die "grub-mkrescue no produjo out/B/os2sel4.iso"
 fi
+
+echo "$HUELLA" > "$BUILD_DIR/huella.txt"
 
 echo "Imágenes de $CONFIG ($IMAGE) en out/$CONFIG$SUFFIX/:"
 ls -l "$OUT_DIR"
