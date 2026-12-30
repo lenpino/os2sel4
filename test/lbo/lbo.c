@@ -234,6 +234,13 @@ static ULONG load(void)
         hex(loads[i].start);
         hex(loads[i].end);
         end_line();
+        /* The probe and the counter still run, and COM1 stops everybody while it
+         * sends: about 45 ms for a piece, with a wait in which they read the clock.
+         * One long write would look like the stop of I-8. */
+        if (used >= 512u) {
+            flush_lines();
+            DosSleep(1);
+        }
     }
     text("LB L fin n=");
     text(pc_dec(n_loads));
