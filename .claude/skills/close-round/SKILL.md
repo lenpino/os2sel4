@@ -19,9 +19,10 @@ use an authorization that already exists for this work, or ask. The rules are in
 2. Make one row for each criterion and condition: test, place (host, A, B, ArcaOS), expected result. A row without
    a test is a gap: say it now, not at the end.
 3. Fix which run of `ci.sh` applies. D-293 asks for the complete `--run` to close a round, and D-245 (4) adds
-   `--limpio` for the closing run of a spec. If the spec asks for less in this round, do what it says, and write in
-   the report that D-293 asks for more and which tests did not run. R4 of SG passed without `--run`, and R5 found two
-   tests that it had left behind.
+   `--limpio` for the closing run of a spec. **Less than that needs the explicit approval of the promoter for this
+   round.** A spec that asks only for `ci.sh` does not replace it: ask before the run, with the tests that would not
+   run. Without an answer, the complete run applies. The report cites the approval and lists those tests. R4 of SG
+   passed without `--run`, and R5 found two tests that it had left behind.
 4. List the tests that `ci.sh` never runs, and choose those that touch the change:
    ```sh
    for f in scripts/test-*.sh; do s=${f#scripts/test-}; s=${s%.sh}
@@ -42,20 +43,40 @@ Everything runs on one commit, with no uncommitted code. Write its full hash. In
 
 ## 3. Run
 
+`ci.sh` deletes `out/ci/` when it starts. So keep what is there **before** each run, and archive each attempt **when it
+ends**, passed, failed or blocked:
+
+```sh
+archive() {   # archive <spec>-<round>-<attempt, or «before»> <directories>
+  local d="out/corridas/ci-$1"; shift; [ ! -e "$d" ] || { echo "$d exists"; return 1; }
+  mkdir -p "$d" && cp -Rp "$@" "$d/"
+}
+archive <name> out/ci out/previa   # blocked (code 3): only out/previa, because out/ci is of an earlier run
+```
+
 1. `scripts/ci.sh --previa --commit <hash>`, with the options of the real run. If it blocks (code 3), follow its
    steps and `CLAUDE.md`, «Verificación previa».
 2. The same command without `--previa`; then the tests of step 1.4.
-3. **Copy `out/ci/` to `out/corridas/` before any other run:** `ci.sh` deletes it when it starts.
 
-If something fails, find the cause before you repeat. Keep the log of each attempt, and tell all of them in the
-report, also the ones before a green run. An intermittent failure goes to `docs/incidencias.md`. A correction makes a
-new commit, and the evidence is made again on it. To keep an earlier result, show with `git diff --stat` that nothing
-that it tests has changed.
+If something fails, find the cause before you repeat. Tell every attempt in the report, also the ones before a green
+run. An intermittent failure goes to `docs/incidencias.md`. A correction makes a new commit, and the evidence is made
+again on it.
+
+**To keep a result of another commit**, a list of changed files (`git diff --stat`) is not enough. Show the three:
+
+- the changes themselves, read with `git diff <old> <new>`, and why none can reach what the test checks;
+- its dependencies: libraries, generated code, IDL, configuration, disks, scripts and expected outputs of the test,
+  `toolchain.lock` and submodules;
+- the binaries: the SHA-256 of the images and programs of the test, built from both commits. If they differ, or cannot
+  be compared, run the test again.
 
 Never change a test, an exception list, a baseline or a threshold only to pass. If the test is wrong, correct it in a
 commit of its own and say why.
 
 ## 4. Compare with the baseline
+
+Only a run with `--run` makes serial captures. If an authorized run did not have it, write **«comparison of serial
+captures: not done»**, with the approval. Do not compare captures of an earlier run in its place.
 
 ```sh
 python3 -I scripts/compare-baseline.py out/baseline-<previous> out/ci/serial
@@ -78,8 +99,11 @@ and is the reference only after the approval.
 **Read [report.md](report.md) now** and write `docs/investigacion/<spec>/<date>-<round>/README.md`. Its status is
 **«presented, waits for the promoter»**, never «closed».
 
-If this round closes the spec, D-230, D-233 and D-234 also ask for metrics and an independent review. Ask for the
-review; do not do it, do not choose its conclusions, and do not edit its report.
+If this round closes the spec, D-233 also asks for the metrics.
+
+**Independent review.** The automated one, N3, is deferred by D-243 until the promoter resumes it: do not run `scripts/revisar.sh`, and do not present
+its absence as a fault. Another review is done if the spec or the promoter asks for it, by somebody who did not write
+the round. Give them the commit and the evidence; do not choose their conclusions, and do not edit their report.
 
 Present the summary to the promoter in Spanish, and stop. When the answer comes:
 

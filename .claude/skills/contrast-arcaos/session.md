@@ -24,8 +24,9 @@ Before the session, check that no `ci.sh --run` or measurement is using the iMac
 
 - **One process for each group, or for each risky case.** Group f of SG ended in the middle and cost two sessions
   more. With one run per case, a case that stops does not stop the others.
-- **A failed `DosOpen` leaves 0 in the handle.** If the probe then writes or closes it, it acts on its standard
-  input, and the later cases change. Check the return code before you use the handle.
+- **After a failed `DosOpen`, the handle was 0 in the SG probes**, in both systems. It is what those probes saw, not a
+  guarantee of the API. They then wrote on it and closed it, which was their standard input, and the later cases
+  changed. Check the return code, and never use the handle of an open that failed.
 - **The same process layout in both systems.** If os2sel4 runs in one process what ArcaOS ran in several, the
   inherited handles differ, and so do the results.
 - **Record the preparation.** The probe writes the return code of each step that makes its files and attributes.
