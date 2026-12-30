@@ -172,8 +172,10 @@ last=$( { git ls-remote --tags "$R" 'decision/D-*' | grep -oE 'D-[0-9]+'
 git tag -a "decision/D-$n" -m "D-$n: Spec $ID" && git push "$R" "refs/tags/decision/D-$n"
 ```
 
-If the push is rejected because the tag exists, somebody took it: delete your local tag and repeat. If
-it is refused for lack of permission, there is no reservation: ask. Then replace `D-<ID>` by the number
+**Run it in the iMac.** The cloud cannot publish tags (error 403, 30 December 2026), so an agent of the
+cloud does it with a Remote Control session. The number is yours only if `git ls-remote --tags` shows
+your tag. If the push is rejected because the tag exists, somebody took it: delete your local tag and
+repeat. With any other error there is no reservation: ask. Then replace `D-<ID>` by the number
 and record the decision. A number that was taken is never used again, and its tag is not moved.
 
 ## 5. Check and present
