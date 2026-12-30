@@ -1,10 +1,11 @@
 # Spec SG: file management calls
 
-- Status: **approved** by the promoter on 28 December 2026, with D-352. R1 and
+- Status: **closed** on 29 December 2026. Approved by the promoter on 28 December 2026, with D-352. R1 and
   R2 are closed (`docs/investigacion/sg/2026-12-28-sg-r2/README.md`). R3 is closed,
   approved on 29 December 2026 (`docs/investigacion/sg/2026-12-29-sg-r3/README.md`). R4 is
   closed, approved on the same day (`docs/investigacion/sg/2026-12-29-sg-r4/README.md`). R5
-  is not started. R3b is
+  is closed, and the spec with it, approved on the same day
+  (`docs/investigacion/sg/2026-12-29-sg-r5/README.md`). R3b is
   deferred and needs its own approval.
 - Depends on: Spec SC closed (`9b9d7cc`).
 - Applicable decisions: D-04, D-96, D-101, D-162, D-186, D-201, D-255, D-288,
@@ -411,6 +412,7 @@ A device in the cases [UNK] gives 3, as `DosDeleteDir` [INF].
 | Move of a file or a directory to another directory | 1, provisional; ArcaOS gives 0 |
 | Root full | 82 |
 | Volume without space for a new directory | 112 [INF] |
+| New file in a full subdirectory, without space to extend it | 112; ArcaOS gives 82 (I-20) |
 | Level not supported | 124 |
 | Buffer too small for level 1 | See below |
 | Attribute, date or `flOptions` not valid | 87 |
@@ -442,7 +444,8 @@ and the last two are 0 in every valid value.
 ## 6. Expected cost
 
 Durable sector writes on a volume with two FATs, by 4.6 [INF]. `s` is the number of
-FAT sectors that hold the chain. The end mark of a directory can add one write.
+FAT sectors that hold the chain, if the chain visits each one once. A fragmented chain writes a
+sector each time that it moves to another one (I-19). The end mark of a directory can add one write.
 
 | Operation | Writes |
 | --- | --- |

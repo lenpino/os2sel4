@@ -92,7 +92,8 @@ names are in the directory, and the order of the others is the same.
 **Not listed by name in the spec, or inferred:**
 
 1. **No space.** `DosCreateDir`, or a file created in a full directory, gives 112 when no
-   cluster is free [INF]. ArcaOS was not asked.
+   cluster is free [INF]. *Correction of R5:* for `DosCreateDir` ArcaOS was not asked, but for a
+   file it was, in H10 R1 (section 8): it gives 82. It is I-20 of `docs/incidencias.md`.
 2. **Extended attributes of `DosCreateDir`.** A second parameter that is not 0 gives 87,
    provisional. It creates nothing.
 3. **Name of a device** in `DosCreateDir` gives 3 [INF].
