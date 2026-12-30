@@ -170,6 +170,9 @@ separation of LFS and PFS, and the integrity of the volume; repeat the full volu
 - one free cluster that is not promised, not enough for the directory and the data: 112, and nothing is written;
 - a failure of each read of the request: `IO_ERROR`, and never 82 or 112 by mistake.
 
+Every suite of `scripts/test-host.sh` passes in the cloud. The container stopped before the end, so the last three groups
+(`h10d`, `h10sh` and the count of sanitizers) ran apart, over the same tree. `check-arquitectura.sh` finds nothing new.
+
 `test/h10t/esperado/SH5.TXT` changes in one line, and is now equal, byte by byte, to `SH5.TXT` of ArcaOS.
 
 **The full volume, again in B** (iMac, VMware Fusion, 30 December 2026, commit `e100b93` without local changes; runs under
