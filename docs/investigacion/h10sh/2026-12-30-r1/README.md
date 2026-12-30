@@ -4,7 +4,8 @@
 
 **Summary.** `H10SH.EXE` 0.2 has `DEL`, `REN`, `MD` and `RD`, and the five defects are
 corrected. The promoter reviewed the round and asked for two corrections, which are done
-(section 5) and give a new binary. The keyboard tests during `TYPE` and at the question of
+(section 5) and give a new binary. With it, all the host tests pass, and so do `h10t`, `h10` and
+`h10ds` in B. The keyboard tests during `TYPE` and at the question of
 `DEL`, the ArcaOS session (R3) and the closing runs (R4) are pending.
 
 ## 1. Binary
@@ -44,15 +45,15 @@ part of `scripts/test-host.sh`. Its README explains the simulation.
 with `Y`, and the errors 2, 3, 5, 16, 18, 32, 87 and 251. Boot 2 lists what S4 left.
 `esperado/SH4.TXT` was written from section 5 of Spec SG, before any run.
 
-**Runs in B with the first binary** (iMac, VMware Fusion, 30 December 2026, commit `6c343c3` without
-local changes; `07459e44…a631641`). Each one passed at the first attempt, without a `FALLA` line. They
-are not evidence of the binary of section 1: the three runs must be repeated with it.
+**Runs in B** (iMac, VMware Fusion, 30 December 2026, commit `c535028` without local changes;
+binary with the SHA-256 of section 1). Each one passed in one run, without a `FALLA` line. The first
+binary of the round had also passed the three, at commit `6c343c3`; its runs stay on the iMac.
 
 | Test | Result | Run, in `~/os2sel4/out/h10sh-r1/os2sel4` of the iMac |
 | --- | --- | --- |
-| `test-h10t.sh B` | S1: 104 lines, equal to ArcaOS except `VER`, E1, E2 and E3; `SH2`, `SH3` and `SH4` (422 lines) equal to the expected bytes | `out/corridas/h10t/2026-12-30T080855-B` |
-| `test-h10.sh B` | Passed | `out/corridas/h10/2026-12-30T081005-B` |
-| `test-h10ds.sh B` | 111 of 111 checks | `out/corridas/h10ds/2026-12-30T081035-B` |
+| `test-h10t.sh B` | S1: 104 lines, equal to ArcaOS except `VER`, E1, E2 and E3; `SH2`, `SH3` and `SH4` (422 lines) equal to the expected bytes | `out/corridas/h10t/2026-12-30T085452-B` |
+| `test-h10.sh B` | Passed | `out/corridas/h10/2026-12-30T085606-B` |
+| `test-h10ds.sh B` | 111 of 111 checks | `out/corridas/h10ds/2026-12-30T085634-B` |
 
 - The host checker found nothing on the three disks read after `h10t` (two boots) and `h10`.
 - So the delete during a search and the errors of S4 are now observed in os2sel4. In ArcaOS they are not.
@@ -109,7 +110,7 @@ not exist or a program that is not found, has already opened its redirections, a
 - By keyboard: Ctrl+C during `TYPE` and at the question of `DEL`. They have only the host tests.
 - The behaviour in ArcaOS of the new binary.
 - `scripts/ci.sh` as a whole. The cloud ran `scripts/test-host.sh` and the builds of the three images.
-- The closing run `scripts/ci.sh --run` asks for 30 GB free. The iMac had 9.6 GiB after these runs.
+- The closing run `scripts/ci.sh --run` asks for 30 GB free. The iMac had 11 GiB after these runs.
 - What `DosWrite` leaves in the count with APIRET 95 stays [UNK]: the interpreter does not use it.
 
 **PPC (D-186).** No new difference. **Extension.** Nothing is specific to x86. `ULONG` is now
