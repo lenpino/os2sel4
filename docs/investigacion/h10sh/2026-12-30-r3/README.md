@@ -6,7 +6,7 @@
 
 **Summary.** The interpreter behaves the same in ArcaOS and in os2sel4. One line differs, and it belongs to
 File Services: `MD` in a full subdirectory without space gives 82 in ArcaOS and 112 in os2sel4. `DosOpen` with an
-initial size has the same difference. Nothing was changed in the code.
+initial size has the same difference. The promoter approved the correction to 82 before R4; section 10 has it. Sections 5 and 6 describe os2sel4 before it.
 
 ## 1. Ctrl+C in os2sel4
 
@@ -135,7 +135,7 @@ The general meaning of 82 in `cp2.inf` agrees with the observation: what fails i
 **A text to verify:** `cbFile` as a recommendation. In this session ArcaOS refused every size that did not fit, with 112, and
 os2sel4 does the same.
 
-## 8. Proposal, for the promoter
+## 8. Proposal, approved by the promoter on 30 December 2026
 
 1. Correct both cases to 82, in File Services and not in the interpreter: a full directory that cannot be extended because no cluster is free
    answers 82 before the space of the data is checked, for a file of any size and for a directory. Free clusters that are only promised to other writers stay at 112 (D-255).
@@ -148,3 +148,31 @@ os2sel4 does the same.
 - The two demonstrations with the physical keyboard in os2sel4 (steps 14 and 15 of `h10`).
 - Ctrl+C at the empty prompt in ArcaOS.
 - `scripts/ci.sh` as a whole, which belongs to R4.
+
+## 10. The correction
+
+**Order of the promoter:** update D-355 (8), the spec and the expected tests with the evidence of ArcaOS; keep D-255, the
+separation of LFS and PFS, and the integrity of the volume; repeat the full volume on the iMac; and check that `H10SH.EXE` keeps its SHA-256.
+
+| Requirement | How it is met |
+| --- | --- |
+| 82 for `DosCreateDir` | `make_dir` (`lib/files/fat16.c`) uses the same rule as `crear`: 82 only if the free count is 0 |
+| 82 for a file with a size | When the space refuses the size of a new file, the LFS asks the PFS whether the directory can take the name (`entry_fits`, `lib/files/pfs.h`) |
+| D-255 | The free space, the reservations and `keep` do not change. A cluster that is free but promised gives 112 |
+| LFS and PFS | The LFS orders two checks and does not know clusters or entries. The query is internal: no IDL, no public interface. `ram` and `bootfs` leave it empty |
+| Integrity | The query only reads. Every refusal is checked with no write to the disk and no identity left in use |
+
+**Host tests** (`full_subdirectory_without_space`, `test/files/test_dirs.c`). They fail 15 times with the code before the correction, and pass now:
+
+- sizes 1, 2048, 2049, 65 536 and 4 294 967 295, and a new directory, in the full subdirectory: 82;
+- the same in the root, and in the subdirectory after a delete frees an entry: 112;
+- one free cluster promised to a write: 112; when the write has taken it, 82;
+- one free cluster that is not promised, not enough for the directory and the data: 112, and nothing is written;
+- a failure of each read of the request: `IO_ERROR`, and never 82 or 112 by mistake.
+
+`test/h10t/esperado/SH5.TXT` changes in one line, and is now equal, byte by byte, to `SH5.TXT` of ArcaOS.
+
+**Not covered in B:** a file with an initial size. `H10CB.EXE` cannot run in os2sel4, and the interpreter always asks for size 0. The host tests
+cover it down to the status `DIRECTORY_FULL`, which `DosOpen` turns into 82 by the same path that `h10t` runs with size 0.
+
+**Not observed in ArcaOS, and not changed:** a new file with a size in a full root, on a volume without space. os2sel4 gives 112.

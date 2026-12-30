@@ -418,9 +418,11 @@ static void directory_and_reservations(void)
  */
 static void full_subdirectory_without_space(void)
 {
+    static const uint64_t sizes[] = { 1, 2048, 2049, 65536, 0xFFFFFFFFu };
     static uint8_t data[CLUSTER_BYTES];
-    uint32_t known;
+    uint32_t known, i;
     uint64_t n = 0;
+    enum os_status st;
 
     for (known = 0; known < 2; known++) {
         prepare();
@@ -431,13 +433,21 @@ static void full_subdirectory_without_space(void)
         CHECK_EQ(fat.free_known, known);
         REFUSED(open_h(1, "/disk/SUB/NEW", CREATE, RW), OS_DIRECTORY_FULL);
         REFUSED(open_h(1, "/disk/SUB/NEW", CREATE, RW), OS_DIRECTORY_FULL);   /* and again */
-        REFUSED(open_p(P1, 1, "/disk/SUB/NEW", CREATE, RW, 1), OS_NO_MEMORY);
-        REFUSED(mk("/disk/SUB/NEW"), OS_NO_MEMORY);
+        /* With any size, and a directory: the sizes of H10CB.EXE in ArcaOS (H10SH R3, CB1.TXT). */
+        for (i = 0; i < sizeof sizes / sizeof sizes[0]; i++)
+            REFUSED(open_p(P1, 1, "/disk/SUB/NEW", CREATE, RW, sizes[i]), OS_DIRECTORY_FULL);
+        REFUSED(mk("/disk/SUB/NEW"), OS_DIRECTORY_FULL);
         REFUSED(open_h(1, "/disk/SUB/NEW", OPEN, RW), OS_NOT_FOUND);
+        /* The root has entries: what is missing there is the space of the data. */
+        for (i = 0; i < sizeof sizes / sizeof sizes[0]; i++)
+            REFUSED(open_p(P1, 1, "/disk/NEW", CREATE, RW, sizes[i]), OS_NO_MEMORY);
+        REFUSED(mk("/disk/NEW"), OS_NO_MEMORY);
         CHECK_EQ(open_h(1, "/disk/NEW", CREATE, RW), OS_OK);   /* the root has entries */
         files_cerrar(&fs, P1, hd(1));
         /* A removed entry is a place again. */
         CHECK_EQ(files_remove(&fs, "/disk/SUB/F010.TXT", 18), OS_OK);
+        REFUSED(open_p(P1, 1, "/disk/SUB/NEW", CREATE, RW, 1), OS_NO_MEMORY);
+        REFUSED(mk("/disk/SUB/NEW"), OS_NO_MEMORY);
         CHECK_EQ(open_h(1, "/disk/SUB/NEW", CREATE, RW), OS_OK);
         files_cerrar(&fs, P1, hd(1));
         CHECK_EQ(uses_total(), 0);
@@ -449,11 +459,34 @@ static void full_subdirectory_without_space(void)
     CHECK_EQ(open_h(1, "/disk/W.TXT", CREATE, RW), OS_OK);
     CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), data, sizeof data, 2 * sizeof data, 0, &n), OS_OK);
     REFUSED(open_p(P2, 2, "/disk/SUB/NEW", CREATE, RW, 0), OS_NO_MEMORY);
+    REFUSED(open_p(P2, 2, "/disk/SUB/NEW", CREATE, RW, 1), OS_NO_MEMORY);
+    REFUSED(mk("/disk/SUB/NEW"), OS_NO_MEMORY);
     CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), data, sizeof data, 2 * sizeof data, sizeof data, &n),
              OS_OK);
     REFUSED(open_p(P2, 2, "/disk/SUB/NEW", CREATE, RW, 0), OS_DIRECTORY_FULL);
+    REFUSED(open_p(P2, 2, "/disk/SUB/NEW", CREATE, RW, 1), OS_DIRECTORY_FULL);
+    REFUSED(mk("/disk/SUB/NEW"), OS_DIRECTORY_FULL);
     files_cerrar(&fs, P1, hd(1));
     CHECK_EQ(uses_total(), 0);
+    /* One free cluster, not enough for the directory and the data: nothing is written. */
+    prepare();
+    fill_sub();
+    leave_free(1);
+    REFUSED(open_p(P1, 1, "/disk/SUB/NEW", CREATE, RW, 1), OS_NO_MEMORY);
+    REFUSED(open_p(P1, 1, "/disk/SUB/NEW", CREATE, RW, 65536), OS_NO_MEMORY);
+    REFUSED(mk("/disk/SUB/NEW"), OS_NO_MEMORY);
+    /* A read that fails is its own status, and neither of the two answers of space. */
+    for (i = 1, st = OS_IO_ERROR; st == OS_IO_ERROR; i++) {
+        prepare();
+        fill_sub();
+        leave_free(0);
+        set_fault(READ_FAILS, i);
+        st = open_p(P1, 1, "/disk/SUB/NEW", CREATE, RW, 1);
+        set_fault(WRITE_LOST, 0);
+        CHECK(st == OS_IO_ERROR || st == OS_DIRECTORY_FULL);
+        CHECK_EQ(uses_total(), 0);
+    }
+    CHECK(i > 3);
 }
 
 /* The two FAT sectors of the old last cluster and of the new one: the end mark is written before the link. */

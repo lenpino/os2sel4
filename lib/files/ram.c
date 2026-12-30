@@ -306,6 +306,7 @@ void files_ram_pfs(struct files_ram *r, struct files_pfs *pfs)
     pfs->unit = 1u;   /* the limit counts bytes of data (ram.h) */
     pfs->buscar = buscar;
     pfs->crear = crear;
+    pfs->entry_fits = 0;   /* its table does not grow */
     pfs->make_dir = 0;     /* only the root (D-352, 10) */
     pfs->empty = 0;
     pfs->parent = 0;

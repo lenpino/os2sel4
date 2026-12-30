@@ -127,12 +127,12 @@ of ArcaOS yet.
 expected bytes and be equal to those after boot 1.
 
 **Boot 3, S5** (Spec H10SH, 5; I-20). `S5.TXT` on the full disk: a new file in
-the full `SUBF` gives 82, by `ECHO` and by `TYPE`; `MD` gives 112, there and in
+the full `SUBF` gives 82, by `ECHO` and by `TYPE`; `MD` gives 82 there and 112 in
 the root; an output without space gives `H10SH: write: error 112`; an append that
 fits in the last cluster works; and a deleted entry is a place again. The same
 script is for R3, after `H10VOL.EXE`. `SH5.TXT` must equal `esperado/SH5.TXT`,
-written before the first run. In ArcaOS the 82 is observed and the 112 of `MD` is
-not. The host then checks `SUBF`, `HOLGURA.TXT`, `L000.DAT` and the free clusters.
+byte by byte the transcript of ArcaOS (Spec H10SH, R3). Written before the first run, it had 112
+for `MD SUBF\SUB`, which the promoter approved to correct. The host then checks `SUBF`, `HOLGURA.TXT`, `L000.DAT` and the free clusters.
 
 After each boot, `scripts/h10t.py imagen` runs the host checker of
 `test/comprobador/` on the image, and checks the SHA-256 of `H10SH.EXE` and, in boots 1 and 2, of

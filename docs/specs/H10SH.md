@@ -161,19 +161,21 @@ Three rules give these results:
 
 It is a change of the FAT code and not of the interpreter. A new file needs one more cluster for its directory, and there is none:
 
-| Case | Today | Proposed | Evidence |
+| Case | Before R2 | Now | Evidence |
 | --- | --- | --- | --- |
 | New file of size 0, full subdirectory, no free cluster | 112 | 82 | ArcaOS gives 82 [OBS, H10 R1, section 8] |
-| New file with a size, full subdirectory, no free cluster | 112 | 112, provisional | ArcaOS gives 82 for 1, 2048, 2049 and 65 536 bytes [OBS, H10SH R3, section 6] |
-| New file with a size; clusters are free, but not enough for both | 112 | 112 | ArcaOS gives 112 for 65 536 bytes with one usable cluster, and leaves the directory extended [OBS, H10SH R3] |
+| New file with a size, full subdirectory, no free cluster | 112 | 82 | ArcaOS gives 82 for 1, 2048, 2049 and 65 536 bytes [OBS, H10SH R3, section 6] |
+| New file with a size; clusters are free, but not enough for both | 112 | 112 | ArcaOS gives 112 for 65 536 bytes with one usable cluster, and leaves the directory extended [OBS, H10SH R3]; os2sel4 writes nothing |
 | Free clusters exist, but they are promised to other writers | 112 | 112 | Own rule of os2sel4 (D-255) |
-| `DosCreateDir` in a full subdirectory without space | 112 | 112, provisional | ArcaOS gives 82 [OBS, H10SH R3, `SH5.TXT`] |
+| `DosCreateDir` in a full subdirectory without space | 112 | 82 | ArcaOS gives 82 [OBS, H10SH R3, `SH5.TXT`] |
 
-The creation of a file in `lib/files/fat16.c` answers `DIRECTORY_FULL` in the first case. That status already means «a directory without a free entry for a new file», and `DosOpen` already gives 82 for it. So no interface, no error table and no other server changes. Nothing is written in any of the refused cases, as today.
+The FAT code answers `DIRECTORY_FULL` in the three cases of 82. That status already means «a directory without a free entry for a new file», and `DosOpen` and `DosCreateDir` already give 82 for it. So no public interface, no error table and no other server changes. Nothing is written in any of the refused cases, as before.
+
+**The size, and the two layers.** The LFS (`lib/files/files.c`) refuses a size that does not fit before it asks the PFS to create the entry, so that nothing is written. Only the PFS knows whether a directory can take one more name. So the internal interface `pfs.h` has a query, `entry_fits`, that writes nothing: when the space refuses the size of a new file, the LFS asks it, and the full directory wins. The LFS knows nothing about clusters or FAT entries, and a PFS without growing directories leaves the query empty. The free space that the LFS sees, and its reservations, are those of D-255.
 
 **What ArcaOS showed exactly.** In `j2.crear` of H10 R1, `DosQueryFSInfo` still reported one free unit. That unit could not be used: a file of one unit was refused in the root with 112 just before, and `CHKDSK` also counted it as available. So the observation is «a volume that gives no more units», and not «a free count of 0».
 
-**After the session of R3.** ArcaOS gives 82 in the two provisional cases. The change goes back to the promoter before it is made; the proposal is in `docs/investigacion/h10sh/2026-12-30-r3/README.md`, section 8. The documentation consulted (`cp1.inf`, `cp2.inf`, `os2powerpc/APIREF.INF`, `misc/fatspec.pdf` and the approved PPC cards) does not say which code belongs to these cases (section 7 of that report).
+**After the session of R3.** The second and the last row were provisional at 112 until ArcaOS gave 82, and the promoter approved the correction before R4 (30 December 2026; `docs/investigacion/h10sh/2026-12-30-r3/README.md`, sections 6, 8 and 10). A new file with a size in a full **root**, on a volume without space, was not observed; it stays at 112. The documentation consulted (`cp1.inf`, `cp2.inf`, `os2powerpc/APIREF.INF`, `misc/fatspec.pdf` and the approved PPC cards) does not say which code belongs to these cases (section 7 of that report).
 
 ## 6. What the new binary touches
 
@@ -225,12 +227,12 @@ R1 does not use the iMac while a performance measurement runs there.
 6. A refused command makes no call that changes the disk.
 7. After every test the host checker finds nothing, and `CHKDSK` reports no error on the disk of the session.
 8. The inventory of D-328 has no import that is absent or provisional, and no server has a special path for the interpreter.
-9. The first row of section 5 gives 82 on the host and in B, and the other rows do not change.
+9. The three rows of section 5 with 82 give it on the host, and those that the interpreter can ask for (size 0 and `MD`) also in B; the other rows stay at 112.
 10. `scripts/ci.sh --run` and `test-h10ds` pass. The other images do not change in COM1, except what R2 explains.
 
 ## 9. Decision
 
-> **H10SH 0.2** (precises D-336, 7, and D-337, 2; applies D-328, D-350 and D-352). (1) The interpreter adds the internal commands `DEL`, `REN`, `MD` and `RD`, with the other names `ERASE`, `RENAME`, `MKDIR` and `RMDIR`, over public OS/2 calls. (2) `DEL` accepts a pattern, touches only normal files, and asks before it deletes every file of a directory. (3) `REN` renames inside the directory of its first name, and never asks for a move. (4) A failed or short write is an error that the user sees. (5) Ctrl+C stops internal commands between two calls, and never drops a line that was read. (6) A line that does not fit is refused whole. (7) The binary 0.2 replaces 0.1 in every image, after one ArcaOS session with the same SHA-256. (8) With I-20: a new file without an initial size (`cbFile` 0), in a full subdirectory that ArcaOS cannot extend because the volume has no space, gives 82, as observed in ArcaOS (H10 R1, `j2.crear`). os2sel4 gives it when no cluster is free. The other cases stay at 112: with `cbFile` other than 0 and for `DosCreateDir`, provisionally: the session of R3 showed that ArcaOS gives 82 in both cases when the directory is full and no cluster is free, and the change waits for the promoter; and with free clusters that are promised to other writers, by a rule of os2sel4 (D-255). Compatibility with `CMD.EXE` stays out.
+> **H10SH 0.2** (precises D-336, 7, and D-337, 2; applies D-328, D-350 and D-352). (1) The interpreter adds the internal commands `DEL`, `REN`, `MD` and `RD`, with the other names `ERASE`, `RENAME`, `MKDIR` and `RMDIR`, over public OS/2 calls. (2) `DEL` accepts a pattern, touches only normal files, and asks before it deletes every file of a directory. (3) `REN` renames inside the directory of its first name, and never asks for a move. (4) A failed or short write is an error that the user sees. (5) Ctrl+C stops internal commands between two calls, and never drops a line that was read. (6) A line that does not fit is refused whole. (7) The binary 0.2 replaces 0.1 in every image, after one ArcaOS session with the same SHA-256. (8) With I-20: a new file of any initial size (`cbFile`), or a new directory, in a full subdirectory that cannot be extended because the volume has no free cluster, gives 82, as observed in ArcaOS (H10 R1, `j2.crear`; H10SH R3, `CB1.TXT` and `SH5.TXT`): the place of the name comes before the space of the data. All other lack of space stays at 112: in a directory with free entries; with free clusters that are not enough; and with free clusters that are promised to other writers, by a rule of os2sel4 (D-255), which does not change. A refused request writes nothing, while ArcaOS can leave the directory extended. The PFS answers whether the directory can take the name, and the LFS orders the two checks. Approved by the promoter after the session of R3 (30 December 2026). Compatibility with `CMD.EXE` stays out.
 
 **Relation with OS/2 PPC (D-186).** The interpreter is a program of the project (D-328), and nothing in its design depends on PPC. No new architectural difference was found.
 
