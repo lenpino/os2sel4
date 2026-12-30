@@ -502,6 +502,10 @@ Each round ends with a report and waits for the review of the promoter.
    median of the ten boots: the request, the phase in `files`, and the phase seen by the client. A
    quantity whose control differs by more than 5 % is inconclusive. Otherwise it is worse if it is
    more than 5 % slower.
+   **Exception for R2** (promoter, 30 December 2026): listing may add up to 0.5 µs for each request in
+   A and 1.2 µs in B, and one open up to 2 µs in A and 7 µs in B. It covers no other operation. The goal
+   of 5 % stays, and the small operations are measured again, against the images of before SR, when
+   the disk server with AHCI is integrated.
 7. **G4 is not evaluated as met.** The report gives the free processor and the processor for each
    64 KB with the delayed disk, as information. G4 needs the definitive driver, by decision of the
    promoter.

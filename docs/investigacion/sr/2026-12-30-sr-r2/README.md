@@ -1,7 +1,7 @@
 # Spec SR, R2: `files` over turns and suspension
 
-**What is needed from the promoter:** a decision about G5, which **is not met** (section 8.1), and then the
-review of this round. Three precisions
+**What is needed from the promoter:** the review of this round, when the pending checks of section 8 are done. G5 **is
+not met**; the promoter approved a limited exception on 30 December 2026 (section 8.2). Three precisions
 of the spec need confirmation (section 2), and one point is open for R3 (section 10).
 
 **Summary.** `files` attends to messages and notices while a request waits for a block, and runs one
@@ -204,6 +204,34 @@ the branch.
 **What was corrected in `ec0301a`**, without changing any answer: a request that finds everything free does not go
 through the line, its answer is not copied, the volume of a handle is looked for once, and the data that every request
 uses are together.
+
+### 8.2 The exception to G5, and what stays
+
+Approved by the promoter on 30 December 2026, only for R2 and only for two operations:
+
+| Operation | Added time allowed, A | Added time allowed, B | Observed with `ec0301a`, A and B |
+| --- | --- | --- | --- |
+| List, for each request | 0.5 µs | 1.2 µs | 0.40 and 1.13 µs |
+| One open | 2 µs | 7 µs | 1.4 to 1.5 µs, and 4.7 to 6.6 µs |
+
+The added time is the difference of the medians outside the part measured in `files`. The general goal of 5 % does
+not change, and any other operation keeps it. When the disk server with AHCI is integrated, the cost of the small
+operations is measured again against the images of before SR (`df630b0`), which are kept on the iMac. In SR no global
+option of the compiler changes and no further optimization is added.
+
+### 8.3 Review of the other regressions seen in B
+
+They are not covered by the exception: `prep.crea_grande`, `prep.escribe_pequeno`, `lee160041`, `lee3037`, and the time in
+`files` of the list. The method is written here before measuring:
+
+1. The rounds of the two measurements are looked at one by one, with the control, for groups of times and for the load.
+2. One more whole series in B, of ten pairs with the control, with the same code, images and rule. It begins after ten
+   minutes with a load under 3, and with nothing else of the project running.
+3. The three measurements are reported. A regression that is «worse» again in the third one is confirmed, and stays
+   open for a decision of the promoter. One that is not is recorded as not reproduced, without deleting it. An inconclusive
+   one stays inconclusive. There is no fourth series.
+
+Results: **pending**.
 
 
 ## 9. What this round did not run
