@@ -109,13 +109,14 @@ static void answer_drains(struct requests *q, uint32_t place)
 {
     uint32_t i;
 
-    for (i = 0; i < GEN_MAX_TASKS; i++) {
+    for (i = 0; i < GEN_MAX_TASKS && q->n_drains != 0; i++) {
         struct requests_late *d = &q->drains[i];
 
         if (!d->active || d->what != place)
             continue;
         q->c.ops->drained(q->c.ctx, place / GEN_MAX_THREADS, place % GEN_MAX_THREADS);
         d->active = 0;
+        q->n_drains--;
         gen_defer_reply(d->token, &d->rep);
     }
 }
@@ -175,6 +176,7 @@ void requests_init(struct requests *q, const struct requests_config *c)
     q->phase = REQUESTS_IDLE;
     q->now = TURNS_NONE;
     q->have_answer = 0;
+    q->n_drains = 0;
     for (i = 0; i < c->n_turns; i++)
         c->running[i].active = 0;
     for (i = 0; i < GEN_MAX_TASKS; i++)
@@ -334,6 +336,7 @@ int requests_drain(struct requests *q, uint32_t pid, uint32_t tid)
     if (!runs)
         return 0;
     d->active = 1;
+    q->n_drains++;
     d->what = PLACE(pid, tid);
     q->route = REQUESTS_DRAIN;
     return 1;

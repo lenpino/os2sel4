@@ -108,6 +108,7 @@ struct requests {
     uint32_t pending[GEN_MAX_TASKS];
     struct requests_late ends[GEN_MAX_TASKS];     /* by process that ends */
     struct requests_late drains[GEN_MAX_TASKS];   /* by server that asked */
+    uint32_t n_drains;                            /* active */
     enum requests_phase phase;
     uint32_t now;                                 /* the turn that runs */
     enum requests_route route;                    /* of the message that arrives */
