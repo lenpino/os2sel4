@@ -9,7 +9,9 @@
   design](https://claude.ai/artifact/LmgmPCR9L82wzj8PPcJ5jJ), stages 0 and 2a.
 - Applicable decisions: D-04, D-143, D-185, D-186, D-189, D-201, D-255, D-293, D-319,
   D-320, D-323, D-324, D-326, D-331, D-351, D-353.
-- Recorded decision: D-354, with the text of section 9.
+- Recorded decisions: D-354, with the text of section 9, and D-356, with the result of
+  the baseline.
+- Rounds closed: SB3 and SB4, on 30 December 2026. Open: the close of SB1, and SB2.
 - The working document, with a summary in Spanish for the promoter: [Spec
   SB](https://claude.ai/artifact/Fnc7TmCg3ipXutjxyfxhNR).
 
@@ -171,6 +173,25 @@ value with load is reported with its own difference between boots, which correct
 limit. For G3 and G4 the rule stays. Corrected by the promoter on 30 December 2026,
 before any measurement (report of SB3, section 4.2).
 
+**Limits after the baseline (D-356).**
+
+| Goal | With the port driver | With DMA |
+| --- | --- | --- |
+| G1, sleep, additional delay | 10 ms | 2 ms |
+| G1, pipe | 10 ms | 4 ms, experimental; the architectural goal stays at 2 ms |
+| G2a, other volume | 5 ms | 4 ms, experimental; the architectural goal stays at 1 ms |
+| G2b, same volume | 60 ms | 5 ms |
+| G3, growing write of 65 536 bytes | 230 ms | Set after the probe |
+| G4, computing capacity | 40 % | 80 % |
+| G5, no median worse by more than | 5 % | 5 % |
+
+The two architectural goals need a future validation with more precise instruments.
+
+**Method of G5.** A comparison uses ten alternating pairs, and the control of the same
+image against itself. If the variability does not allow a regression to be told apart,
+the result is declared inconclusive, neither passed nor failed. The spec of each stage
+fixes how that is judged, before it measures.
+
 ## 4. Part two: the AHCI probe
 
 ### 4.1 Form
@@ -297,7 +318,8 @@ with cases at the limits and with overflow.
 2. **The instrument does not disturb.** In A, no median of `h9cm` with the new stamps is
    more than 2 % above the one without them, taken on the same day and in alternating
    order. If the difference between boots is larger than that, it is reported and the
-   criterion goes to the promoter.
+   criterion goes to the promoter. Result: not met, and accepted with its cost written
+   (D-356).
 3. **The parts add up.** Device wait, copy, flush and the rest give the service time,
    and the rest is shown and not hidden. The sector counts equal those of the host test.
 4. **Integrity.** The host checker finds nothing in any image written, in A and B.

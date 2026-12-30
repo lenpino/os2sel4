@@ -1,8 +1,8 @@
 # SB4: the baseline
 
-**Needed from the promoter:** (1) whether the baseline is accepted although criterion 2 was
-not met (section 3), and (2) the new value of two limits (section 5). Then the review of the
-round. SB2 does not start before the close of SB1.
+**Closed.** The promoter reviewed the round and accepted the baseline on 30 December 2026, with
+the decisions of D-356. SB2 still waits for the close
+and the approval of SB1.
 
 **Summary.** While one program writes or reads a file in a series of calls, another program
 of the same priority stops until the series ends: about 21 to 23 s in A. No goal of G1 to G4
@@ -93,8 +93,8 @@ The criterion asks that no phase be more than 2 % slower with the time stamps, i
 - The control and the ten pairs were run after the result was known. They explain it and do not
   replace it.
 
-**Proposal:** accept the baseline, leave the criterion as not met, and write a cost of about
-1 % beside the times. The delays of section 1 are thousands of times larger than their limits,
+**Decided (D-356):** the baseline is accepted, the criterion stays as not met, and a cost of about
+1 % is written beside the times. No general correction is applied to them. The delays of section 1 are thousands of times larger than their limits,
 so this cost changes no verdict.
 
 ## 4. The other criteria
@@ -123,25 +123,27 @@ steps of 31 ms.
 | Goal | Limit with the port driver | Limit with DMA |
 | --- | --- | --- |
 | G1, sleep, additional delay | 10 ms, confirmed | 2 ms, confirmed |
-| G1, pipe | 10 ms, confirmed | 2 ms, **to correct** |
-| G2a, other volume | 5 ms, confirmed | 1 ms, **to correct** |
+| G1, pipe | 10 ms, confirmed | 2 ms, **corrected to 4 ms** |
+| G2a, other volume | 5 ms, confirmed | 1 ms, **corrected to 4 ms** |
 | G2b, same volume | 60 ms, confirmed | 5 ms, confirmed |
 | G3, write of 65 536 bytes | 230 ms, confirmed | None |
 | G4, computing capacity | 40 %, confirmed | 80 %, confirmed |
 | G5, no median more than 5 % worse | Confirmed, with a condition | The same |
 
-**The two to correct.** Without any load, A already takes up to 1.92 ms in the pipe and up to
+**The two corrected.** Without any load, A already takes up to 1.92 ms in the pipe and up to
 1.99 ms in `ram`, more than half of the limit. Most of it is the wake of the probe, whose
 clock moves in steps of 2 ms, and not the operation [INF]. In B, G2a with DMA differs between
 the full result and the adjusted one; that is informative.
 
-**Proposal:** 4 ms for both. It is the smallest whole number of ms whose half is above the
+**Decided (D-356):** 4 ms for both, as an experimental limit. The original 2 and 1 ms stay as
+architectural goals, subject to a future validation with more precise instruments. 4 ms is the smallest whole number of ms whose half is above the
 value without load of every boot of A, by the approved rule [CALC]. The difference between
 boots, up to 0.23 ms, is then under 10 %.
 
 **The condition of G5.** The control shows that five pairs can move a phase by more than 4 %
-without any change. A comparison for G5 needs at least ten alternating pairs, and the same
-image against itself on the same day. It is a proposal for the specs of the next stages.
+without any change. **Decided (D-356):** a comparison for G5
+uses ten alternating pairs and the control of the same image against itself. If the variability
+does not allow a regression to be told apart, the result is inconclusive.
 
 ## 6. What this means for the next stages
 
@@ -169,6 +171,6 @@ SHA-256 beside it identifies the image.
 
 ## 8. Not done
 
-- The close of SB1 in A and B, and `scripts/ci.sh` over this code.
+- The close of SB1 in A and B.
 - [UNK] The delay with other priorities, with several programs at once, or with a delete. For
   the delete there is only R5 of SG: 17, 119 and 525 ms for 1, 8 and 32 MB in B.

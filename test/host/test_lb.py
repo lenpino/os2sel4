@@ -122,7 +122,7 @@ class Verdict(unittest.TestCase):
             return {"phases": {"reposo": {"delay_ms": {"p95": idle}}, "escritura": {"delay_ms": {"p95": loaded}}}}
         far = [1000.0, 1400.0, 1200.0, 1100.0, 900.0]
         pipe = lb.goals("t", [boot(1.0, x) for x in far])
-        self.assertEqual([r[0:4] for r in pipe], [("G1", "escritura", "port", 10), ("G1", "escritura", "DMA", 2)])
+        self.assertEqual([r[0:4] for r in pipe], [("G1", "escritura", "port", 10), ("G1", "escritura", "DMA", 4)])
         self.assertEqual([r[-1] for r in pipe], ["confirmed", "confirmed"])
         self.assertEqual(pipe[0][5], far)
         # The sleep: only its first condition does not apply, and its load value is the additional delay.

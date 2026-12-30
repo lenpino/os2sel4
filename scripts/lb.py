@@ -49,8 +49,9 @@ PROBES = {
     "s": "sleep (G1)", "t": "pipe (G1)", "r": "read of ram (G2a)", "d": "open and close on disk (G2b)",
     "q": "empty call (IPC)", "n": "none: the counter alone (G4)",
 }
-# The limits of the design, section 2: (with the port driver, with DMA), in ms.
-LIMITS_MS = {"s": ("G1", 10.0, 2.0), "t": ("G1", 10.0, 2.0), "r": ("G2a", 5.0, 1.0), "d": ("G2b", 60.0, 5.0)}
+# The limits of the design, section 2: (with the port driver, with DMA), in ms. With DMA, the
+# 4 ms of the pipe and of ram are experimental limits (D-356); 2 and 1 ms stay as goals.
+LIMITS_MS = {"s": ("G1", 10.0, 2.0), "t": ("G1", 10.0, 4.0), "r": ("G2a", 5.0, 4.0), "d": ("G2b", 60.0, 5.0)}
 G3_LIMIT_MS = 230.0      # one growing write of 65 536 bytes; with DMA it is set after the probe
 G4_LIMIT = (0.40, 0.80)
 
