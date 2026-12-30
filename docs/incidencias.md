@@ -652,7 +652,11 @@ A defect of the tools: a false failure, not a defect of os2sel4.
     not end the program, and the next line could be lost.
 - **Scope:** the application, not os2sel4. H10 closes with this binary because it
   is the one that ran in ArcaOS (D-350, 1). No ArcaOS test is asked for them.
-- **What to do:** a later version of the interpreter, outside H10.
+- **Reproduced on the host** on 30 December 2026, with the C code of 0.1 and substitutes of
+  DOSCALLS (`test/review/h10sh_i15.c`); not in ArcaOS nor in an image. S1 is worse than
+  inferred: with redirected input it drops everything that one `DosRead` brought, up to 512
+  bytes, and not one line. S2 also needs the count: a full FAT volume gives APIRET 0 with 0 bytes.
+- **What to do:** H10SH 0.2, R1 (`docs/specs/H10SH.md`, 4.5 and 4.6; D-355).
 - **Status:** open.
 
 ## I-16. `DosOpen` empties a file that it opens with read-only access
@@ -738,4 +742,4 @@ A defect of the tools: a false failure, not a defect of os2sel4.
   that ArcaOS was not asked.
 - **Effect:** the file is not created and nothing is written, as in ArcaOS. Only the code differs.
 - **Status:** open. Declared with the close of Spec SG, approved by the promoter on 29 December 2026;
-  it is corrected apart.
+  it is corrected in R2 of Spec H10SH (`docs/specs/H10SH.md`, section 5; D-355).
