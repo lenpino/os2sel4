@@ -176,6 +176,11 @@ for one. With DMA each wait is shorter, but it remains while `files` waits witho
 stage 1, to suspend requests, is still needed and does not depend on AHCI. Recommended: write
 first the spec of stage 1, and that of 2b after it, over the same way of waiting. [INF]
 
+**G3 with DMA**, the growing write of 65 536 bytes, had to be set after the probe. The write moves
+268 sectors. Even with one command for each, they would take about 21 ms in A, without the flushes
+nor the work of `files` [CALC]; today it takes about 381 ms. The value is proposed in the spec of
+2b, when the number of commands and flushes is known.
+
 **OS/2 PPC and extension.** No interface is defined, so there is no new architectural difference.
 The probe uses addresses and block numbers of 64 bits; what is of x86 stays in `arch/x86_64/`.
 
