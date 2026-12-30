@@ -26,3 +26,10 @@ listing makes 209 requests instead of 208.
 
 In B the clock advances in coarse steps (H9a R3, section 6): there, only the
 totals of a sequence are used.
+
+## h9cms
+
+The same image with the time stamps of Spec SB in `files`
+(`servers/files/sellos.h`), built by `scripts/build.sh A|B h9cms` from this
+directory. It exists only to show that the stamps do not disturb
+(criterion 2 of the spec): `scripts/test-lb-perturba.sh`.

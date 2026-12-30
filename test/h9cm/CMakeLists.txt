@@ -12,6 +12,11 @@ target_include_directories(files PRIVATE ${H9CM_FILES_ARCH} ${CMAKE_SOURCE_DIR}/
     ${CMAKE_SOURCE_DIR}/servers/files)
 target_compile_definitions(files PRIVATE OS2_FILES_DISCO OS2_FILES_MEDIDA)
 target_link_libraries(files kal42_clock)
+# The image h9cms (Spec SB, criterion 2): the same, with the time stamps.
+if(OS2SEL4_IMAGE STREQUAL "h9cms")
+    include(${CMAKE_SOURCE_DIR}/servers/files/sellos.cmake)
+    target_compile_definitions(files PRIVATE SELLOS_AL_TERMINAR)
+endif()
 
 os2sel4_task(h9cmper SERVER os2 ${CMAKE_SOURCE_DIR}/test/h9cn/h9cnper.c)
 target_include_directories(h9cmper PRIVATE ${CMAKE_SOURCE_DIR}/test/h9cn)

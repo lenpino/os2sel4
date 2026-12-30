@@ -667,6 +667,13 @@ $PCWCC -i=$SG -fo="$OBJ/sg/sgm.o" "$ROOT/test/sgm/sgm.c"
 link sg/SGM.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sg/sgm.o" "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" \
     "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk" "@$SG/sg.lnk"
 
+# The guest of the baseline image lbo (Spec SB, 3.1; test/lbo/README.md), for
+# os2sel4 only, into out/s0/lbo/. A new binary only (D-293).
+mkdir -p "$OUT/lbo" "$OBJ/lbo"
+$PCWCC -fo="$OBJ/lbo/lbo.o" "$ROOT/test/lbo/lbo.c"
+link lbo/LBO.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/lbo/lbo.o" "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk"
+
 # The guest of the line input image h10c (Spec H10, H10c; test/h10c/README.md),
 # for os2sel4 only, into out/s0/h10c/: H10C.EXE, with the helpers of
 # test/h10/h10.o and KbdCharIn of TEXT32.LIB. A new binary only (D-293).
