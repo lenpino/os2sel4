@@ -33,3 +33,6 @@ The same image with the time stamps of Spec SB in `files`
 (`servers/files/sellos.h`), built by `scripts/build.sh A|B h9cms` from this
 directory. It exists only to show that the stamps do not disturb
 (criterion 2 of the spec): `scripts/test-lb-perturba.sh`.
+
+`scripts/test-g5.sh` compares the times of two builds of `h9cm` (G5, D-356): ten alternating pairs,
+and the control of the image of before against itself. The rule is in `scripts/g5.py`.

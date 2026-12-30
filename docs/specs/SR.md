@@ -497,6 +497,11 @@ Each round ends with a report and waits for the review of the promoter.
 6. **No regression (G5)** with the present disk: ten alternating pairs of `h9cm` and the control of
    the same image against itself (D-356). No median more than 5 % worse. If the variability does not
    allow to tell, the result is inconclusive and goes to the promoter.
+   How it is judged, fixed before the first measurement (`scripts/g5.py`, `scripts/test-g5.sh`): in
+   each round, a pair and a pair of control. For each phase, three quantities are compared by the
+   median of the ten boots: the request, the phase in `files`, and the phase seen by the client. A
+   quantity whose control differs by more than 5 % is inconclusive. Otherwise it is worse if it is
+   more than 5 % slower.
 7. **G4 is not evaluated as met.** The report gives the free processor and the processor for each
    64 KB with the delayed disk, as information. G4 needs the definitive driver, by decision of the
    promoter.
