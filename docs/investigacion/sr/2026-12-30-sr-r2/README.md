@@ -216,7 +216,8 @@ Approved by the promoter on 30 December 2026, only for R2 and only for two opera
 
 The added time is the difference of the medians outside the part measured in `files`. The general goal of 5 % does
 not change, and any other operation keeps it. When the disk server with AHCI is integrated, the cost of the small
-operations is measured again against the images of before SR (`df630b0`), which are kept on the iMac. In SR no global
+operations is measured again against the images of before SR, those of the baseline of SB4 (`5371eba`). They are kept on the iMac, with those of R1
+(`df630b0`), which are the ones that G5 used here as «before». In SR no global
 option of the compiler changes and no further optimization is added.
 
 ### 8.3 Review of the other regressions seen in B
@@ -231,7 +232,20 @@ They are not covered by the exception: `prep.crea_grande`, `prep.escribe_pequeno
    open for a decision of the promoter. One that is not is recorded as not reproduced, without deleting it. An inconclusive
    one stays inconclusive. There is no fourth series.
 
-Results: **pending**.
+**Result of step 1.** The old image shows the same jumps, so these regressions probably do not come from R2. [INF]
+There are 20 boots of the two new images and 60 of the old one, the control included. [OBS]
+
+| Phase | What the rounds show |
+| --- | --- |
+| `prep.crea_grande` | Two groups, near 975 and 1890 µs. The slow one has 11 of 20 new boots and 34 of 60 old ones |
+| `prep.escribe_pequeno` | Four levels, near 19.7, 20.6, 21.7 and 22.6 ms. The two slow ones have 9 of 20 new boots and 19 of 60 old ones. A small effect cannot be ruled out |
+| `lee160041`, `lee3037` | In the second measurement, rounds 1 to 4 were slow in the four series, about 1007 µs for a request. In round 5 it stopped in all of them. The cause is not known. [UNK] The first measurement has no clear groups |
+| List, total in `files` | No groups in either measurement |
+
+The added time of the list seen by the program does stay: in the second measurement the new image was slower in 9 of
+10 rounds.
+
+**Results of steps 2 and 3: pending.**
 
 
 ## 9. What this round did not run
