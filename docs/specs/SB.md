@@ -11,8 +11,8 @@
   D-320, D-323, D-324, D-326, D-331, D-351, D-353.
 - Recorded decisions: D-354, with the text of section 9; D-356, with the result of the
   baseline; and D-357, with the result of the AHCI probe.
-- Rounds closed: SB3, SB4 and SB1, on 30 December 2026. SB2, authorized that day only for
-  the probe, is measured, and its recommendation approved; its close waits for `ci.sh`.
+- Rounds closed: SB3, SB4, SB1 and SB2, on 30 December 2026. The close of the whole spec
+  waits for `scripts/ci.sh --run`.
 - The working document, with a summary in Spanish for the promoter: [Spec
   SB](https://claude.ai/artifact/Fnc7TmCg3ipXutjxyfxhNR).
 

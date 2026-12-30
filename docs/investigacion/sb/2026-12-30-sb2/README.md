@@ -1,8 +1,7 @@
 # SB2: transfers, interrupt, processor, errors and stop
 
 **Decided.** The promoter approved the recommendation of section 7 on 30 December 2026 (D-357): only
-the new specs are authorized, and no implementation. The round closes with `scripts/ci.sh` (section
-9). One reason of section 7 was wrong and is corrected there.
+the new specs are authorized, and no implementation. The round is closed (section 10). One reason of section 7 was wrong and is corrected there.
 
 **Summary.** DMA works in QEMU and in Fusion, with correct data, interrupts and recovery. A
 transfer of 65 536 bytes takes about 0.1 ms, and 170 ms by the port. The 80 % of free processor is
@@ -215,5 +214,26 @@ rejected the 1024 descriptors of the large read. The probe was corrected to use 
 - A command that never ends, a disk that disappears, a controller that does not finish its reset.
 - Several commands at the same time, and several disks.
 - A physical machine, and whether a flush reaches the medium.
-- `scripts/ci.sh` over this code: pending when this report was written; it runs on
-  the iMac, and the round is not closed without it.
+- The integration tests of `scripts/ci.sh --run`. They run at the close of the whole Spec SB.
+
+## 10. Local verification and close
+
+`scripts/ci.sh --commit a990f94`, on the iMac, on 30 December 2026: **code 0, «ci: OK»** in about 38
+minutes. After that commit only documents changed. [OBS]
+
+| Step | Result | Time |
+| --- | --- | --- |
+| Host tests, 33 sets with ASan and UBSan | ok | 820 s |
+| Build of A | ok | 172 s |
+| Build of B | ok | 443 s |
+| Analysis, without new findings | ok | 812 s |
+| Architecture rules, with the two exceptions of D-354 | ok | 1 s |
+
+- No condition of the previous check was accepted by hand. The first attempt was blocked, because
+  seven images of the baseline came from older sources. They were copied, with their SHA-256 checked,
+  and built again.
+- One notice that does not block: `grub-pc-bin` and `grub-common` are `2.12-9+deb13u4`, and
+  `toolchain.lock` records `2.12-9+deb13u2`.
+- The logs are in `out/ci/` of the working copy of the baseline.
+
+With this, SB2 is closed.
