@@ -31,7 +31,7 @@ corrected. `H10SH.EXE` did not change.
 (`out/corridas/h10/2026-12-30T101151-B`).
 
 **What it does not show.** The key comes from the VNC server of the VM, and not from a physical keyboard. The
-demonstration by hand of `h10` has the two cases, in steps 14 and 15, and has not been done.
+demonstration by hand of `h10` has the two cases, in steps 14 and 15; section 11 has its result.
 
 ## 2. `DosOpen` with an initial size
 
@@ -145,7 +145,6 @@ os2sel4 does the same.
 
 ## 9. Not verified
 
-- The two demonstrations with the physical keyboard in os2sel4 (steps 14 and 15 of `h10`).
 - Ctrl+C at the empty prompt in ArcaOS.
 - `scripts/ci.sh` as a whole, which belongs to R4.
 
@@ -192,3 +191,19 @@ Every suite of `scripts/test-host.sh` passes in the cloud. The container stopped
 cover it down to the status `DIRECTORY_FULL`, which `DosOpen` turns into 82 by the same path that `h10t` runs with size 0.
 
 **Not observed in ArcaOS, and not changed:** a new file with a size in a full root, on a volume without space. os2sel4 gives 112.
+
+## 11. Ctrl+C with the physical keyboard in os2sel4
+
+The promoter did steps 14, 15 and 16 of `test/h10/imagen/README.md` on 30 December 2026 (iMac, VMware Fusion, commit `e100b93`; run
+`h10/2026-12-30T205034-B-manual`, with the state «completa»). The kernel, the root task and the ISO are those of the automatic run `2026-12-30T193048-B`.
+
+| Step | Result |
+| --- | --- |
+| 14, Ctrl+C during `TYPE CTRLC\GRANDE.TXT` | Stopped after line 3904 of 65 536; `H10SH: interrupted` and the prompt |
+| 15, `Y` without Enter and Ctrl+C at the question of `DEL CTRLC\UNO\*` | `H10SH: interrupted` and the prompt; `DIR` lists the five files, 35 bytes |
+| 16, `EXIT` | The interpreter ends with code 0 |
+
+- COM2 shows the two signals of the keyboard delivered to `H10SH.EXE`, and a normal end.
+- The disk has the same SHA-256 before and after, so nothing was deleted or written. The host checker finds nothing, and the two FATs are equal.
+- **Not repeated by hand with 0.2:** the other steps, among them Ctrl+C at the prompt (11) and on a running program (12). They were not asked for. The
+  demonstrations by hand of 25 and 26 December did them with 0.1.
