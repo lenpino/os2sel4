@@ -1,10 +1,12 @@
-# Spec H10SH, round R3: preparation, and Ctrl+C from the keyboard in B
+# Spec H10SH, round R3: contrast with ArcaOS, and Ctrl+C from the keyboard in B
 
 30 December 2026. Spec: `docs/specs/H10SH.md`, section 7; D-355.
 
-**Summary.** Ctrl+C from the PS/2 keyboard of the VM stops `TYPE`, and at the question of `DEL` it
-deletes nothing. The interpreter goes on in every case. The ArcaOS session is prepared and has not been run:
-its instructions are in `arcaos.md`.
+**Status:** presented, waits for the promoter.
+
+**Summary.** The interpreter behaves the same in ArcaOS and in os2sel4. One line differs, and it belongs to
+File Services: `MD` in a full subdirectory without space gives 82 in ArcaOS and 112 in os2sel4. `DosOpen` with an
+initial size has the same difference. Nothing was changed in the code.
 
 ## 1. Ctrl+C in os2sel4
 
@@ -39,7 +41,7 @@ demonstration by hand of `h10` has the two cases, in steps 14 and 15, and has no
   sizes in the root, as control.
 - `resto`: the same sizes in the full subdirectory with one free cluster more, which is not enough for the file and the directory.
 
-Until then, 112 is provisional (D-355, 8). The probe runs only in ArcaOS: it imports `DosQueryFSInfo`, which
+Before the session, 112 was provisional (D-355, 8). The probe runs only in ArcaOS: it imports `DosQueryFSInfo`, which
 os2sel4 does not have.
 
 ## 3. What the 82 of H10 R1 covers
@@ -48,7 +50,101 @@ os2sel4 does not have.
 file: one unit was refused in the root with 112 just before. So the evidence covers a new file without an initial
 size on a volume that gives no more units. D-355 (8) and section 5 of the spec now say only that.
 
-## 4. Not verified
+## 4. The session
 
-- Everything in ArcaOS. `scripts/ci.sh` as a whole, which belongs to R4.
-- The physical keyboard.
+The promoter ran it on 30 December 2026 in ArcaOS (`VER`: 4.50; `DosQuerySysInfo`: 20.45). The outputs are in
+`arcaos/salida/`, without edits; their SHA-256 are in `arcaos/salida-sha256.txt`. `arcaos/registro-promotor.md` has what
+the screen showed, and `arcaos/disco.txt` the directories of the disk, read by the host.
+
+**It is complete.** The 11 files are there, and the probes and transcripts have their end lines. The 18 files of the session,
+with `H10SH.EXE` (`4734bb2f…d8b3db`) among them, still had their SHA-256 after it.
+
+**The disk is consistent.** The host checker finds nothing (154 files, 6 directories), and the two FATs are equal.
+`CHKDSK` lists no error before or after. As in H10 R1, it counts 1 available unit where the FAT has 16 free
+clusters; the cause is still not known.
+
+**An earlier text of `RUN2.CMD` on the screen changed nothing.** `CHK1.TXT`, the first output of the good `RUN2`, counts 13
+files and 4 directories: exactly the template, what `RUN1` leaves and `CTRLC`. `H10VOL` then started with the same 63 570 units, and
+created its files and directories with 0. If a part of `RUN2` had run before, they would have existed.
+
+## 5. The contrast
+
+The differences accepted before the session are in `arcaos.md`, section 6. No rule was added after it.
+
+| Output | Compared with | Result |
+| --- | --- | --- |
+| `SH.TXT`, 104 lines | `SH.TXT` of H10 R1 | Equal, except `VER` and the dates, accepted before |
+| `SH4.TXT`, 422 lines | `test/h10t/esperado/SH4.TXT` | Equal, except the dates, accepted before |
+| `SH5.TXT`, 27 lines | `test/h10t/esperado/SH5.TXT` | **One different line**, not accepted: `MD SUBF\SUB` |
+| `VOL3.TXT` | `VOL.TXT` of H10 R1 | Every return code is equal; the free units and the sizes that follow from them vary with the content of the disk |
+| Ctrl+C during `TYPE` | `test-h10k` in B | Equal: it stops, with `H10SH: interrupted` |
+| Ctrl+C at the question of `DEL`, without and with `Y` | `test-h10k` in B | Equal. `K1.TXT` and `K2.TXT` are the same, with the five files |
+| Ctrl+C on a running program | `test/h10/imagen/README.md`, step 12 | Equal: `codeTerminate=3 codeResult=0` |
+| Ctrl+C at the empty prompt | | **Not observed**: there is no screenshot |
+
+The comparison of `SH4.TXT` and `SH5.TXT` is with the expected files, which `h10t` gave in B. So `DEL` of 200 files of one directory during
+its own search is the same in both systems, and so is the order of `DIR` after it.
+
+## 6. A full directory on a volume without space
+
+`s.0` repeats the 82 of H10 R1, so the state is the right one and the other cases count.
+
+| Case | ArcaOS | os2sel4 | Result |
+| --- | --- | --- | --- |
+| `DosOpen`, new file of size 0, full subdirectory | 82 | 82 | Equal |
+| `DosOpen`, new file of 1, 2048, 2049 and 65 536 bytes, full subdirectory | 82 | 112 | **Different** |
+| `DosCreateDir`, full subdirectory | 82 | 112 | **Different** |
+| `DosOpen`, new file of size 0, root with free entries | 0 | 0 | Equal |
+| `DosOpen`, new file of 1 to 65 536 bytes, root with free entries | 112 | 112 | Equal |
+| `DosCreateDir`, root with free entries | 112 | 112 | Equal |
+| `DosOpen`, 65 536 bytes, full subdirectory, one usable cluster | 112 | 112 | Equal code; the disk differs, see below |
+| `DosOpen`, one cluster of data, full subdirectory, one usable cluster | | 112 | **Not observed**: the case before had already extended the directory |
+
+The column of os2sel4 comes from `SH5.TXT` of `h10t` in B for `MD` and for size 0, and from the code and the host tests of `lib/files` for the rest.
+`H10CB.EXE` cannot run there, because it imports `DosQueryFSInfo`.
+
+**What it means [INF].** ArcaOS first looks for the place of the name in the directory. If there is none, it answers 82, whatever
+the size and whether it is a file or a directory. The space of the data comes after, with 112. os2sel4 checks the space of
+the data first (`lib/files/files.c`), and `DosCreateDir` asks for all its clusters at once (`lib/files/fat16.c`).
+
+**The effect on a program.** The file or the directory is not created in either system. Only the code differs: a program
+that tells «the disk is full» from «it cannot be made» takes another path.
+
+**The disk after the case with one usable cluster.** ArcaOS extended the directory, and then refused the file: the free units went from 2 to 1, and
+`SUBF` kept two clusters. os2sel4 refuses without writing (D-255, 3). The code is the same. A program can see it only in the
+free space, and in that the next new name in that directory fits. The proposal is to keep the rule of os2sel4.
+
+## 7. What the documentation says
+
+Consulted on 30 December 2026 with the MCP `os2-library` 1.5.0, index generation `sha256:516e86b7…367e`, read only.
+**No source was located that says which code belongs to a full directory on a full volume.** The observation of ArcaOS is
+the only evidence.
+
+| Source | What it gives |
+| --- | --- |
+| `cp1.inf`, `DosOpen` (`toc:764`, quality «suspect») | Lists 82 and 112 among its return codes, without saying when each one applies |
+| `cp1.inf`, `DosOpen`, `cbFile` (`toc:766`, «suspect») | The size is a recommendation; the open can succeed if it cannot be allocated whole |
+| `cp1.inf`, `DosCreateDir` (`toc:209`, «suspect») | Lists neither 82 nor 112, and refers to the full list of errors |
+| `os2powerpc/APIREF.INF`, `DosCreateDir` (`toc:1020`, «unverified») | The same list, without 82 or 112 |
+| `cp2.inf` (`toc:657`, `toc:658`, «unverified») | 82: the directory entry cannot be made. 112: not enough space on the disk |
+| `misc/fatspec.pdf` | Nothing located about a subdirectory that cannot grow; the document was not read whole |
+| Approved PPC cards | None of the 13 deals with it. The nearest are PPC-FS-001 (RE-C) and L1-T01 (RE-C) |
+
+The general meaning of 82 in `cp2.inf` agrees with the observation: what fails is the entry in the directory [INF].
+
+**A text to verify:** `cbFile` as a recommendation. In this session ArcaOS refused every size that did not fit, with 112, and
+os2sel4 does the same.
+
+## 8. Proposal, for the promoter
+
+1. Correct both cases to 82, in File Services and not in the interpreter: a full directory that cannot be extended because no cluster is free
+   answers 82 before the space of the data is checked, for a file of any size and for a directory. Free clusters that are only promised to other writers stay at 112 (D-255).
+2. `test/h10t/esperado/SH5.TXT` changes with that correction, and not before. Until then it is what os2sel4 does today.
+
+`H10SH.EXE` would not change, so its SHA-256 and this session stay valid.
+
+## 9. Not verified
+
+- The two demonstrations with the physical keyboard in os2sel4 (steps 14 and 15 of `h10`).
+- Ctrl+C at the empty prompt in ArcaOS.
+- `scripts/ci.sh` as a whole, which belongs to R4.

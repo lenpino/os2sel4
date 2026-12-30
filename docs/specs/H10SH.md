@@ -4,7 +4,7 @@ Version 0.2 of the interpreter adds `DEL`, `REN`, `MD` and `RD`, and corrects BU
 
 - **Status:** **approved** by the promoter on 30 December 2026, with I-20 (R2). R1 is approved, with
   its seven precisions and the corrections of its review (`docs/investigacion/h10sh/2026-12-30-r1/README.md`).
-  R2 is approved (`docs/investigacion/h10sh/2026-12-30-r2/README.md`). The keyboard tests of Ctrl+C pass in B, and the session of R3 is prepared
+  R2 is approved (`docs/investigacion/h10sh/2026-12-30-r2/README.md`). The keyboard tests of Ctrl+C pass in B, and the ArcaOS session of R3 has been run and compared; its report waits for the promoter
   (`docs/investigacion/h10sh/2026-12-30-r3/README.md`). It waits for the promoter.
 - **Base:** `main` at `d54e256`, with Spec SG closed.
 - **Decisions that apply:** D-04, D-96, D-186, D-293, D-328, D-334, D-336, D-337, D-341, D-348, D-350, D-352, D-353.
@@ -100,7 +100,7 @@ Version 0.1 cuts a command line at 512 bytes without a message [OBS]. With `DEL`
 - The answer is the next line of the input of the interpreter. In a script it is the next line of the script, and it is echoed as the commands are.
 - With `<` in the same command, the question has no clear source: error 87, and nothing is deleted.
 
-**Changes during a search.** In os2sel4 a search keeps a position in the directory, and a delete frees an entry without moving the others, so no file is skipped [INF]. What ArcaOS does is [UNK]; the session of section 7 answers it.
+**Changes during a search.** In os2sel4 a search keeps a position in the directory, and a delete frees an entry without moving the others, so no file is skipped [INF]. ArcaOS gave the same transcript with 200 files (R3, `SH4.TXT`) [OBS].
 
 ### 4.3 REN
 
@@ -164,16 +164,16 @@ It is a change of the FAT code and not of the interpreter. A new file needs one 
 | Case | Today | Proposed | Evidence |
 | --- | --- | --- | --- |
 | New file of size 0, full subdirectory, no free cluster | 112 | 82 | ArcaOS gives 82 [OBS, H10 R1, section 8] |
-| New file with a size, no free cluster | 112 | 112 until the session | None in ArcaOS [UNK] |
-| New file with a size; clusters are free, but not enough for both | 112 | 112 | None in ArcaOS [UNK] |
+| New file with a size, full subdirectory, no free cluster | 112 | 112, provisional | ArcaOS gives 82 for 1, 2048, 2049 and 65 536 bytes [OBS, H10SH R3, section 6] |
+| New file with a size; clusters are free, but not enough for both | 112 | 112 | ArcaOS gives 112 for 65 536 bytes with one usable cluster, and leaves the directory extended [OBS, H10SH R3] |
 | Free clusters exist, but they are promised to other writers | 112 | 112 | Own rule of os2sel4 (D-255) |
-| `DosCreateDir` in a full subdirectory without space | 112 | 112 until the session | None in ArcaOS [UNK] |
+| `DosCreateDir` in a full subdirectory without space | 112 | 112, provisional | ArcaOS gives 82 [OBS, H10SH R3, `SH5.TXT`] |
 
 The creation of a file in `lib/files/fat16.c` answers `DIRECTORY_FULL` in the first case. That status already means «a directory without a free entry for a new file», and `DosOpen` already gives 82 for it. So no interface, no error table and no other server changes. Nothing is written in any of the refused cases, as today.
 
 **What ArcaOS showed exactly.** In `j2.crear` of H10 R1, `DosQueryFSInfo` still reported one free unit. That unit could not be used: a file of one unit was refused in the root with 112 just before, and `CHKDSK` also counted it as available. So the observation is «a volume that gives no more units», and not «a free count of 0».
 
-If ArcaOS shows another value for `DosCreateDir` or for a file with a size, it goes back to the promoter before it is changed.
+**After the session of R3.** ArcaOS gives 82 in the two provisional cases. The change goes back to the promoter before it is made; the proposal is in `docs/investigacion/h10sh/2026-12-30-r3/README.md`, section 8. The documentation consulted (`cp1.inf`, `cp2.inf`, `os2powerpc/APIREF.INF`, `misc/fatspec.pdf` and the approved PPC cards) does not say which code belongs to these cases (section 7 of that report).
 
 ## 6. What the new binary touches
 
@@ -230,7 +230,7 @@ R1 does not use the iMac while a performance measurement runs there.
 
 ## 9. Decision
 
-> **H10SH 0.2** (precises D-336, 7, and D-337, 2; applies D-328, D-350 and D-352). (1) The interpreter adds the internal commands `DEL`, `REN`, `MD` and `RD`, with the other names `ERASE`, `RENAME`, `MKDIR` and `RMDIR`, over public OS/2 calls. (2) `DEL` accepts a pattern, touches only normal files, and asks before it deletes every file of a directory. (3) `REN` renames inside the directory of its first name, and never asks for a move. (4) A failed or short write is an error that the user sees. (5) Ctrl+C stops internal commands between two calls, and never drops a line that was read. (6) A line that does not fit is refused whole. (7) The binary 0.2 replaces 0.1 in every image, after one ArcaOS session with the same SHA-256. (8) With I-20: a new file without an initial size (`cbFile` 0), in a full subdirectory that ArcaOS cannot extend because the volume has no space, gives 82, as observed in ArcaOS (H10 R1, `j2.crear`). os2sel4 gives it when no cluster is free. The other cases stay at 112: with `cbFile` other than 0 and for `DosCreateDir`, provisionally, until the session of R3 gives evidence; and with free clusters that are promised to other writers, by a rule of os2sel4 (D-255). Compatibility with `CMD.EXE` stays out.
+> **H10SH 0.2** (precises D-336, 7, and D-337, 2; applies D-328, D-350 and D-352). (1) The interpreter adds the internal commands `DEL`, `REN`, `MD` and `RD`, with the other names `ERASE`, `RENAME`, `MKDIR` and `RMDIR`, over public OS/2 calls. (2) `DEL` accepts a pattern, touches only normal files, and asks before it deletes every file of a directory. (3) `REN` renames inside the directory of its first name, and never asks for a move. (4) A failed or short write is an error that the user sees. (5) Ctrl+C stops internal commands between two calls, and never drops a line that was read. (6) A line that does not fit is refused whole. (7) The binary 0.2 replaces 0.1 in every image, after one ArcaOS session with the same SHA-256. (8) With I-20: a new file without an initial size (`cbFile` 0), in a full subdirectory that ArcaOS cannot extend because the volume has no space, gives 82, as observed in ArcaOS (H10 R1, `j2.crear`). os2sel4 gives it when no cluster is free. The other cases stay at 112: with `cbFile` other than 0 and for `DosCreateDir`, provisionally: the session of R3 showed that ArcaOS gives 82 in both cases when the directory is full and no cluster is free, and the change waits for the promoter; and with free clusters that are promised to other writers, by a rule of os2sel4 (D-255). Compatibility with `CMD.EXE` stays out.
 
 **Relation with OS/2 PPC (D-186).** The interpreter is a program of the project (D-328), and nothing in its design depends on PPC. No new architectural difference was found.
 
@@ -238,8 +238,9 @@ R1 does not use the iMac while a performance measurement runs there.
 
 ## 10. Evidence and limits
 
-- **The iMac was not used,** because a measurement can be running there. So the corpus `os2-library` was not consulted, and no E7 plan was made.
+- **The iMac was not used,** because a measurement can be running there. So the corpus `os2-library` was not consulted for R1, and no E7 plan was made. It was consulted in R3 for section 5.
 - The calls and their errors come from Spec SG and `docs/fuentes.md`, which already cite IBM and ArcaOS.
 - The rules of the commands are a design of the project, and not a compatibility datum. The question of `DEL` follows the idea of the OS/2 command reference, consulted only through a web copy and not verified. R1 does not need it as a source.
 - The reproductions of section 2.2 ran on the host with substitutes. They show the logic of the C code, and not the behaviour of the LX binary.
-- &#91;UNK] In ArcaOS: a delete during a search of the same directory; `DosCreateDir`, and `DosOpen` with an initial size, in a full subdirectory without space; the count that `DosWrite` leaves with APIRET 95.
+- A delete during a search of the same directory gives in ArcaOS the same transcript as in os2sel4 (R3, `SH4.TXT`, 200 files) [OBS].
+- &#91;UNK] In ArcaOS: the count that `DosWrite` leaves with APIRET 95.
