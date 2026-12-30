@@ -23,7 +23,7 @@ int prueba_fallas, prueba_checks;
 struct shared {
     struct op ops[WHO][EACH];
     unsigned from[WHO][EACH];        /* the open or the hold whose number ops uses, or 0 */
-    char text[WHO][EACH][300];       /* empty: no answer, its thread was stopped */
+    char text[WHO][EACH][400];       /* empty: no answer, its thread was stopped */
     struct did did[4096];
     unsigned n_did, count[OP_KINDS], ends, stops, failed, blocks, meanwhile;
     char rest[TEXT];
