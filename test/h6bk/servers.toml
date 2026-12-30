@@ -48,6 +48,7 @@ clients = ["os2", "native", "server"]
 calls = ["console", "files"] # objref; objref.open of files (Spec S12, D-256)
 implements = ["proclife"]    # objref.drop_all and the table on exit (Spec S9, D-198)
 exit_order = 1
+request_stacks = { count = 64, kb = 16 }   # one for each process (D-358)
 
 # Process server (Spec S9; D-197): life cycle of every process.
 [[server]]
@@ -89,6 +90,8 @@ priority = 200
 clients = ["os2", "native", "server"]
 implements = ["io", "objref", "xfer", "proclife", "files"]   # files: the holds (Spec H7, R1; D-289)
 exit_order = 3               # before memory (D-223)
+untyped_bits = 23            # 8 MB: its image, the cache of the bootfs and the stacks (Spec SR, 3.4)
+request_stacks = { count = 4, kb = 64 }    # one for each mounted volume (D-358)
 window = true                # transfer windows of its callers (D-222)
 bootfs = true                # the volume bootfs (Spec H7, R1; D-280, 1)
 

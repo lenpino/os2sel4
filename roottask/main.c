@@ -262,6 +262,10 @@ static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
     /* Spec S11 (D-222): memory maps the transfer windows in this server. */
     if (srv->window && copiar_vspace_ventana(&servidores[i]) != seL4_NoError)
         detener("VSpace del servidor con ventana en memoria");
+    if (tarea_pilas_de_peticion(t) != seL4_NoError) {
+        kal42_puts(srv->elf);
+        detener(": no hay memoria para sus pilas de peticiones");
+    }
     if (hilo_crear(t, 0, srv->priority) != 0 || hilo_arrancar(t, 0) != 0)
         detener("hilo del servidor");
     servir(srv->id);

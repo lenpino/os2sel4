@@ -8,7 +8,7 @@ returns a dict {relative path: text}.
 """
 
 from modelo import (CLIENTES, CNODE_BITS, DRIVES_D288, INTERNO, OP_VENTANA_OS2, IOPORT_MAX, AccionLocal, AccionMonitor, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
-                    ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME, VENTANA_PASO, VENTANA_SERVIDOR,
+                    ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, PILAS_PETICION, PILA_PETICION_PASO, POOL_MAX, SERVIDOR_TIME, VENTANA_PASO, VENTANA_SERVIDOR,
                     VENTANA_TAREA, TIPOS_SEMANTICOS, ancho_escalar, callers_servidores, claves_tipo, clientes_alarma, clientes_ruptura, difiere,
                     regiones_cspace)
 
@@ -2209,6 +2209,9 @@ def cspace(m):
     pers = srv.personalidad()
     bits = "\n".join(f"#define GEN_CNODE_BITS_{s.nombre.upper()} {s.cnode_bits}" for s in srv.servidores)
     bancos = "\n".join(f"#define GEN_DEFERRED_SLOTS_{s.nombre.upper()} {s.deferred_slots}" for s in srv.servidores)
+    pilas = "\n".join(f"#define GEN_REQUEST_STACKS_{s.nombre.upper()} {s.request_stacks[0]}\n"
+                      f"#define GEN_REQUEST_STACK_BYTES_{s.nombre.upper()} {s.request_stacks[1]:#x}ull"
+                      for s in srv.servidores if s.request_stacks[0]) or "/* (ningún servidor declara request_stacks) */"
     nombres = {"critical_reserve": "CRITICAL", "space_quota": "QUOTA", "critical_slots": "SLOTS"}
     politica = "\n".join(
         f"#define GEN_POLICY_{nombres[k]}_PERCENT {p.percent}\n"
@@ -2290,6 +2293,16 @@ def cspace(m):
 #define GEN_SLOT_NOTIFY_BREAK(id) ({reg["NOTIFY_BREAK"][0]} + (id))
 #define GEN_DEFERRED_MAX {reg["DEFERRED"][1] - reg["DEFERRED"][0] + 1}
 {bancos}
+
+/*
+ * Spec SR, R1 (D-358): stacks of the requests of a server. Stack i ends at
+ * GEN_REQUEST_STACKS + (i + 1) * GEN_REQUEST_STACK_STRIDE; below its bytes the
+ * step is not mapped, so an overflow is a fault of the server and not a write in
+ * the stack of another request.
+ */
+#define GEN_REQUEST_STACKS {PILAS_PETICION:#x}ull
+#define GEN_REQUEST_STACK_STRIDE {PILA_PETICION_PASO:#x}ull
+{pilas}
 
 /*
  * Rango de ioports de cada servidor por nombre (mantenimiento posterior a H8):
@@ -2399,6 +2412,8 @@ struct gen_boot_server {
     uint32_t bootfs;
     uint32_t cnode_bits;       /* radix de su CNode (enmienda S5) */
     uint32_t untyped_bits;     /* tamaño de su Untyped propio (enmienda S5) */
+    uint32_t request_stacks;   /* Spec SR, R1: pilas de peticiones, desde GEN_REQUEST_STACKS */
+    uint32_t request_stack_bytes;
 };
 
 /* Root task como servidor de la IDL «root». */
@@ -2470,6 +2485,8 @@ extern const char *const gen_drive_volume[GEN_DRIVES];
             f"        .bootfs = {int(s.bootfs)},",
             f"        .cnode_bits = {s.cnode_bits},",
             f"        .untyped_bits = {s.untyped_bits},",
+            f"        .request_stacks = {s.request_stacks[0]},",
+            f"        .request_stack_bytes = {s.request_stacks[1]:#x},",
             "    },",
         ]
     c += ["};"]

@@ -624,6 +624,7 @@ class Servidor:
     startup_mode: str = "serial"  # Spec S9: startup in series or in parallel (D-201)
     window: bool = False  # Spec S11: maps the transfer windows of its callers (D-222)
     defers: list[str] = field(default_factory=list)  # Spec H7, R4: protocol ops it defers (D-296, 2)
+    request_stacks: tuple[int, int] = (0, 0)  # Spec SR, R1: (number, bytes) of its stacks of requests (D-358)
 
 
 @dataclass
@@ -712,7 +713,13 @@ VENTANA_SERVIDOR = 0x60_0000_0000
 VENTANA_PASO = 0x2_0000
 # Regions of a task or server that the windows must not touch (D-77, D-82,
 # D-86, D-213, S5 and the memory windows).
+# Spec SR, R1 (D-358): the stacks of the requests of a server. The unmapped part
+# below each one is at least half of the step, more than any frame.
+PILAS_PETICION = 0x70_0000_0000
+PILA_PETICION_PASO = 0x2_0000
+PILAS_PETICION_MAX = 64
 REGIONES_OCUPADAS = [
+    ("pilas de peticiones", PILAS_PETICION, PILAS_PETICION + PILAS_PETICION_MAX * PILA_PETICION_PASO),
     ("ventana host", 0x10_0000_0000, 0x11_0000_0000),
     ("mapa de páginas y épocas", 0x11_0000_0000, 0x12_0000_0000),
     ("ventana de carga", 0x20_0000_0000, 0x30_0000_0000),
@@ -2297,6 +2304,18 @@ DEVMEM_PAGINA = 0x1000
 DEVMEM_LIMITE = 1 << 52
 
 
+def _request_stacks(valor, archivo, clave):
+    """request_stacks = { count, kb } (Spec SR, R1; D-358): the stacks of the
+    requests of a server, that the root task maps from PILAS_PETICION, one at
+    the end of each PILA_PETICION_PASO; the rest of the step stays unmapped."""
+    _claves(valor, archivo, clave, ("count", "kb"))
+    n = _entero(valor["count"], archivo, f"{clave}.count", 1, PILAS_PETICION_MAX)
+    kb = _entero(valor["kb"], archivo, f"{clave}.kb", 4, PILA_PETICION_PASO // 2 // 1024)
+    if kb % 4 != 0:
+        raise ErrorEsquema(archivo, f"{clave}.kb", "se esperan páginas completas de 4 KB")
+    return n, kb * 1024
+
+
 def _device_memory(valor, archivo, clave):
     """device_memory = [[first, last]] (Spec H8, R3): one physical range of
     device memory, page aligned, that the root task maps in the server at
@@ -2460,7 +2479,7 @@ def _cargar_servidores(ruta, ruta_limites=None):
         _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
                 ("untyped_pool_percent", "ioports", "irq", "device_memory", "personality", "bootfs", "cnode_bits", "untyped_bits",
                  "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode", "window", "defers",
-                 "libpath", "drives"))
+                 "libpath", "drives", "request_stacks"))
         nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
         clave = f"server[{nombre}]"
         if nombre in por_nombre or nombre in (SERVIDOR_ROOT, SERVIDOR_PERSONALIDAD):
@@ -2547,6 +2566,8 @@ def _cargar_servidores(ruta, ruta_limites=None):
                 raise ErrorEsquema(archivo, f"{clave}.startup_mode",
                                    "startup_mode solo se admite en el servidor con personality")
             s.startup_mode = _opcion(t["startup_mode"], archivo, f"{clave}.startup_mode", MODOS_STARTUP)
+        if "request_stacks" in t:
+            s.request_stacks = _request_stacks(t["request_stacks"], archivo, f"{clave}.request_stacks")
         s.cnode_bits = _entero(t.get("cnode_bits", CNODE_BITS), archivo, f"{clave}.cnode_bits", *RANGO_CNODE_BITS)
         s.untyped_bits = _entero(t.get("untyped_bits", bits), archivo, f"{clave}.untyped_bits", *RANGO_UNTYPED_BITS)
         if s.cnode_bits + SLOT_BITS >= s.untyped_bits:

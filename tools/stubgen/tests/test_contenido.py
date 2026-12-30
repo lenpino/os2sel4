@@ -603,7 +603,7 @@ class Contenido(unittest.TestCase):
         self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))
         self.assertEqual(
             {s.nombre: (s.cnode_bits, s.untyped_bits) for s in srv.servidores},
-            {"time": (12, 22), "memory": (18, 24), "objects": (12, 22), "proc": (12, 22), "console": (12, 22), "files": (12, 22),
+            {"time": (12, 22), "memory": (18, 24), "objects": (12, 22), "proc": (12, 22), "console": (12, 22), "files": (12, 23),
              "pipes": (12, 22), "os2": (12, 22)},
         )
         self.assertEqual(srv.load_window_bits, 28)

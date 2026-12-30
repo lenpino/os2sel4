@@ -42,6 +42,7 @@ id = 5
 elf = "objects"
 boot_order = 2
 priority = 200
+request_stacks = { count = 64, kb = 16 }   # one for each process (D-358)
 clients = ["os2", "native", "server"]
 calls = ["proc"]
 

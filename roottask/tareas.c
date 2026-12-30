@@ -594,6 +594,36 @@ static seL4_Error crear_pila(struct tarea *t, uint32_t tid, uint64_t *rsp)
     return seL4_NoError;
 }
 
+/*
+ * Stacks of the requests of a server (Spec SR, R1; D-358): request_stacks of
+ * servers.toml. Each one is at the end of its step, and the rest of the step stays
+ * unmapped, so an overflow is a fault that names the server.
+ */
+seL4_Error tarea_pilas_de_peticion(struct tarea *t)
+{
+    uint32_t i;
+    seL4_Error err;
+
+    for (i = 0; i < t->srv->request_stacks; i++) {
+        uint64_t fin = GEN_REQUEST_STACKS + (i + 1ull) * GEN_REQUEST_STACK_STRIDE;
+        uint64_t pag;
+
+        for (pag = fin - t->srv->request_stack_bytes; pag < fin; pag += ELF_PAGE) {
+            seL4_CPtr f;
+
+            if ((err = frame_nuevo(t, &f)) != seL4_NoError)
+                return err;
+            if ((err = mapear(t, t->vspace, f, pag, RIGHTS_RW)) != seL4_NoError) {
+                tarea_soltar(f);
+                return err;
+            }
+            if ((err = tarea_guardar(t, f)) != seL4_NoError)
+                return err;
+        }
+    }
+    return seL4_NoError;
+}
+
 /* Endpoints of the thread: faults and servers whose clients include the task kind. */
 static seL4_Error acunar_endpoints(struct tarea *t, uint32_t tid)
 {

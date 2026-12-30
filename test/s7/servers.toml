@@ -45,6 +45,7 @@ clients = ["os2", "native", "server"]
 calls = ["console"]          # objref
 implements = ["proclife"]    # objref.drop_all and the table on exit (Spec S9, D-198)
 exit_order = 1
+request_stacks = { count = 64, kb = 16 }   # one for each process (D-358)
 
 # Process server (Spec S9; D-197): life cycle of every process.
 [[server]]

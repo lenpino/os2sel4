@@ -94,6 +94,7 @@ enum os_status tarea_mapear_dispositivo(struct tarea *t, seL4_CPtr frame, uint64
 
 /* Creates thread tid with priority prio (without starting it). */
 enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio);
+seL4_Error tarea_pilas_de_peticion(struct tarea *t);   /* request_stacks of the server (Spec SR, R1) */
 
 /* Resumes the TCB of thread tid. */
 enum os_status hilo_arrancar(struct tarea *t, uint32_t tid);
