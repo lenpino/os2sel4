@@ -1,7 +1,8 @@
 # SB3: the instruments of the baseline
 
-**Needed from the promoter:** a decision on two rules of Spec SB, before any measurement
-(section 4), and the review of this round.
+**Decided.** On 30 December 2026 the promoter approved the two corrections of section 4,
+before any measurement. They are in Spec SB, sections 3.3 and 3.4, and in `scripts/lb.py`.
+The text of section 4 is kept as it was asked.
 
 **Summary.** The instruments are ready and work in QEMU without acceleration. The 67
 images of `ci.sh` are identical, bit by bit, before and after them. The check of their

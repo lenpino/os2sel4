@@ -117,6 +117,22 @@ class Verdict(unittest.TestCase):
         # Being far over or under the limit is not a reason to change it.
         self.assertEqual(lb.verdict(10, 1, [300.0] * 5), "confirmed")
 
+    def test_goals_take_the_difference_without_load(self):
+        def boot(idle, loaded):
+            return {"phases": {"reposo": {"delay_ms": {"p95": idle}}, "escritura": {"delay_ms": {"p95": loaded}}}}
+        far = [1000.0, 1400.0, 1200.0, 1100.0, 900.0]
+        pipe = lb.goals("t", [boot(1.0, x) for x in far])
+        self.assertEqual([r[0:4] for r in pipe], [("G1", "escritura", "port", 10), ("G1", "escritura", "DMA", 2)])
+        self.assertEqual([r[-1] for r in pipe], ["confirmed", "confirmed"])
+        self.assertEqual(pipe[0][5], far)
+        # The sleep: only its first condition does not apply, and its load value is the additional delay.
+        sleep = lb.goals("s", [boot(9.0, x) for x in far])
+        self.assertEqual([r[-1] for r in sleep], ["confirmed", "confirmed"])
+        self.assertEqual(sleep[0][5], [x - 9.0 for x in far])
+        moving = lb.goals("s", [boot(i, 1000.0) for i in (1.0, 1.1, 1.2, 1.3, 1.5)])
+        self.assertEqual(moving[0][-1], "confirmed")
+        self.assertIn("between boots", moving[1][-1])
+
 
 HZ = 1_000_000   # cycles are µs
 

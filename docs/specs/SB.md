@@ -135,16 +135,17 @@ after the start, so a long load in B will meet it. Its results are therefore wri
 segments of 2 s.
 
 **The interval of I-8 is identified by a rule fixed now**, applied by the host script
-and never by hand. An interval is the stop of I-8 only if the four conditions hold:
+and never by hand. Conditions 2 to 4 were corrected by the promoter on 30 December 2026,
+before any measurement (report of SB3, section 4.1). An interval is the stop of I-8 only
+if the three conditions hold:
 
 1. The boot is of B.
-2. Two consecutive clock readings of the counter client are more than 155 ms apart. That
-   is the threshold that `time` already uses to write a late wait.
-3. No other process recorded a stamp inside that gap: not `files`, nor its driver, nor
-   the load, nor the probe. A long disk request leaves stamps for each sector, so it is
-   not taken for the stop.
-4. It is the only gap of that kind in the boot. With two or more, none is removed, and
-   the report says so.
+2. For more than 155 ms, nobody read the clock: neither the counter client, nor `files`,
+   nor its driver, nor the load, nor the probe. That is the threshold that `time` already
+   uses to write a late wait. A long disk request is not taken for the stop, because the
+   driver reads the clock at least twice for each sector.
+3. It is the only interval of that kind in the boot. With two or more, none is removed,
+   and the report says so.
 
 Both results are always kept and published: the full one, with every segment, and the
 adjusted one, without the segments that touch the interval. The start, the length and
@@ -163,6 +164,12 @@ not confirmed and goes to the promoter.
 already takes more than half of it, or if the difference between boots is larger than 10
 % of it. The first condition does not apply to the sleep of G1, whose value without load
 is already subtracted. That the system is far from a limit is not a reason to relax it.
+
+For G1 and G2 the difference between boots is that of the value without load, which says
+how fine the machine can measure; for the sleep it is its absolute 95th percentile. The
+value with load is reported with its own difference between boots, which corrects no
+limit. For G3 and G4 the rule stays. Corrected by the promoter on 30 December 2026,
+before any measurement (report of SB3, section 4.2).
 
 ## 4. Part two: the AHCI probe
 

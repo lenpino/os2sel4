@@ -93,7 +93,7 @@ def stop_candidates(stamps, threshold):
 
 
 def literal_stops(gaps, stamps):
-    """Conditions 2 and 3 of the rule as the spec words them: gaps of the counter
+    """Conditions 2 and 3 of the rule before its correction of 30 December 2026 (a count only): gaps of the counter
     (start, end) with no stamp of another process inside."""
     ordered = sorted(stamps)
     return [(a, b) for a, b in gaps if bisect.bisect_right(ordered, a) == bisect.bisect_left(ordered, b)]
@@ -162,18 +162,19 @@ def join_call(call, stamps, n):
             "written": sum(s["written"] for s in stamps)}
 
 
-def verdict(limit, unloaded, loaded_by_boot, boots_needed=5):
-    """The rule of section 3.4. unloaded is None where its first condition does not apply."""
+def verdict(limit, unloaded, by_boot, boots_needed=5):
+    """The rule of section 3.4. unloaded is None where its first condition does not apply.
+    by_boot has the values whose difference counts: without load for G1 and G2."""
     reasons = []
     if unloaded is not None and unloaded > limit / 2:
         reasons.append("the value without load takes more than half of the limit")
-    spread = max(loaded_by_boot) - min(loaded_by_boot)
+    spread = max(by_boot) - min(by_boot)
     if spread > limit * 0.10:
         reasons.append("the difference between boots is more than 10 % of the limit")
     if reasons:
         return "to correct: " + "; ".join(reasons)
-    if len(loaded_by_boot) < boots_needed:
-        return f"not decided: {len(loaded_by_boot)} of {boots_needed} boots"
+    if len(by_boot) < boots_needed:
+        return f"not decided: {len(by_boot)} of {boots_needed} boots"
     return "confirmed"
 
 
@@ -421,27 +422,29 @@ def write_boot(label, r, out):
 
 
 def loaded_values(probe, summaries, phase):
-    """For each boot, (value without load, value with load) of the limit, in ms: p95. For the
-    sleep the loaded value is its additional delay, and the first one does not apply."""
+    """For each boot, (absolute value without load, value with load) of the limit, in ms: p95.
+    For the sleep the loaded value is its additional delay."""
     out = []
     for s in summaries:
         a, b = s["phases"]["reposo"].get("delay_ms"), s["phases"].get(phase, {}).get("delay_ms")
         if a and b:
-            out.append((None, b["p95"] - a["p95"]) if probe == "s" else (a["p95"], b["p95"]))
+            out.append((a["p95"], b["p95"] - a["p95"] if probe == "s" else b["p95"]))
     return out
 
 
 def goals(probe, summaries):
-    """[(goal, load, what, limit, unloaded, by boot, verdict)] of this probe."""
+    """[(goal, load, what, limit, by boot without load, by boot, verdict)] of this probe. The
+    first condition does not apply to the sleep, whose value without load is subtracted."""
     rows = []
     for phase in PHASES[1:]:
         if probe in LIMITS_MS:
             goal, port, dma = LIMITS_MS[probe]
             v = loaded_values(probe, summaries, phase)
             if v:
-                un = None if v[0][0] is None else max(x[0] for x in v)
+                un = [x[0] for x in v]
+                first = None if probe == "s" else max(un)
                 for what, limit in (("port", port), ("DMA", dma)):
-                    rows.append((goal, phase, what, limit, un, [x[1] for x in v], verdict(limit, un, [x[1] for x in v])))
+                    rows.append((goal, phase, what, limit, un, [x[1] for x in v], verdict(limit, first, un)))
         if probe == "n":
             v = [s["phases"][phase]["counter"] for s in summaries if phase in s["phases"]]
             if v:
@@ -457,7 +460,7 @@ def goals(probe, summaries):
 def write_goals(title, rows, out):
     out.append(title)
     for goal, phase, what, limit, un, v, text in rows:
-        u = "-" if un is None else f"{un:.3f}"
+        u = "-" if un is None else "/".join(f"{x:.3f}" for x in un)
         out.append(f"  {goal} {phase} limit({what})={limit:g} without_load={u} by_boot="
                    + "/".join(f"{x:.3f}" for x in v) + f" -> {text}")
 
@@ -500,7 +503,7 @@ def summarize(config, image, folder):
         if probe != "n" and n < 200:
             out.append(f"  note: {n} samples without load, fewer than the 200 of section 3.4")
         write_boot("every segment", f, out)
-        out.append(f"  I-8: gaps of the counter with no stamp inside (the rule as worded): {len(b.literal)}; "
+        out.append(f"  I-8: gaps of the counter with no stamp inside (the rule before its correction): {len(b.literal)}; "
                    f"intervals without any stamp: {len(b.silent)}")
         if b.stop:
             out.append(f"  I-8: stop at {(b.stop[0] - b.counter_base) / b.hz:.3f} s of the counter, "
