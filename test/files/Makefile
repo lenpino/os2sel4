@@ -32,7 +32,14 @@ CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) $(INC) -I$(OS2NAME) -I$(R
 AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
 	-fno-tree-loop-distribute-patterns $(INC)
 
-.PHONY: all run autonomia
+# Spec SR, R2: with VIEW=1, the disk of the tests of FAT16 completes each request later (view.c).
+ifdef VIEW
+FUENTES += view.c $(BLQ)/submit.c
+CFLAGS += -I$(BLQ) -Wl,--wrap=blq_particion_abrir
+endif
+FAT := fat16 fat16_escritura directories remove change dirs fat16_sectors fat16_same_writes fat16_state
+
+.PHONY: all run run_fat autonomia
 all: $(OUT)/test_files $(OUT)/test_compartir $(OUT)/test_volumenes $(OUT)/test_fat16 $(OUT)/test_fat16_escritura \
 	$(OUT)/test_doswrite_fat $(OUT)/test_directories $(OUT)/test_remove $(OUT)/test_change $(OUT)/test_dirs $(OUT)/test_fat16_sectors \
 	$(OUT)/test_fat16_same_writes $(OUT)/test_fat16_state
@@ -165,3 +172,8 @@ run: all autonomia
 	$(OUT)/test_fat16_sectors
 	$(OUT)/test_fat16_same_writes
 	$(OUT)/test_fat16_state
+	$(MAKE) VIEW=1 OUT=$(OUT)/view run_fat
+
+run_fat: $(FAT:%=$(OUT)/test_%)
+	@for t in $(FAT); do $(OUT)/test_$$t > $(OUT)/$$t.log 2>&1 || { cat $(OUT)/$$t.log; exit 1; }; done; \
+	echo "the tests of FAT16 pass over a disk that completes later: $(FAT)"

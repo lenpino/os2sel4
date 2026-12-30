@@ -20,6 +20,14 @@ Spec H9, sección «H9a» (R2). Decisiones: D-320, D-322, D-323, D-331.
   relativo y rechazo de todo acceso fuera de ella. Nunca escribe la pista 0
   (sectores 0 a 62, D-322). No sabe nada de FAT.
 
+- `submit.h`, `submit.c` (Spec SR, R2; 4.1; D-358, 7; in English): block requests that may
+  complete later. Below, `struct blq_async`: a device takes a request with `submit` and completes
+  it exactly once with `blq_wait_complete`, perhaps before `submit` returns, and the buffer is
+  of the device until then. Above, `struct blq_wait_view` gives the contract of `bloques.h`, so
+  a physical file system does not change: who waits, and how, is in `struct blq_waiter`, which
+  `files` implements with the turns. A completion with another identifier is ignored and
+  counted. `struct blq_immediate` adapts a device of `bloques.h`, as the port driver.
+
 C autónomo, sin seL4 ni libc. Pruebas del host: `test/bloques/` (disco en
 RAM con inyección de errores, el MBR de la plantilla
 `test/fixtures/h9/plantilla/` y una mutación por regla). Los campos del MBR
