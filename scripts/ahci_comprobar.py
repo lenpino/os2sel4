@@ -112,7 +112,7 @@ def main(ruta, imagen):
     print("== pasos 3 y 4: transferencias (µs, 64 de cada una)")
     series = [(palabra(l, "modo"), palabra(l, "op"), campos(l), [int(x) for x in palabra(l, "ns").split(",")])
               for l in todas("serie")]
-    discos_ = [x for x in series if x[0] != "copia"]
+    discos_ = [x for x in series if x[0] in MODOS]
     ok(len(discos_) == 24, "están las 24 series de lectura, escritura y vaciado")
     ok(all(c["fallos"] == 0 and len(ns) == 64 for _, _, c, ns in discos_), "ninguna orden falló")
     ok(all(c["bytes_distintos"] == 0 for _, _, c, _ in discos_), "todos los bytes leídos son los esperados")
@@ -143,6 +143,15 @@ def main(ruta, imagen):
               f"órdenes {miles(c['ordenes'])} en {ms:.0f} ms, {c['ns'] / 1000 / c['ordenes']:.1f} µs cada una, "
               f"{ocupado:.1f} µs de procesador cada una; contador solo {miles(solos[0])} y {miles(solos[1])} por ms")
 
+    pt = [x for x in series if x[0].startswith("partes_")]
+    ok(len(pt) == 10, "están las partes de 64 lecturas y 64 escrituras con interrupción")
+    for modo, op, c, ns in pt:
+        print(f"info   {modo[7:]:<9} {op:<10} mediana {percentil(ns, 50) / 1000:7.2f} µs   p95 {percentil(ns, 95) / 1000:7.2f} µs")
+    for l in todas("partes"):
+        c = campos(l)
+        print(f"info   {palabra(l, 'op'):<9} procesador libre durante la espera: "
+              f"{100 * c['cuenta'] / (c['espera_ns'] / 1e6) / c['solo_por_ms']:.1f} %")
+
     print("== paso 6: copia (µs)")
     cs = [x for x in series if x[0] == "copia"]
     ok(len(cs) == 8 and all(c["bytes_distintos"] == 0 for _, _, c, _ in cs), "las 8 copias son exactas")
@@ -170,7 +179,7 @@ def main(ruta, imagen):
         if proc == "ninguno":
             ok(tarde > 0, f"la prueba detecta escrituras: {tarde} de {len(v)} intentos en curso")
             continue
-        ok(all(c["resto_cambiado"] == 0 for c in xs), f"{que}: nada cambió fuera del buffer")
+        ok(all(c["guardas_cambiadas"] == 0 for c in xs), f"{que}: las guardas no cambiaron")
         total = una("parada lectura").get("bytes")
         fin = sum(c["prdbc"] == total for c in v)
         control = sum(c["control_cambiado"] != 0 for c in v)

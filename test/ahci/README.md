@@ -26,7 +26,8 @@ server and the asynchronous block contract are not authorized.
 4. **Interrupt.** The same with one MSI message. There is no code for the interrupt line,
    because the two controllers have MSI; without it, the probe stops.
 5. **Processor.** A counter of lower priority during 2 s of reads or writes of 65 536
-   bytes, compared with the counter alone before and after.
+   bytes, compared with the counter alone before and after. Then the parts of 64 commands:
+   build and check, issue, wait, and clear.
 6. **Copy.** Between the DMA buffer and normal memory, in the two directions.
 7. **Error.** A read past the end, the recovery of 6.2.2.1 of AHCI, and a good read, by
    polling and by interrupt.
@@ -41,10 +42,11 @@ interrupt cause. It includes the check of the addresses and not the check of the
 ## Safety
 
 - The memory given to the device is one contiguous pool: guard, command list and received
-  FIS, command table (17 frames), data (16 frames), guard. The probe stops if the frames
+  FIS, command table, data (16 frames), guard. The probe stops if the frames
   are not consecutive. The guards are checked after each step.
-- `start()` is the only function that starts a command. It calls `dma_check()` first, and
-  stops if an address is outside the pool or a write is outside LBA 16384 to 41087.
+- `issue()` is the only function that starts a command, once for each `check()`, which
+  calls `dma_check()` and stops the probe if an address is outside the pool or a write is
+  outside LBA 16384 to 41087.
 - Before the bus master and the port are used, every port is idle. After a failure, the
   bus master is cleared.
 

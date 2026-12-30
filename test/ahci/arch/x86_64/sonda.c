@@ -18,9 +18,9 @@
  *
  * Safety (Spec SB, 4.4): there is no IOMMU, so a wrong address could overwrite
  * any memory. All the memory given to the device is one contiguous pool of
- * this task, with a guard frame on each side. start() is the only function
- * that starts a command: it calls dma_check() first, and refuses a write
- * outside the range of write_allowed().
+ * this task, with a guard frame on each side. issue() is the only function that
+ * starts a command, and only after check(), which calls dma_check() and refuses
+ * a write outside the range of write_allowed().
  *
  * Attribution of the interrupt (D-326): before every command nothing may be
  * pending; with the interrupt enabled in the port, the notification must arrive
@@ -411,8 +411,8 @@ static void pci_capabilities(struct pci_fn f)
 #define FRAME 0x1000ul
 #define DATA_BYTES 0x10000ul
 #define PIECE 0x1000u        /* bytes of each descriptor */
-#define PRDS_ROOM 4096u      /* 16 MB in pieces of 4 KB (step 8) */
-#define TABLE_FRAMES 17ul
+#define PRDS_ROOM 128u       /* the large read of step 8 */
+#define TABLE_FRAMES 1ul
 #define OFF_CONTROL (1u * FRAME)
 #define OFF_FIS (OFF_CONTROL + LIST_SIZE)
 #define OFF_TABLE (2u * FRAME)
@@ -686,9 +686,11 @@ static seL4_Word poll_irq(void)
     return badge;
 }
 
-/* One command, already built in slot 0. It is the only function that writes
- * PxCI, and it checks before every address that the device will use. */
-static void start(const struct ahci_request *q)
+/* The command built in slot 0: every address that the device will use, and the
+ * range of a write. */
+static int checked;
+
+static void check(const struct ahci_request *q)
 {
     const struct ahci_header *h = (const struct ahci_header *)(POOL_VADDR + OFF_CONTROL);
     const struct ahci_prd *prds = (const struct ahci_prd *)(POOL_VADDR + OFF_TABLE + TABLE_PRDT);
@@ -698,11 +700,24 @@ static void start(const struct ahci_request *q)
     if (((h->dw0 & HEADER_WRITE) != 0) != (q->command == ATA_WRITE_DMA_EXT) ||
         (q->command == ATA_WRITE_DMA_EXT && !write_allowed(q->lba, q->sectors)))
         stop("escritura fuera del rango de la sonda: el comando no se emitio");
-    if (in_use)
-        stop("la ranura 0 esta ocupada");
+    checked = 1;
+}
+
+/* It is the only function that writes PxCI: once for each check(). */
+static void issue(void)
+{
+    if (in_use || !checked)
+        stop("la ranura 0 esta ocupada, o su orden no se comprobo");
     in_use = 1;
+    checked = 0;
     __asm__ volatile("mfence" : : : "memory");
     wr(px(port, PX_CI), 1u);
+}
+
+static void start(const struct ahci_request *q)
+{
+    check(q);
+    issue();
 }
 
 static void build(const struct ahci_request *q)
@@ -711,6 +726,14 @@ static void build(const struct ahci_request *q)
                    (struct ahci_prd *)(POOL_VADDR + OFF_TABLE + TABLE_PRDT), PRDS_ROOM, pool_p + OFF_TABLE) != 0)
         stop("orden no valida");
 }
+
+/* The parts of the last command, in cycles, and what the counter counted while
+ * the probe waited (step 5). */
+static volatile uint64_t count;
+static uint64_t woke;
+static struct {
+    uint64_t build, issue, wait, clear, counted;
+} last;
 
 /* Waits until the command ends or fails, and clears its cause: PxIS first and
  * IS second. Returns PxIS, or 0 if there was no answer. */
@@ -724,6 +747,7 @@ static uint32_t finish(int by_irq)
             seL4_Word badge = 0;
 
             seL4_Wait(msi_ntfn, &badge);
+            woke = tsc();
             if (badge == MSI_BADGE)
                 irq.received++;
             else
@@ -757,13 +781,23 @@ static uint32_t finish(int by_irq)
  * of its cause are in *cycles. Returns PxIS, or 0 without an answer. */
 static uint32_t run(const struct ahci_request *q, int by_irq, uint64_t *cycles)
 {
-    uint64_t t0 = tsc();
+    uint64_t t0 = tsc(), t1, t2, t3, c0;
     uint32_t is;
 
     build(q);
-    start(q);
+    check(q);
+    t1 = tsc();
+    issue();
+    t2 = tsc();
+    c0 = count;
     is = finish(by_irq);
-    *cycles = tsc() - t0;
+    t3 = tsc();
+    last.build = t1 - t0;
+    last.issue = t2 - t1;
+    last.wait = by_irq ? woke - t2 : 0;
+    last.clear = by_irq ? t3 - woke : t3 - t2;
+    last.counted = count - c0;
+    *cycles = t3 - t0;
     return is;
 }
 
@@ -1083,7 +1117,6 @@ static void transfers(int by_irq)
 #define LOAD_MS 2000u
 #define ALONE_MS 500u
 
-static volatile uint64_t count;
 static seL4_CPtr counter_tcb;
 static uint8_t counter_stack[4096] __attribute__((aligned(16)));
 
@@ -1207,6 +1240,47 @@ static void load(int write, int by_irq)
         stop("la carga fallo");
 }
 
+/* Where the time of a command goes: 64 with the interrupt and the counter, and
+ * the cost of one read of a register. */
+static void parts(int write)
+{
+    static uint64_t v[5][REPEAT];
+    static const char *const name[5] = {"construir", "emitir", "esperar", "cerrar", "registro"};
+    const uint32_t bytes = 65536;
+    uint64_t t, waited = 0, counted = 0, rate = alone();
+    unsigned i, k, failed = 0;
+
+    interrupts(1);
+    if (write)
+        fill_pattern(LBA_WRITE + 24576u, bytes, SOURCE_PROCESSOR);
+    for (i = 0; i < REPEAT; i++) {
+        struct ahci_request q =
+            transfer(write, write ? LBA_WRITE + 24576u : LBA_HOST + i * (bytes / SECTOR_BYTES), bytes);
+
+        failed += !good(run_checked(&q, 1, &t));
+        v[0][i] = last.build;
+        v[1][i] = last.issue;
+        v[2][i] = last.wait;
+        v[3][i] = last.clear;
+        waited += last.wait;
+        counted += last.counted;
+        t = tsc();
+        (void)rd(px(port, PX_SSTS));
+        v[4][i] = tsc() - t;
+    }
+    interrupts(0);
+    for (k = 0; k < 5; k++)
+        print_series(write ? "partes_escritura" : "partes_lectura", name[k], bytes, v[k], failed, 0);
+    puts_("AHCI partes op=");
+    puts_(write ? "escritura" : "lectura");
+    field_dec("espera_ns", ns(waited));
+    field_dec("cuenta", counted);
+    field_dec("solo_por_ms", rate);
+    puts_("\n");
+    if (failed != 0)
+        stop("una orden medida por partes fallo");
+}
+
 static void processor(void)
 {
     if (seL4_TCB_Resume(counter_tcb) != seL4_NoError)
@@ -1216,6 +1290,8 @@ static void processor(void)
     load(1, 0);
     load(0, 1);
     load(1, 1);
+    parts(0);
+    parts(1);
     seL4_TCB_Suspend(counter_tcb);
 }
 
@@ -1353,15 +1429,16 @@ static void errors(void)
 /* 8. Stop and reset */
 
 #define LARGE_LBA 65536u
-#define LARGE_SECTORS 32768u
-#define LARGE_PIECE 0x4000u
+#define LARGE_SECTORS 16384u
+#define LARGE_PIECE DATA_BYTES
 #define MARK_BYTE 0x5Au
 #define ATTEMPTS 100u
 
 enum how { NONE, PORT_STOP, CONTROLLER_RESET };
 
-/* The small buffer of 4.5 has 16 KB: QEMU 10.0.13 fails a command of 16 MB with
- * 4096 descriptors, and accepts it with 1024. AHCI admits 65 535. */
+/* The small buffer of 4.5 is the whole data area, so that few descriptors make
+ * a long read: AHCI admits 65 535, but QEMU 10.0.13 failed the command with
+ * 4096, and Fusion 26.0.1 with 1024. */
 
 /* The part of the control memory that the device writes. The buffer is marked
  * as soon as the procedure reports its end (PxCMD.CR or GHC.HR at 0); this part,
@@ -1410,7 +1487,6 @@ static void attempt(enum how how, unsigned i, uint64_t whole)
     sleep_ms(100);
     data = different(OFF_DATA, LARGE_PIECE, MARK_BYTE);
     control = how != NONE && ended == 0 ? control_changes() : 0;
-    /* The whole buffer but the small one must not change in any case. */
     puts_("AHCI parada proc=");
     puts_(name[how]);
     field_dec("i", i);
@@ -1423,7 +1499,7 @@ static void attempt(enum how how, unsigned i, uint64_t whole)
     field_dec("prdbc", moved);
     field_dec("datos_cambiados", data);
     field_dec("control_cambiado", control);
-    field_dec("resto_cambiado", different(OFF_DATA + LARGE_PIECE, DATA_BYTES - LARGE_PIECE, DATA_BYTE));
+    field_dec("guardas_cambiadas", different(0, FRAME, GUARD_BYTE) + different(OFF_GUARD2, FRAME, GUARD_BYTE));
     /* Reset, start again and read a known sector. */
     if (how == PORT_STOP && ended == 0) {
         port_reset();
