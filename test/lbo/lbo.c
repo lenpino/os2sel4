@@ -25,7 +25,7 @@ extern ULONG clock_k(void);
     0x0F 0xAC 0xD0 0x0A          /* shrd eax, edx, 10 */ \
     __value [__eax] __modify [__edx];
 
-#define SELF "LBO.EXE"
+#define SELF "D:\\LBO.EXE"     /* the current directory is C:\, without a PATH */
 #define LOADS 2048u
 #define PROBES 32768u
 #define WRITE_BYTES 65536u
