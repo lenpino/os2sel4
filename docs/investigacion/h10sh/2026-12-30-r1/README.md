@@ -3,8 +3,8 @@
 30 December 2026. Base: `c012d98`. Spec: `docs/specs/H10SH.md`, section 4; D-355.
 
 **Summary.** `H10SH.EXE` 0.2 has `DEL`, `REN`, `MD` and `RD`, and the five defects are
-corrected. All the host tests pass, and the three images compile. **Nothing ran in B
-yet**: it needs the iMac, which another measurement was using.
+corrected. All the host tests pass, and `h10t`, `h10` and `h10ds` passed in B at the first
+attempt. The ArcaOS session (R3) and the closing runs (R4) are pending.
 
 ## 1. Binary
 
@@ -39,8 +39,22 @@ part of `scripts/test-host.sh`. Its README explains the simulation.
 `h10t`, `h10` and `h10ds` compile for B with the new binary. `h10t` has one more session, S4:
 `S4.TXT` has the four commands, a directory of 200 files, the question of `DEL` with `N` and
 with `Y`, and the errors 2, 3, 5, 16, 18, 32, 87 and 251. Boot 2 lists what S4 left.
-`esperado/SH4.TXT` was written from section 5 of Spec SG, before any run. It is a prediction,
-and not an observation.
+`esperado/SH4.TXT` was written from section 5 of Spec SG, before any run.
+
+**Runs in B** (iMac, VMware Fusion, 30 December 2026, commit `6c343c3` without local changes;
+binary with the SHA-256 of section 1). Each one passed at the first attempt, without a `FALLA` line.
+
+| Test | Result | Run, in `~/os2sel4/out/h10sh-r1/os2sel4` of the iMac |
+| --- | --- | --- |
+| `test-h10t.sh B` | S1: 104 lines, equal to ArcaOS except `VER`, E1, E2 and E3; `SH2`, `SH3` and `SH4` (422 lines) equal to the expected bytes | `out/corridas/h10t/2026-12-30T080855-B` |
+| `test-h10.sh B` | Passed | `out/corridas/h10/2026-12-30T081005-B` |
+| `test-h10ds.sh B` | 111 of 111 checks | `out/corridas/h10ds/2026-12-30T081035-B` |
+
+- The host checker found nothing on the three disks read after `h10t` (two boots) and `h10`.
+- So the delete during a search and the errors of S4 are now observed in os2sel4. In ArcaOS they are not.
+- `h10ds` tests Ctrl+C with the keyboard at the prompt and on a running program, and not during `TYPE`
+  or at the question of `DEL`: that has only the host tests.
+- The logs stay on the iMac and are not in the repository.
 
 The full volume in `h10t` is not here. It is left for R2, because its expected error depends on I-20.
 
@@ -62,8 +76,9 @@ None changes a rule of the spec. They are for the review.
 
 ## 5. Not verified
 
-- The behaviour in B and in ArcaOS: the LX binary did not run.
+- The behaviour in ArcaOS of the new binary.
 - `scripts/ci.sh` as a whole. The cloud ran `scripts/test-host.sh` and the builds of the three images.
+- The closing run `scripts/ci.sh --run` asks for 30 GB free. The iMac had 9.6 GiB after these runs.
 - What `DosWrite` leaves in the count with APIRET 95 stays [UNK]: the interpreter does not use it.
 
 **PPC (D-186).** No new difference. **Extension.** Nothing is specific to x86. `ULONG` is now
