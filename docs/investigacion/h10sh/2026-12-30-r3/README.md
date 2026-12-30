@@ -2,7 +2,7 @@
 
 30 December 2026. Spec: `docs/specs/H10SH.md`, section 7; D-355.
 
-**Status:** presented, waits for the promoter.
+**Status:** presented with the approved correction (section 10); waits for the promoter. R4 has not started.
 
 **Summary.** The interpreter behaves the same in ArcaOS and in os2sel4. One line differs, and it belongs to
 File Services: `MD` in a full subdirectory without space gives 82 in ArcaOS and 112 in os2sel4. `DosOpen` with an
@@ -171,6 +171,19 @@ separation of LFS and PFS, and the integrity of the volume; repeat the full volu
 - a failure of each read of the request: `IO_ERROR`, and never 82 or 112 by mistake.
 
 `test/h10t/esperado/SH5.TXT` changes in one line, and is now equal, byte by byte, to `SH5.TXT` of ArcaOS.
+
+**The full volume, again in B** (iMac, VMware Fusion, 30 December 2026, commit `e100b93` without local changes; runs under
+`~/os2sel4/out/h10sh-r1/os2sel4/out/corridas/`, logs on the iMac):
+
+| Test | Run | Result |
+| --- | --- | --- |
+| `scripts/test-h10t.sh B` | `h10t/2026-12-30T192919-B` | Code 0, no `FALLA` line |
+| `scripts/test-h10.sh B` | `h10/2026-12-30T193048-B` | Code 0, no `FALLA` line |
+
+- The `SH5.TXT` read from the disk, the expected one and the one of ArcaOS have the same SHA-256, `cf09daaf…e17f179b`.
+- The host checker finds nothing after any of the four boots, and the two FATs are equal.
+- On the full volume, 1 cluster was free before and 0 after: the transcript takes it. `SUBF` keeps its single cluster, no refused name is there, and the file that fills the disk is the same.
+- `H10SH.EXE` keeps its SHA-256, `4734bb2f…d8b3db`, in the build and on the disk after each boot.
 
 **Not covered in B:** a file with an initial size. `H10CB.EXE` cannot run in os2sel4, and the interpreter always asks for size 0. The host tests
 cover it down to the status `DIRECTORY_FULL`, which `DosOpen` turns into 82 by the same path that `h10t` runs with size 0.
