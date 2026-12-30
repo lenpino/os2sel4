@@ -1,7 +1,8 @@
 # Spec SR: suspended requests in `files` and `objects`
 
-- Status: **proposed**, 30 December 2026. It waits for the review of the promoter. Nothing of
-  it is authorized to be implemented.
+- Status: **architectural direction approved** by the promoter on 30 December 2026. This version
+  adds the five precisions that the promoter asked for before R1. It waits for the definitive approval
+  of the spec and of its decision. Nothing of it is authorized to be implemented.
 - Origin: the approved design [os2sel4: concurrency and performance
   design](https://claude.ai/artifact/LmgmPCR9L82wzj8PPcJ5jJ), section 3 and stage 3, which goes
   before the disk server by decision of the promoter (30 December 2026, after SB2).
@@ -17,8 +18,18 @@ a request that has to wait is set aside, and `files` goes on with the requests o
 requests still run one after another. No OS/2 program changes.
 
 **The real disk does not gain by this spec alone** (section 2). It prepares the way of waiting that
-the disk server will use, and proves it with a delayed disk. The promoter decides about that and
-about one simplification in section 9.
+the disk server will use, and proves it with a delayed disk. The promoter accepted it so, without a
+provisional thread for the port driver.
+
+**Where the five precisions are**
+
+| Precision | Section | Answer in one line |
+| --- | --- | --- |
+| 1. Stacks | 3.4 | Each turn owns its stack, so there is no common pool that the disk can use up |
+| 2. Handles | 3.6 | A handle is checked on arrival and again on admission, always with its generation; it never means another file |
+| 3. Tickets | 4.2 | Every ticket ends once and is always collected, also if nobody wants the result |
+| 4. Lines | 3.1 | No request holds two volumes; the end of a process goes in steps, one for each volume, and first in line |
+| 5. G2b | 3.7 | It stays as a goal, not met and not given up, until it is measured with DMA |
 
 **Marks.** [OBS] measured or read in code; [CALC] arithmetic; [INF] inferred; [UNK] not known. A is
 QEMU with hvf; B is VMware Fusion. Code is that of `ed5ba4e`.
@@ -83,24 +94,45 @@ reasons are three:
 The turn is a rule of `files` and not of the contract with the PFS. Several readers can come later
 without a change for the clients.
 
-**Which turns a request needs**
+**Which turn a request needs**
 
-| Request | Turns |
+| Request | Turn |
 | --- | --- |
 | With a path: `open`, `hold`, `exists`, `list`, `remove`, `make_dir`, `remove_dir`, `stat`, `set_stat` | The volume of the path |
 | With a handle or a hold: `read`, `write`, `seek`, `flush`, `io.stat`, `io.set_stat`, `release`, `drop` | The volume of the object |
-| `rename` | The volumes of the two paths |
-| `drop_all`, `proclife.exit` | Every volume where the process has an object, a hold or a reservation |
-| `io.query`, `objref.add` | None: they read or count in tables of the LFS and never reach a PFS |
-| `xfer.drain` | None: section 5 |
-| Refused before any volume is known, for example by an invalid path | None: it answers at once |
+| `rename` | That of the first path; if the second one names another volume, then that one (below) |
+| `drop_all`, `proclife.exit` | Each volume where the process has something, one step in each (below) |
+| `io.query`, `objref.add`, `objref.collect`, `xfer.drain` | None: they only read or count in tables of the LFS |
+| Refused on arrival, by an invalid path or handle | None: it answers at once |
 
-- **All or none.** A request that needs several turns takes them together, when it is the first in
-  line of each one. It never holds one while it waits for another, so there is no deadlock.
-- **The volume is found again on admission.** While a request waits, another thread of its process
-  may close the handle and open another file with the same index. If the turns needed are others,
-  the request goes to the end of the new line.
-- **`ram` and `bootfs` never wait for a device**, so their turns are free almost always.
+`flush` reaches no PFS today [OBS], but takes the turn. So it still answers after the writes that
+arrived before it.
+
+**One turn at a time.** No request of `files` holds a turn while it holds or waits for another. A
+request that concerns several volumes is made of steps, and each step has only one turn:
+
+- **`rename` between two volumes** is always refused today (Spec SG, R3b) [OBS]. The first step looks
+  for the source, returns its identity and leaves the turn. The second step goes to the end of the
+  line of the other volume, looks for the target and gives the refusal of today, with the same
+  precedence of errors. As nothing is written, the two steps need no common moment.
+- **`drop_all` and `exit`** enter one step in the line of each volume, all at the same time. The
+  steps are independent and can end in any order. The answer goes when the last one ends. So the
+  objects of `ram` of a process are freed although the disk is busy.
+- **No deadlock is possible in `files`**, because nobody waits with something held. Between servers
+  the order is that of the calls: `os2` and `proc`, then `objects`, then `files`. `files` calls nobody.
+- **A future operation that needs two volumes at the same moment**, for example an atomic move, is
+  not covered. It needs its own decision, with its order of acquisition.
+
+**The line of a volume has two classes.** First the steps of `drop_all` and `exit`, in order of
+arrival. Then the rest, in order of arrival. A step that enters never stops the running request.
+
+- **Why the end goes first.** `proc` waits for it without attending to anybody (section 7), so the
+  start and the end of every process wait too.
+- **It is a legal order.** The requests that it passes have not been answered, so they are concurrent
+  with it. Their result may be that of before or after the end, as today.
+- **It cannot starve the others.** A process ends once, with at most two steps in each volume.
+- **Its places are reserved**: one for each process and volume. `proc` asks for `drop_all` and `exit`
+  of a process one after the other [OBS], so they never coincide.
 
 ### 3.2 A suspended request
 
@@ -130,32 +162,135 @@ first call. R2 begins with the complete list of these points, and each one has a
 
 ### 3.4 Stacks and limits
 
-| Resource | Amount | If there are none left |
-| --- | --- | --- |
-| Stacks of `files` | One for each volume with a device; never more, because the turn admits one request | Cannot happen |
-| Stacks of `objects` | 8, initial value | The request waits in line, without a stack |
-| Requests in line, in each server | 1024: every slot of 64 processes of 16 threads | Cannot happen: a thread has at most one call in progress |
+**The stack belongs to the turn.** Whoever has a turn has its stack. There is no pool from which a
+request takes one, and so no request can find it empty.
 
-- **No limit is visible for a program.** No `QUOTA_EXCEEDED` is added.
-- **The stacks are those of the threads that a server does not use.** The root task already maps
-  stacks of 64 KB, one for each thread number, every 1 MB, with nothing below
-  (`lib/boot/kal42_boot.h`) [OBS]. A new key of `servers.toml`, `request_stacks`, asks for as many as
-  the server needs. An overflow faults in the 960 KB without memory and does not touch other data.
-- **The real use is measured** in each operation of the PFS, with the stack filled with a pattern.
-  If more than half is used, the size is reviewed before going on.
-- **The copy of the messages in line takes about 1 MB in each server** [CALC]. [UNK] Whether it fits in
-  the memory of each task (`task_untyped_bits`). R1 checks it; if it does not, R1 stops and asks.
+| Who runs | Stack | Can it wait? |
+| --- | --- | --- |
+| A request with the turn of a volume, in `files` | That of the volume. One for each mounted volume, also `ram` and `bootfs`: 4 of 64 KB | Yes, for a block |
+| A request with the turn of a process, in `objects` | That of the process: 64 of 16 KB | Yes, for `files` |
+| All the rest | The main one, that of the server today | **Never** |
+
+«All the rest» is: receiving and refusing, entering in line, completions, `io.query`, `objref.add`,
+`objref.collect`, drains, and the arrival of an end of process.
+
+**What this guarantees when every disk request is suspended:**
+
+1. A request of `ram` or `bootfs` runs, because its volume has its own stack and turn.
+2. A request that needs no turn runs, because the main stack is always free when the loop turns.
+3. A completion, a drain or an end is received, and its place is reserved beforehand.
+4. In `objects`, a process whose opens wait for the disk does not take the stack of another. The
+   other one opens and closes in `ram`, pipes and console.
+
+**A wait on the main stack is an error of the program**, not a state: the library stops the server
+with a message. The host tests try it from every entry of the table above.
+
+*It changes the previous version of this section*, which gave stacks only to the volumes with a
+device, and 8 in common to `objects`. Eight opens on the disk would have stopped the ninth process,
+also for `ram`.
+
+**Sizes**
+
+- `files` has 64 KB today, and its longest path is the same. [INF] 64 KB are enough.
+- In `objects`, the frames of all its functions together add up to less than 8 KB, in the image
+  `h9cms` [OBS]. So 16 KB are enough while there is no recursion [INF].
+- The real use is measured with the stack filled with a pattern. If more than half is used, the size
+  is reviewed before going on.
+- A new key of `servers.toml`, `request_stacks`, gives number and size. The root task maps them in a
+  region of their own, each with memory not mapped below. An overflow faults and touches no data.
+
+**Lines.** A thread has at most one call in progress. So the lines have one place for each thread and
+one for each server: at most 1024, the size of the present bank of deferred replies [OBS]. They cannot
+overflow, and no `QUOTA_EXCEEDED` is added. If a request arrives from a thread that still has another
+one in line, the old one belongs to a stopped thread: it is removed and counted.
+
+**Memory** [CALC]
+
+| Server | Today | Lines | Stacks | Total | Own memory today |
+| --- | --- | --- | --- | --- | --- |
+| `files`, with `ram` and disk (`h9cms`) | 2.7 MB | 1 MB | 0.25 MB | 4 MB | 4 MB, less the CNode, the main stack and the tables |
+| `objects` | 0.5 MB | 1 MB | 1 MB | 2.5 MB | The same |
+
+`files` does not fit. It asks for 8 MB with `untyped_bits = 23`, a key that `memory` already uses. R1
+checks that every image boots with it; if one does not, R1 stops and asks.
 
 ### 3.5 The loop
 
 One thread, as today. For each turn of the loop:
 
 1. Requests whose block is ready continue, in the order in which it was ready.
-2. Requests that got their turns begin.
+2. Requests that got their turn begin.
 3. If there is nothing to do, the server sleeps until a message or a notice arrives.
 
-A notice is not lost if the server is busy: the notification of seL4 keeps it. A completion, an end
-of process and a drain never need a stack or memory that others may have used up.
+A notice is not lost if the server is busy: the notification of seL4 keeps it.
+
+### 3.6 Identity of a handle during a wait
+
+**What identifies.** A handle has an index and a generation, and the generation grows when it is
+closed (`servers/objects/tabla.h`) [OBS]. `files` compares both, and the generation of the process
+(`lib/objref/objref.c`) [OBS]. Nothing new is needed; what is new is when it is compared.
+
+| Moment | What is done |
+| --- | --- |
+| Arrival | The three checks of today: reference, operation and right. If one fails, it answers at once with the same status. If they pass, the request keeps the complete process, the complete handle and the volume |
+| In line | Nothing is reserved. The handle can still be closed |
+| Admission | The three checks again, with the values kept. A closed handle gives `INVALID_HANDLE` |
+| Running, also suspended | The object cannot be closed or reused: whoever would do it needs the same turn |
+
+**What follows from it:**
+
+1. **A request never acts on another file.** If the handle was closed and its index has a new file,
+   the generation is different, and the answer is `INVALID_HANDLE`.
+2. **It never changes line.** While its handle is valid, its object is the same one, and an object
+   never changes volume. *It corrects the previous version*, which moved the request to the line of
+   the new file.
+3. **Only two things invalidate it in line**: a close that arrived before it, or the end of the
+   process. A close that arrives later goes behind it.
+4. **The position of the file** is read on admission and advanced before the turn is left, with the
+   turn all the time. Two threads with the same handle never read the same position.
+5. **A path has no identity while it waits.** It is looked up on admission, as if it arrived then.
+6. **A hold** follows the rule of the handle, with its own generation [OBS]. If its directory was
+   removed, its status is that of today.
+7. **A new handle** is reserved in `objects` during the wait and nobody sees it. It is published when
+   the open ends well. If it fails, the index returns. The value cannot be given to another open
+   before, because the process keeps its turn.
+8. **The object that `objects` keeps** (`objid`) has no generation [OBS]. It is not reused while an
+   entry names it: `files` frees it with the last reference, and until `objects` knows it no other
+   request of that process runs. `objref.add` always starts from a live reference of the process that
+   has the turn.
+9. **The index of a process** is not reused until `files` and `objects` answered its end. So the badge,
+   which has no generation [OBS], is enough to remove its requests.
+
+### 3.7 Initial strategy, and G2b
+
+**One thread for each server and one request for each volume are a first step, not a limit of the
+architecture.** The next table says what would change with evidence, and what would not.
+
+| If the evidence shows | What can change | What does not change |
+| --- | --- | --- |
+| Reads of one volume wait for each other too long | Readers enter together | Clients, handles, tickets, block interface |
+| A long write delays the short requests | The write leaves the turn between steps that keep the volume consistent | The same |
+| The device gains with several commands | Several requests for each volume, if the PFS declares it | The same: the interface already admits several in flight |
+| `objects` delays the threads of one process | Turns by handle, and tickets by request | Clients and handles |
+| One thread does not suffice | Several threads or cores, with a specific decision | The contracts |
+
+For this, the rule of who enters is in one function of each server, and no contract says «one».
+
+**G2b** is the delay of an open and close on the same volume as the load: at most 5 ms with DMA
+(D-356). It stays as a goal **pending validation with DMA**: this spec does not declare it met, nor
+gives it up, nor changes its limit.
+
+- **What helps.** A `DosWrite` of 64 KB is four requests of 16 KB (`window_bits`) [OBS], and the turn
+  is free between them. The probe waits for a chunk, not for the whole write.
+- **What is at risk.** The write of 64 KB moves 268 sectors, about 21 ms in A with one command each
+  (report of SB2). A chunk takes about 5 ms, and an open and close ask for the turn at least twice
+  [CALC]. **With one command for each sector, G2b would probably not be met** [INF]. The spec of the
+  disk server must join sectors.
+- **How it is decided.** The stage of the disk server measures it with the load of the baseline. If
+  it is not met with the sectors joined, its report brings the first two rows of the table to the
+  promoter, with figures.
+- **What this spec gives.** With the delayed disk, the time in line and the time with the turn, apart,
+  as information.
 
 ## 4. Interfaces
 
@@ -187,37 +322,95 @@ Today `objects` waits inside `objref.open`, `drop` and `drop_all`. If `files` on
 request, `objects` would still be stopped, and with it every open and close of the system, also
 those of pipes. The proposal, without cycles between servers (D-201):
 
-1. `files` answers at once if it can. It is the common case.
-2. If not, it answers «in progress» with a ticket, and `objects` suspends the request of its client.
-3. At the end, `files` signals the notification of `objects`, which asks for the result with the
-   ticket (`objref.collect`, new).
+1. `objects` calls with a **ticket**: the process and a number that grows with each call.
+2. `files` answers at once if it can. It is the common case, and the ticket is not used.
+3. If not, it answers «in progress», and `objects` suspends the request of its client.
+4. At the end, `files` keeps the result and signals the notification of `objects`.
+5. `objects` asks with `objref.collect` (new), which gives the ticket and its result.
 
-- **Only the servers that ask for it receive «in progress».** `console` and `pipes` never give it.
-  `os2` and `proc` do not call these operations.
-- **The result is kept in a place reserved when the ticket is given**, at most one for each stack of
-  `objects`.
-- **`objects` has a turn for each process.** Its requests run one after another, as today.
-  `inherit` takes those of the parent and the child. A reserved or closing entry is not visible
-  (`tabla.c` already has the reserved state [OBS]).
+- **Only `files` may answer «in progress»**, by a key in `servers.toml`. `console` and `pipes` never
+  do. `os2` and `proc` do not call these operations.
+- **`objects` has a turn for each process**, also for `query` and `set_attrs`. The requests of a
+  process run one after another, as today, with the end of the process first (section 3.1).
+- **`inherit` has two turns**, and is the only one. It takes that of the parent, and then creates the
+  table of the child. The child has not started, so its line is empty and nobody is waited for. If
+  the table already exists, it answers `ALREADY_EXISTS`, as today.
 - **Nothing changes in the identity of a handle** nor in D-256: a failed open publishes no handle.
+
+**States of a ticket**
+
+| State | Goes to | When |
+| --- | --- | --- |
+| Free | In progress | `files` answers «in progress» |
+| In progress | Ready | The request ends, well or badly, or is removed from the line |
+| Ready | Free | `objects` collects it |
+
+**Rules**
+
+1. **There is one place for each process, reserved beforehand.** A process has one request at a time in
+   `objects`, and so at most one ticket. The places cannot run out.
+2. **Every ticket ends exactly once and has a result.** If a request were removed from the line, its
+   ticket would end with a failure, never in silence.
+3. **`objects` collects every ticket, even if its client is no longer there.** An abandoned client
+   does not abandon the ticket. The result still says what `objects` must do with its table.
+4. **Notices are grouped, results are not.** A notification of seL4 is one word; several notices
+   become one. So the notice only means «there is something». `objects` asks until the answer is that
+   there is nothing.
+5. **No result is lost between the last question and the sleep.** `files` keeps the result before it
+   signals. If one arrives after the last question, its notice is pending, and `objects` wakes again.
+6. **A notice with nothing ready is harmless**: one question, and it goes on.
+7. **A ticket that does not match** its request is counted, logged and ignored. It never touches the
+   table. In a test it is a failure.
+
+| What happens | What is done with the result |
+| --- | --- |
+| The client is alive | It is the answer |
+| The thread was stopped, open went well | The handle is published. The process keeps it, and its end closes it, as today |
+| The thread was stopped, open failed | The reserved index returns |
+| The thread was stopped, close | The entry is freed |
+| The process ends | Its end waits in `objects` for the running request, and so for its ticket. Then it asks for `drop_all`, with its own ticket |
+
+So when `files` receives the end of a process, no ticket of it is left: `objects` goes before `files` in
+the order of exit [OBS]. A test checks it.
 
 ## 5. When the caller ends
 
 | Case | What `files` does |
 | --- | --- |
 | The request is in line | It is removed and never runs. Today it would not have been received either [INF] |
-| The request is running | It goes on to its end: to stop in the middle would break the order of the writes. The answer is dropped |
-| `xfer.drain` of a slot | It answers when nothing of that slot is in line or running |
-| `proclife.exit`, `drop_all` | The requests in line of the process are removed. Then it goes first in the line of its volumes |
+| The request is running | It goes on to its end: to stop in the middle would break the order of the writes. The answer is dropped without sending it (`gen_defer_drop`, D-252) |
+| `xfer.drain` of a thread | Its request in line is removed. It answers when none of that thread is running |
+| `drop_all`, `proclife.exit` | The order below |
 
-- **The end of a process waits at most for one request in each volume**, the one that is running.
+**Order of the end of a process**, in `files`:
+
+1. On arrival, and without waiting: all its requests in line are removed, and their callers dropped.
+2. A step enters in the first class of each volume where the process has an object, a hold, a
+   reservation **or a running request**. With the last one, an open that ends now is also closed.
+3. If there is no step, it answers at once.
+4. Each step, with its turn, frees what the process has in that volume **at that moment**.
+5. The last step answers.
+
+- **The end of a process waits, in each volume, for the running request and the ends before it.** The
+  volumes go on at the same time.
 - **The window is not touched after the drain or the exit answers** (D-223). The memory of the
   process is freed later, because `memory` is the last one in the order of exit [OBS].
 - **The reservation of space** is freed by the three ways of today (D-255, 3). The notice of an
   abandoned call, of the design, is not needed: a turn is never kept between two chunks. It stays
   as a possible improvement.
-- **`objects`** applies the same table, with the turn of the process. An open that ends after its
-  thread was stopped leaves a handle of the process, which its end closes, as today.
+
+**`objects` does the same**, with the turn of the process: it removes what is in line, waits for the
+running request, and then drops all.
+
+**The drain has to reach more places.** A thread can be stopped while its process goes on: at the end
+of a process the personality stops all its threads, and thread 1 then runs its exit list
+(`os2exec_detener` and `os2exec_reiniciar_uno`, `lib/os2exec/proceso.c`) [OBS]. A request of the others
+that is still in line must not run later (D-252, 5). So:
+
+1. `objects` implements `xfer.drain`. The list of servers to drain becomes that of those that
+   implement it, and not only those with a window.
+2. The personality drains `objects` and `files` for **every** thread that it stops there. Today it
+   drains only thread 1 [OBS], which is enough while these servers are synchronous.
 
 ## 6. Tests
 
@@ -228,11 +421,22 @@ those of pipes. The proposal, without cycles between servers (D-201):
    process and a drain. The answers and the volumes must be those of some serial order. In the same
    volume, those of the order of arrival.
 2. **Orders and failures of the disk.** Completions in any order, an error at each block, and late or
-   repeated completions.
+   repeated completions. Late or repeated ones change nothing.
 3. **Same writes.** For each operation, the sequence of writes and flushes is that of before this
    spec. The present tests of FAT16 (`test/files/`) run without change over the new interface.
-4. **Saturation.** Every line and every stack full; then completions, ends and drains. All the
+4. **Saturation.** Every line and every turn taken; then completions, ends and drains. All the
    resources return, and no request is lost.
+5. **Stacks.** With every disk request suspended, in `files` and in `objects`: `ram`, `bootfs`, a query,
+   a drain, a pipe of another process and an end of process are served. A wait on the main stack
+   stops the test.
+6. **Handles.** With a request in line: close of its handle; close and new open with the same index,
+   in the same volume and in another; two threads with one position; end of the process and reuse of
+   its index. No request touches another file.
+7. **Tickets.** Two and more results with one notice; a result between the last question and the sleep;
+   a notice with nothing; a client stopped in each state, for open, close and `drop_all`; a ticket that
+   does not match. At the end every place is free.
+8. **Lines.** An end with requests of its process and of others in line, in two volumes; several ends
+   together; `rename` between volumes with each combination of errors. The order is that of 3.1.
 
 **In A and B: the delayed disk.** The image `sr` has the servers and the disk of `h9cn`. Its block
 interface uses the port driver, but gives the completion some ms later, with the alarm of the
@@ -259,9 +463,9 @@ are those of the baseline. Another image, `sro`, does it with OS/2 programs in B
 
 | Round | What it does |
 | --- | --- |
-| R1 | Library of stacks, turns and lines, with `arch/x86_64/` for the change of stack; `request_stacks`; memory check; host tests 4 |
-| R2 | List of points of section 3.3; `files` over the library and the block interface, with the port driver; host tests 1 to 3; comparison of times |
-| R3 | `objects`, the ticket and the notice |
+| R1 | Library of stacks, turns and lines, with `arch/x86_64/` for the change of stack; `request_stacks`; memory check; host tests 4, 5 and 8 |
+| R2 | List of points of section 3.3; `files` over the library and the block interface, with the port driver; host tests 1 to 3, 5, 6 and 8; comparison of times |
+| R3 | `objects`, its drain and those of the personality, the ticket and the notice; host tests 5 to 8 |
 | R4 | Images `sr` and `sro`, end of threads and processes, measurements and close |
 
 Each round ends with a report and waits for the review of the promoter.
@@ -284,40 +488,52 @@ Each round ends with a report and waits for the review of the promoter.
 7. **G4 is not evaluated as met.** The report gives the free processor and the processor for each
    64 KB with the delayed disk, as information. G4 needs the definitive driver, by decision of the
    promoter.
-8. `scripts/ci.sh` in each round, and `scripts/ci.sh --run` at the close.
+8. **G2b is not evaluated as met or failed** (section 3.7). The report gives the time in line and the
+   time with the turn, with the delayed disk.
+9. `scripts/ci.sh` in each round, and `scripts/ci.sh --run` at the close.
 
 **It stops and asks** if a point of section 3.3 cannot be solved without changing what a program
 sees, if the memory of section 3.4 does not fit, or if a PFS needs another wait than a block.
 
-## 9. Questions for the promoter
+## 9. Answers of the promoter
 
-1. **Is it accepted that the real disk gains only with the disk server?** Recommended: yes. No
-   production image mounts the disk today, and the delayed disk proves the mechanism. The
-   alternative is a provisional thread in `files`, with the priority of the programs, that runs the
-   port driver. The others would progress earlier, but it is a small disk server before its spec,
-   and it would be thrown away.
-2. **Is it accepted to begin with one request at a time in each volume, also for reads?**
-   Recommended: yes, for the reasons of section 3.1. The alternative, readers together, is that of
-   the approved design. It asks to move the buffers of `fat16.c` to each request, with more risk and
-   a gain not measured.
+On 30 December 2026 the promoter approved the direction of this spec, and answered its two questions:
+
+1. **The real disk gains only with the disk server.** Accepted. No provisional thread for the port
+   driver is added.
+2. **One request at a time in each volume, also for reads.** Accepted as an initial decision, open to
+   review by evidence (section 3.7).
+
+There are no more questions. Two consequences of the precisions must be known on approval: `files`
+asks for 8 MB of own memory instead of 4 (section 3.4). `objects` implements `xfer.drain`, and the
+personality drains every thread that it stops (section 5). The next free number is D-358.
 
 ## 10. Text of the proposed decision
 
 > **D-xxx.** Suspended requests in `files` and `objects` (Spec SR; replaces the synchrony of `files` of
-> D-255 (4), D-256 (3) and D-324, and D-296 (3) in what it says of `files`; applies D-200, D-201 and
-> D-223). (1) Each server keeps one thread. A request that waits for a block, in `files`, or for the
-> owner, in `objects`, is suspended with its own stack, and the server goes on. It is the initial
-> strategy and not a permanent restriction. (2) `files` runs one request at a time in each volume, in
-> order of arrival; different volumes do not wait for each other. `objects` does so for each process.
-> (3) The guarantees of D-255 for each chunk stay. (4) A PFS waits only through a neutral block
-> interface, which does not name the driver; each request completes once and in a finite time. (5) The
-> owner may answer «in progress» to `objects`, which collects the result after a notice. There are no
-> calls upwards. (6) A request in line of a thread or process that ends does not run; one that is
-> running goes on to its end. (7) No limit of these resources is visible for a program. (8) The order
-> and the durability of the writes do not change (D-323, D-334). Relation with OS/2 PPC: File Services
-> of PPC serves several requests with several threads (*A First Look*, SG24-4630-00, printed p. 43,
-> deduced); this uses one thread with suspended requests. It is an architectural difference, already in
-> the approved design, that no program can observe by itself.
+> D-255 (4), D-256 (3) and D-324, and D-296 (3) in what it says of `files`; precises D-223 and D-252 (5)
+> for `objects`; applies D-200 and D-201). (1) Each server keeps one thread. A request that waits for a
+> block, in `files`, or for the owner, in `objects`, is suspended with its own stack, and the server
+> goes on. (2) `files` runs one request at a time in each volume, and `objects` in each process.
+> Different volumes, and different processes, do not wait for each other. (3) Points 1 and 2 are an
+> initial strategy, open to review by evidence. They are not a permanent limit, and no contract
+> depends on them. (4) The stack belongs to the turn. What needs no turn runs on the main stack and
+> never waits. So the suspended requests of a disk leave nobody else without a stack. (5) A request is
+> checked on arrival and on admission, with the generations of the process and of the handle. A handle
+> closed in between gives `INVALID_HANDLE`, and never reaches another file. (6) No request of `files`
+> holds two turns. The end of a process enters one step in each volume, before the ordinary requests
+> and after the running one. An operation that needs two volumes at the same moment needs its own
+> decision. (7) A PFS waits only through a neutral block interface, which does not name the driver;
+> each request completes once and in a finite time. (8) `files` may answer «in progress» to `objects`.
+> Each ticket ends once and is always collected, also without a client. The notice only says that
+> there is something to collect. There are no calls upwards. (9) A request in line of a thread or
+> process that ends does not run; one that is running goes on to its end. `objects` implements
+> `xfer.drain`, and the personality drains every thread that it stops. (10) No limit of these resources is visible for a program. The guarantees of D-255 for
+> each chunk, and the order and durability of the writes (D-323, D-334), do not change. (11) G2b stays
+> as a goal pending validation with DMA; this strategy does not give it up. Relation with OS/2 PPC:
+> File Services of PPC serves several requests with several threads (*A First Look*, SG24-4630-00,
+> printed p. 43, deduced); this uses one thread with suspended requests. It is an architectural
+> difference, already in the approved design, that no program can observe by itself.
 
 ## 11. Extension and OS/2 PPC
 
@@ -332,4 +548,4 @@ sees, if the memory of section 3.4 does not fit, or if a PFS needs another wait 
   only difference is that of section 10. There is no other new one.
 
 **Not checked.** Nothing of this spec was executed. The cost of the change of stack, the use of the
-stacks, the memory of the lines and the delays with the delayed disk are open until their rounds.
+stacks, the memory of the images and the delays with the delayed disk are open until their rounds.
