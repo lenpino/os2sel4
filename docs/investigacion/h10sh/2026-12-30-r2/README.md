@@ -4,7 +4,7 @@
 
 **Summary.** A new file in a full subdirectory gives 82, as in ArcaOS, when no cluster is free.
 The other cases keep 112. `H10SH.EXE` does not change. The host tests pass, and `h10t`
-passed in B at the first attempt, with a full volume.
+passed in B at the first attempt, with a full volume. Approved by the promoter on 30 December 2026.
 
 ## 1. The change
 
@@ -21,7 +21,8 @@ passed in B at the first attempt, with a full volume.
 
 **A case that the spec does not name.** A new file with a size (`cbFile` other than 0), in a full
 subdirectory and with no free cluster, also stays at 112. `files` refuses the size before it asks the
-FAT code for the entry. ArcaOS was observed only with size 0. The interpreter always asks for size 0.
+FAT code for the entry. ArcaOS was observed only with size 0. The interpreter always asks for size 0. The promoter kept 112 as provisional, and the
+ArcaOS session of R3 asks for it with `H10CB.EXE`.
 
 ## 2. Host tests
 

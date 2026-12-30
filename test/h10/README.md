@@ -17,6 +17,7 @@ probes, `S0 <PROBE>.<case> <field>=<value>` (`test/s0/lib/s0.h`).
 | `h10dll.c`, `h10da.c` | `H10DLL.EXE`, `H10DA.DLL` (twice) | g | `DosLoadModule` and `LIBPATH`; a module already loaded |
 | `h10pipe.c` | `H10PIPE.EXE` | i | A pipe between two processes; the end of the data |
 | `h10vol.c` | `H10VOL.EXE` | j, k | A full subdirectory, with and without free clusters; the slack of the last cluster on a full volume |
+| `h10cb.c` | `H10CB.EXE` | — | R3 of Spec H10SH, after `H10VOL.EXE`: `DosOpen` with an initial size in the full subdirectory, without space and with one free cluster; built into `out/s0/h10cb/` |
 | `h10kid.c` | `H10KID.EXE` | — | The child of the probes and of the session of the interpreter |
 | `h10.h`, `h10.c`, `h10.lnk` | — | — | Declarations, helpers and imports common to the probes |
 | `SESION.TXT` | — | — | The script for `H10SH < SESION.TXT` |

@@ -3,9 +3,9 @@
 Version 0.2 of the interpreter adds `DEL`, `REN`, `MD` and `RD`, and corrects BUG-025, BUG-026 and the three defects of I-15. It uses only calls that os2sel4 already has. The new binary replaces 0.1, so it needs one ArcaOS session.
 
 - **Status:** **approved** by the promoter on 30 December 2026, with I-20 (R2). R1 is approved, with
-  its seven precisions and the corrections of its review. R2 is implemented and waits for its review
-  (`docs/investigacion/h10sh/2026-12-30-r2/README.md`)
-  (`docs/investigacion/h10sh/2026-12-30-r1/README.md`).
+  its seven precisions and the corrections of its review (`docs/investigacion/h10sh/2026-12-30-r1/README.md`).
+  R2 is approved (`docs/investigacion/h10sh/2026-12-30-r2/README.md`). The session of R3 is prepared
+  (`docs/investigacion/h10sh/2026-12-30-r3/arcaos.md`) and waits for the promoter.
 - **Base:** `main` at `d54e256`, with Spec SG closed.
 - **Decisions that apply:** D-04, D-96, D-186, D-293, D-328, D-334, D-336, D-337, D-341, D-348, D-350, D-352, D-353.
 - **New decision:** D-355, with the text of section 9. D-354 belongs to Spec SB.
@@ -163,14 +163,17 @@ It is a change of the FAT code and not of the interpreter. A new file needs one 
 
 | Case | Today | Proposed | Evidence |
 | --- | --- | --- | --- |
-| New file, full subdirectory, no free cluster | 112 | 82 | ArcaOS gives 82 [OBS, H10 R1, section 8] |
+| New file of size 0, full subdirectory, no free cluster | 112 | 82 | ArcaOS gives 82 [OBS, H10 R1, section 8] |
+| New file with a size, no free cluster | 112 | 112 until the session | None in ArcaOS [UNK] |
 | New file with a size; clusters are free, but not enough for both | 112 | 112 | None in ArcaOS [UNK] |
 | Free clusters exist, but they are promised to other writers | 112 | 112 | Own rule of os2sel4 (D-255) |
 | `DosCreateDir` in a full subdirectory without space | 112 | 112 until the session | None in ArcaOS [UNK] |
 
-The creation of a file in `lib/files/fat16.c` answers `DIRECTORY_FULL` in the first case. That status already means «a directory without a free entry for a new file», and `DosOpen` already gives 82 for it. So no interface, no error table and no other server changes. Nothing is written in any of the four cases, as today.
+The creation of a file in `lib/files/fat16.c` answers `DIRECTORY_FULL` in the first case. That status already means «a directory without a free entry for a new file», and `DosOpen` already gives 82 for it. So no interface, no error table and no other server changes. Nothing is written in any of the refused cases, as today.
 
-If ArcaOS shows another value for `DosCreateDir`, it goes back to the promoter before it is changed.
+**What ArcaOS showed exactly.** In `j2.crear` of H10 R1, `DosQueryFSInfo` still reported one free unit. That unit could not be used: a file of one unit was refused in the root with 112 just before, and `CHKDSK` also counted it as available. So the observation is «a volume that gives no more units», and not «a free count of 0».
+
+If ArcaOS shows another value for `DosCreateDir` or for a file with a size, it goes back to the promoter before it is changed.
 
 ## 6. What the new binary touches
 
@@ -186,7 +189,7 @@ If ArcaOS shows another value for `DosCreateDir`, it goes back to the promoter b
 | R1 | The interpreter: section 4, with host tests, and the images `h10t`, `h10` and `h10ds` prepared | Cloud. The runs in B need the iMac | Review by the promoter |
 | R2 | I-20, with host tests | Cloud | Review, with R1 or apart |
 | R3 | One ArcaOS session with the final binary | VM of the promoter | Analysis; any difference without a rule |
-| R4 | The interactive tests of Ctrl+C below, `scripts/ci.sh --run`, `test-h10ds`, `test-sg` and `test-sgn`, demonstration by hand, closing report | iMac | Closing |
+| R4 | The interactive tests of Ctrl+C below (`test-h10k`, and `h10` by hand), `scripts/ci.sh --run`, `test-h10ds`, `test-sg` and `test-sgn`, demonstration by hand, closing report | iMac | Closing |
 
 **Required before H10SH closes** (promoter, 30 December 2026): Ctrl+C from the real keyboard during `TYPE` and at the question of `DEL`, in os2sel4; the contrast with ArcaOS in R3; and the whole validation of R4. The simulated tests do not replace the first ones: they must cross the keyboard driver, the console, the delivery of signals, the I/O and the interpreter. At the question of `DEL`, Ctrl+C must delete nothing and leave the interpreter ready for the next command. If R3 shows a difference in a delete during a search, the first step is to know if it belongs to the interpreter or to File Services; the interpreter does not hide it.
 
@@ -204,9 +207,11 @@ R1 does not use the iMac while a performance measurement runs there.
 
 1. `SESION.TXT` of R1 again. Except the line of `VER` and the dates, it must equal the transcript of 0.1.
 2. A new script with the four commands: files, directories, patterns, 200 files in one directory, the question with `Y` and with `N`, and each error that a script can cause.
-3. After `H10VOL`, which fills the volume and leaves a full subdirectory: `ECHO` and `TYPE` into a file, a new file and `MD` in that subdirectory. This shows S2 and I-20 without a new probe.
+3. After `H10VOL`, which fills the volume and leaves a full subdirectory: `ECHO` and `TYPE` into a file, a new file and `MD` in that subdirectory. This shows S2 and I-20. `H10CB.EXE` (`test/h10/h10cb.c`), added at the request of the promoter, runs before and after it: `DosOpen` with an initial size in the same subdirectory, without space and with one free cluster.
 4. By keyboard: Ctrl+C at the prompt, during `TYPE` of a file of 1 MB, at the question of `DEL` and on a running program.
 5. `CHKDSK` without `/F` before step 3 and at the end.
+
+**Image `h10k`** (`test/h10k/README.md`). `H10SH.EXE` with its text on COM1, the PS/2 keyboard of the VM and a disk. `scripts/test-h10k.sh B` presses Ctrl+C during `TYPE` and at the question of `DEL`, and checks COM1, COM2 and the disk. The demonstration by hand of `h10` has the same two cases, for the physical keyboard.
 
 **Image `h10t`.** It adds the new script as one more session, and compares it with ArcaOS line by line. After it restarts, it lists the directories again, and the host checker examines the disk. The full volume is tested in os2sel4 with a disk prepared by the host.
 
@@ -225,7 +230,7 @@ R1 does not use the iMac while a performance measurement runs there.
 
 ## 9. Decision
 
-> **H10SH 0.2** (precises D-336, 7, and D-337, 2; applies D-328, D-350 and D-352). (1) The interpreter adds the internal commands `DEL`, `REN`, `MD` and `RD`, with the other names `ERASE`, `RENAME`, `MKDIR` and `RMDIR`, over public OS/2 calls. (2) `DEL` accepts a pattern, touches only normal files, and asks before it deletes every file of a directory. (3) `REN` renames inside the directory of its first name, and never asks for a move. (4) A failed or short write is an error that the user sees. (5) Ctrl+C stops internal commands between two calls, and never drops a line that was read. (6) A line that does not fit is refused whole. (7) The binary 0.2 replaces 0.1 in every image, after one ArcaOS session with the same SHA-256. (8) With I-20: a new file in a full subdirectory gives 82 when no cluster is free. Compatibility with `CMD.EXE` stays out.
+> **H10SH 0.2** (precises D-336, 7, and D-337, 2; applies D-328, D-350 and D-352). (1) The interpreter adds the internal commands `DEL`, `REN`, `MD` and `RD`, with the other names `ERASE`, `RENAME`, `MKDIR` and `RMDIR`, over public OS/2 calls. (2) `DEL` accepts a pattern, touches only normal files, and asks before it deletes every file of a directory. (3) `REN` renames inside the directory of its first name, and never asks for a move. (4) A failed or short write is an error that the user sees. (5) Ctrl+C stops internal commands between two calls, and never drops a line that was read. (6) A line that does not fit is refused whole. (7) The binary 0.2 replaces 0.1 in every image, after one ArcaOS session with the same SHA-256. (8) With I-20: a new file without an initial size (`cbFile` 0), in a full subdirectory that ArcaOS cannot extend because the volume has no space, gives 82, as observed in ArcaOS (H10 R1, `j2.crear`). os2sel4 gives it when no cluster is free. The other cases stay at 112: with `cbFile` other than 0 and for `DosCreateDir`, provisionally, until the session of R3 gives evidence; and with free clusters that are promised to other writers, by a rule of os2sel4 (D-255). Compatibility with `CMD.EXE` stays out.
 
 **Relation with OS/2 PPC (D-186).** The interpreter is a program of the project (D-328), and nothing in its design depends on PPC. No new architectural difference was found.
 
@@ -237,4 +242,4 @@ R1 does not use the iMac while a performance measurement runs there.
 - The calls and their errors come from Spec SG and `docs/fuentes.md`, which already cite IBM and ArcaOS.
 - The rules of the commands are a design of the project, and not a compatibility datum. The question of `DEL` follows the idea of the OS/2 command reference, consulted only through a web copy and not verified. R1 does not need it as a source.
 - The reproductions of section 2.2 ran on the host with substitutes. They show the logic of the C code, and not the behaviour of the LX binary.
-- &#91;UNK] In ArcaOS: a delete during a search of the same directory; `DosCreateDir` in a full subdirectory without space; the count that `DosWrite` leaves with APIRET 95.
+- &#91;UNK] In ArcaOS: a delete during a search of the same directory; `DosCreateDir`, and `DosOpen` with an initial size, in a full subdirectory without space; the count that `DosWrite` leaves with APIRET 95.

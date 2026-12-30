@@ -702,6 +702,14 @@ $WASM -fo="$OBJ/h10de/fpu.o" "$ROOT/test/h10de/fpu.asm"
 link h10de/H10DE.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10de/h10de.o" "file $OBJ/h10de/fpu.o" \
     "file $OBJ/h10/h10.o" "$LIB" "@$ROOT/test/h10/h10.lnk" "library $ROOT/out/guest/TEXT32.LIB"
 
+# The probe of R3 of Spec H10SH (section 7; test/h10/h10cb.c), for ArcaOS
+# only, into out/s0/h10cb/: H10CB.EXE, DosOpen with an initial size in a full
+# subdirectory without space. A new binary only (D-293).
+mkdir -p "$OUT/h10cb" "$OBJ/h10cb"
+$H10WCC -fo="$OBJ/h10cb/h10cb.o" "$H10/h10cb.c"
+link h10cb/H10CB.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10cb/h10cb.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$H10/h10.lnk"
+
 # The launcher of the contrast image h10ds (Spec H10, H10d, d3;
 # test/h10ds/README.md), for os2sel4 only, into out/s0/h10ds/: H10DS.EXE,
 # with the helpers of test/h10/h10.o. The probes that it starts are the

@@ -9,12 +9,16 @@ Usage:
   h10.py com2 COM2_LOG
   h10.py cpio DIR
   h10.py imagen IMG --antes ANTES [--comprobador PROG] [--salida DIR]
+  h10.py ctrlc IMG
 
 disco builds, from the H9 template (test/fixtures/h9/plantilla, checked
 against its SHA-256), the FAT16 disk of h10, which the image maps as E:. Its
 root holds H10KID.EXE of R1, H10AUNO.EXE with its H10ADLL.DLL and
 H10ADOS.EXE of H10a, PIPES.EXE of S0 and HOLA.TXT, a short text file. Every
-binary is checked against its SHA-256 before it is written.
+binary is checked against its SHA-256 before it is written. The directory
+CTRLC is for Ctrl+C from the keyboard (Spec H10SH, section 7), by hand in h10
+and by VNC in h10k: GRANDE.TXT, a text of 4 MB with numbered lines, and the
+directories UNO and DOS with five files each.
 
 teclas plays test/h10/imagen/secuencia.txt by the VNC server of the VM on
 127.0.0.1:PORT, synchronized by COM2 only: it starts at «os2: exec
@@ -40,7 +44,11 @@ cpio checks the SHA-256 of H10SH.EXE in the CPIO that the image packs
 imagen checks the disk after the run: the host checker of test/comprobador/,
 FAT1 equal to FAT2, the files of the session (V.TXT, B.TXT, T.TXT, A.TXT and
 P.TXT of E:\\) with the bytes of test/h10/imagen/esperado/, the files of the
-disk unchanged against ANTES, and no other entry in the root.
+disk unchanged against ANTES, CTRLC as disco wrote it, and no other entry in
+the root.
+
+ctrlc checks only CTRLC, after the demonstration by hand, which must not
+change it.
 
 Exit codes: 0 when every check passed, 1 otherwise, 2 on a usage error.
 """
@@ -80,11 +88,36 @@ DISCO = (
 SESION = ("V.TXT", "B.TXT", "T.TXT", "A.TXT", "P.TXT")
 H10SH_SHA = h10t.H10SH_SHA
 
+# E:\CTRLC (Spec H10SH, section 7).
+LINEAS = 65536   # of 64 bytes: 4 MB, so that a person has time to press Ctrl+C
+CTRLC_DIRS = ("CTRLC\\UNO", "CTRLC\\DOS")
+
 LIMITE = 120   # s; it only makes the run fail
 
 
 def sha(b):
     return hashlib.sha256(b).hexdigest()
+
+
+def grande(n=LINEAS):
+    """The text of TYPE: n numbered lines of 64 bytes."""
+    return b"".join(b"LINEA %06d %s\r\n" % (i, b"0123456789" * 4 + b"012345678") for i in range(1, n + 1))
+
+
+def ctrlc_archivos():
+    """{path: bytes} of the files of E:\\CTRLC."""
+    out = {f"{d}\\F{k}.TXT": f"{d[-3:]} {k}\r\n".encode() for d in CTRLC_DIRS for k in range(5)}
+    out["CTRLC\\GRANDE.TXT"] = grande()
+    return out
+
+
+def poner_ctrlc(d):
+    d.directorio("", "CTRLC")
+    for ruta in CTRLC_DIRS:
+        d.directorio("CTRLC", ruta[-3:])
+    for ruta, datos in ctrlc_archivos().items():
+        padre, nombre = ruta.rsplit("\\", 1)
+        d.archivo(padre, nombre, datos)
 
 
 # --- Disk ----------------------------------------------------------------------------------
@@ -101,6 +134,7 @@ def disco(salida):
             print(f"h10: {ruta} sha256={sha(datos)}, se esperaba {h}", file=sys.stderr)
             return 1
         d.archivo("", nombre, datos)
+    poner_ctrlc(d)
     Path(salida).write_bytes(d.img)
     print(f"h10: {salida} sha256={sha(d.img)}")
     return 0
@@ -110,7 +144,7 @@ def disco(salida):
 
 KEYSYM = {"ret": 0xFF0D, "bs": 0xFF08, "shift": 0xFFE1}
 # US keyboard: the character with Shift, and its base key.
-SHIFT_US = {">": ".", "<": ",", "|": "\\", ":": ";", "_": "-", '"': "'", "?": "/", "+": "=", "!": "1"}
+SHIFT_US = {"*": "8", ">": ".", "<": ",", "|": "\\", ":": ";", "_": "-", '"': "'", "?": "/", "+": "=", "!": "1"}
 BASE_US = set("abcdefghijklmnopqrstuvwxyz0123456789 .,\\;-'/=")
 
 
@@ -330,9 +364,35 @@ def contrastar_imagen(res, img, antes, comprobador=None, ruta=None, salida=None)
         igual = h10t.leer_archivo(v, nombre) == h10t.leer_archivo(va, nombre)
         (res.ok if igual else res.falla)(f"imagen: E:\\{nombre} " + ("igual a antes de la corrida" if igual
                                                                     else "cambió o falta"))
+    contrastar_ctrlc(res, v)
     otros = sorted(set(raiz(v)) - set(raiz(va)) - set(SESION))
     (res.falla if otros else res.ok)("imagen: " + (f"entradas no esperadas en E:\\: {', '.join(otros)}" if otros
                                                  else "ninguna otra entrada en E:\\"))
+
+
+def contrastar_ctrlc(res, v, borrados=()):
+    """The files of E:\\CTRLC as disco wrote them; those of the directories borrados are gone."""
+    for d in ("CTRLC",) + CTRLC_DIRS:
+        e = h10t.buscar(v, d)
+        if e is None:
+            res.falla(f"imagen: no está E:\\{d}")
+            continue
+        vistos = sorted(n for _, n in h10t.entradas(v, struct.unpack("<H", e[26:28])[0]) if n not in (".", ".."))
+        hijos_de = sorted({r[len(d) + 1:].split("\\")[0] for r in ctrlc_archivos() if r.startswith(d + "\\")})
+        esperados = [] if d in borrados else hijos_de
+        (res.ok if vistos == esperados else res.falla)(f"imagen: E:\\{d} tiene {vistos} (se espera {esperados})")
+    for ruta, datos in ctrlc_archivos().items():
+        if ruta.rsplit("\\", 1)[0] in borrados:
+            continue
+        igual = h10t.leer_archivo(v, ruta) == datos
+        (res.ok if igual else res.falla)(f"imagen: E:\\{ruta} " + ("con los bytes escritos por el anfitrión" if igual
+                                                                  else "cambió o falta"))
+
+
+def cmd_ctrlc(args):
+    res = h10t.Res()
+    contrastar_ctrlc(res, h9a.Volumen(Path(args[0]).read_bytes()))
+    return res.rc
 
 
 def cmd_imagen(args):
@@ -355,6 +415,8 @@ def main(argv):
         return cmd_com2(argv[1:])
     if len(argv) == 2 and argv[0] == "cpio":
         return cmd_cpio(argv[1:])
+    if len(argv) == 2 and argv[0] == "ctrlc":
+        return cmd_ctrlc(argv[1:])
     if argv and argv[0] == "imagen":
         p = argparse.ArgumentParser(prog="h10.py imagen")
         p.add_argument("img")

@@ -1,0 +1,15 @@
+@ECHO OFF
+REM ArcaOS session of Spec H10SH, R3, first part (docs/investigacion/h10sh/2026-12-30-r3/arcaos.md)
+C:
+CD \H10R1
+VER > VER3.TXT
+ECHO RUN1: SESION.TXT
+H10SH < SESION.TXT > SH.TXT 2>&1
+ECHO RUN1: S4.TXT
+H10SH < S4.TXT > SH4.TXT 2>&1
+ECHO RUN1: files for the keyboard part
+MD E:\CTRLC
+MD E:\CTRLC\UNO
+COPY GRANDE.TXT E:\CTRLC\
+COPY UNO\*.* E:\CTRLC\UNO\
+ECHO RUN1: end

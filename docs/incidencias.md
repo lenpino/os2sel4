@@ -743,5 +743,7 @@ A defect of the tools: a false failure, not a defect of os2sel4.
   that ArcaOS was not asked.
 - **Effect:** the file is not created and nothing is written, as in ArcaOS. Only the code differs.
 - **Status:** corrected in R2 of Spec H10SH (`docs/specs/H10SH.md`, section 5; D-355, 8). `h10t` shows it
-  in B on a full volume (`docs/investigacion/h10sh/2026-12-30-r2/README.md`); its review is pending. It was declared with the close of Spec SG, approved by the promoter
-  on 29 December 2026.
+  in B on a full volume (`docs/investigacion/h10sh/2026-12-30-r2/README.md`). Approved by the promoter on
+  30 December 2026. A new file with an initial size, and `DosCreateDir`, stay at 112 until the ArcaOS
+  session of R3 shows what ArcaOS gives. It was declared with the close of Spec SG, approved by the
+  promoter on 29 December 2026.

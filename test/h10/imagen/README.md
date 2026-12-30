@@ -50,6 +50,7 @@ root, each binary checked against its SHA-256:
 | `H10ADOS.EXE` | `out/s0/h10a/`, H10a | 3217 |
 | `PIPES.EXE` | `out/s0/`, S0, unchanged (`d237a4af…05ad3ee2`) | 11165 |
 | `HOLA.TXT` | this directory | 31 |
+| `CTRLC\` | `scripts/h10.py`: `GRANDE.TXT`, and `UNO\` and `DOS\` with five files each, for Ctrl+C by hand and for `h10k` | 4194304; 7 each |
 
 The template already holds `H9A.TXT`, `VARIOS.TXT`, `NOMBRE-L.TXT` and
 `EA DATA. SF`. `DIR` does not list `EA DATA. SF`, which is hidden and system
@@ -124,7 +125,7 @@ The window of the VM opens. Click in it to give it the keyboard; Ctrl+Command
 gives the keyboard back to macOS. Follow the list below in the window. Ctrl+C is
 the Control key and C, not Command.
 
-**Ending.** After step 14 (`EXIT`), look at the screen. Then go back to the
+**Ending.** After step 16 (`EXIT`), look at the screen. Then go back to the
 terminal and press Enter. The script looks for the normal end of `H10SH.EXE` in
 COM2 (`motivo=exit codigo=0`): if it is there, it records «completa»; if not, or
 if `H10SH.EXE` ended in another way (BUG-027), it says so and asks for a
@@ -151,8 +152,8 @@ the Mac, these characters come from these keys of the US layout:
 one. Where a step has more than one command, they go one after the other, each
 with its Enter, never on the same line: on one line, `SET` takes the rest of
 the line as the value. Type upper case where the list has it: `H eco` of
-`PIPES` and the name `H10VAR`. In step 12, `bucle` is typed twice. Do not press
-Ctrl+C during `TYPE` or `DIR`: that is S1 of I-15, and it is not tested.
+`PIPES` and the name `H10VAR`. In step 12, `bucle` is typed twice.
+Press Ctrl+C only where a step says it.
 
 The column «Observed» stays empty: what was observed is in the report of round
 e2 (`docs/investigacion/h10/2026-12-25-h10e-e2/README.md`, section 14).
@@ -162,7 +163,7 @@ e2 (`docs/investigacion/h10/2026-12-25-h10e-e2/README.md`, section 14).
 | 1 | Nothing | The prompt `[C:\]` | |
 | 2 | `VER` | `H10SH 0.2 (os2sel4), OS/2 version 20.45`, then `[C:\]` | |
 | 3 | Type `ECHO holx`, press Backspace once, type `a`, press Enter | `hola`, then `[C:\]` | |
-| 4 | `E:` and Enter; then `DIR` and Enter | The prompt `[E:\]`, then the nine lines below and `9 file(s) 46864 bytes, 0 dir(s)` | |
+| 4 | `E:` and Enter; then `DIR` and Enter | The prompt `[E:\]`, then the ten lines below and `9 file(s) 46864 bytes, 1 dir(s)` | |
 | 5 | `TYPE HOLA.TXT` | `Hello from E:` and `H10e, round e2` | |
 | 6 | `H10ADOS uno dos` | `S0 H10A.dos modulo_rc=0`, `S0 H10A.dos modulo="E:\x5CH10ADOS.EXE"`, `S0 H10A.dos args="uno dos"` | |
 | 7 | `SET H10VAR=hola` and Enter; then `H10KID env demo.env H10VAR` and Enter | `S0 H10KID.demo.env kid_env="hola"` | |
@@ -172,12 +173,15 @@ e2 (`docs/investigacion/h10/2026-12-25-h10e-e2/README.md`, section 14).
 | 11 | Ctrl+C at the prompt | Another prompt `[E:\]` on the next line, without a message | |
 | 12 | `H10KID sig demo.bucle bucle nada` (`bucle` twice); when `ESPERANDO: pulse Ctrl+C una vez` appears, Ctrl+C once, within 20 s | `H10SH: program ended, codeTerminate=3 codeResult=0`, then `[E:\]` | |
 | 13 | `VER` | `H10SH 0.2 (os2sel4), OS/2 version 20.45`: the interpreter goes on | |
-| 14 | `EXIT` | No prompt; the screen stays so (section 9) | |
+| 14 | `TYPE CTRLC\GRANDE.TXT`; while the numbered lines go by, Ctrl+C once | The lines stop before `LINEA 065536`, without a message, and `[E:\]` comes back | |
+| 15 | `DEL CTRLC\UNO\*`; at the question `(Y/N)?`, press `Y` without Enter, and then Ctrl+C once. Then `DIR CTRLC\UNO` and Enter | After Ctrl+C, `[E:\]` without a message; `DIR` answers with `F0.TXT` to `F4.TXT` and `5 file(s) 35 bytes, 2 dir(s)` | |
+| 16 | `EXIT` | No prompt; the screen stays so (section 9) | |
 
-The nine lines of `DIR` in step 4, in this order (the date and time of the files
+The ten lines of `DIR` in step 4, in this order (the date and time of the files
 of the template come from their entries, those of the files added by
 `scripts/h10.py` are those of D-325). The demonstration of 26 December 2026
-showed them so:
+showed the first nine so; `CTRLC` was added on 30 December 2026 for steps 14 and 15,
+Spec H10SH, section 7):
 
 ```
 2026-12-09 23:21          40 H9A.TXT
@@ -189,6 +193,7 @@ showed them so:
 1980-01-01 00:00        3217 H10ADOS.EXE
 1980-01-01 00:00       11165 PIPES.EXE
 1980-01-01 00:00          31 HOLA.TXT
+1980-01-01 00:00      <DIR>  CTRLC
 ```
 
 In step 12, `H10KID` ends by itself after 20 s without a Ctrl+C, with no
