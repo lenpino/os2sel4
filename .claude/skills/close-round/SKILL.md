@@ -101,9 +101,9 @@ and is the reference only after the approval.
 
 If this round closes the spec, D-233 also asks for the metrics.
 
-**Independent review.** The automated one, N3, is deferred by D-243 until the promoter resumes it: do not run `scripts/revisar.sh`, and do not present
-its absence as a fault. Another review is done if the spec or the promoter asks for it, by somebody who did not write
-the round. Give them the commit and the evidence; do not choose their conclusions, and do not edit their report.
+**Independent review.** The automated one, N3, is deferred by D-243 until the promoter resumes it: do not
+run `scripts/revisar.sh`, and do not present its absence as a fault. Another review is done if the spec or the promoter
+asks for it, by somebody who did not write the round. Give them the commit and the evidence; do not choose their conclusions, and do not edit their report.
 
 Present the summary to the promoter in Spanish, and stop. When the answer comes:
 
