@@ -61,7 +61,7 @@ class Enumeracion(unittest.TestCase):
     def test_list_sin_callers(self):
         codigo, err, t = generar(leer=("client/gen_files_client.h", "servers/files/gen_files_demux.h"))
         self.assertEqual((codigo, err), (0, ""))
-        self.assertIn("enum os_status gen_files_list(uint32_t server, uint32_t cursor,", t["client/gen_files_client.h"])
+        self.assertIn("enum os_status gen_files_list(uint32_t server, os_procid_t proc, uint32_t hold,", t["client/gen_files_client.h"])
         self.assertIn("kal42_ipc_files_list(", t["servers/files/gen_files_demux.h"])
 
 

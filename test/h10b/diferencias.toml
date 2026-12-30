@@ -33,14 +33,6 @@ clase = "entorno"
 motivo = "H10B.EXE passes PATH=C:\\H10R1\\F\\SUB;D:\\; in R1 the PATH of ArcaOS followed that entry. Only the first entry matters to the cases."
 
 [[diferencia]]
-caso = "prep"
-campo = "mkdir_rc"
-arcaos = "0"
-os2sel4 = "1"
-clase = "provisional"
-motivo = "DosCreateDir (270) is a provisional entry (precision 2): 1, ERROR_INVALID_FUNCTION. scripts/h10b.py creates the same directories on the disk before the run, so the cases after prep start from the state of R1."
-
-[[diferencia]]
 sonda = "H10DIR"
 caso = "b.*"
 campo = "action"
@@ -77,4 +69,4 @@ sonda = "H10FIND"
 caso = "c.raiz"
 campo = "*"
 clase = "volumen"
-motivo = "E:\\* on the contrast volume also lists \\H10R1 (C: and E: are one volume) and \\H10F, which scripts/h10b.py creates before the run, where in R1 H10EXEC created it later; E0.TXT comes after them. Every entry that R1 lists is there, with the same attribute and size."
+motivo = "E:\\* on the contrast volume also lists \\H10R1 (C: and E: are one volume). H10EXEC creates \\H10F later, as in R1. Every entry that R1 lists is there, with the same attribute and size."

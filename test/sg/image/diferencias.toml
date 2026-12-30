@@ -1,0 +1,1075 @@
+# Classified differences between ArcaOS and the image sg (Spec SG). Read by
+# scripts/sg_contrastar.py: every difference must match one rule, and every
+# rule must match at least one difference. The first rule that matches counts.
+# «(falta)» is a datum that one side does not have. A list in os2sel4 stands for
+# one rule per value, and each one must be used.
+#
+# Classes:
+#   entorno       the machine or the environment of the run, not the system
+#   ronda         a move to another directory (R3b, deferred): 1, and what
+#                 follows from it; that round removes the rule
+#   reloj         ArcaOS has a clock; os2sel4 gives the date of D-325
+#   declarada     a declared difference: its reason says where
+#   pendiente     a gap of DosOpen that is older than SG: F7 of
+#                 docs/specs/H9.md
+#   sin_oraculo   ArcaOS ended the probe before this line, or its session has
+#                 one line more, so there is nothing to compare with. The value
+#                 of os2sel4 is fixed here
+
+# --- Every run ---
+
+[[diferencia]]
+caso = "cabecera"
+campo = "cpu1_*"
+clase = "entorno"
+motivo = "CPUID of each machine."
+
+# --- Group a: a file in use ---
+
+[[diferencia]]
+sonda = "SGR1.a"
+caso = "a.*.move"
+campo = "rc"
+arcaos = "32"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "The move to another directory is of R3b, deferred. It gives 1 before the file is looked at, and changes nothing."
+
+[[diferencia]]
+sonda = "SGR1.a"
+caso = "a.*.move"
+campo = "closed_rc"
+arcaos = "0"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "As in use: the move to another directory is of R3b."
+
+[[diferencia]]
+sonda = "SGR1.*"
+caso = ["a.*", "b.keep"]
+campo = "*_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.*"
+caso = ["a.*", "b.keep"]
+campo = "*_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+# --- Groups c and d: make and remove a directory ---
+
+[[diferencia]]
+sonda = "SGR1.c"
+caso = "c.new"
+campo = "entry_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A directory or a file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.c"
+caso = "c.new"
+campo = "entry_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+[[diferencia]]
+sonda = "SGR1.d"
+caso = "d.readonly"
+campo = "before_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A directory or a file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.d"
+caso = "d.readonly"
+campo = "before_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+[[diferencia]]
+sonda = "SGR1.d"
+caso = "d.cur_self"
+campo = "after_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A directory or a file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.d"
+caso = "d.cur_self"
+campo = "after_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+# --- Group e: rename ---
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = ["e.other_dir", "e.readonly_dir"]
+campo = "rc"
+arcaos = "0"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "The move to another directory is of R3b, deferred."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = ["e.other_dir", "e.readonly"]
+campo = "after_find_rc"
+arcaos = "0"
+os2sel4 = "18"
+clase = "ronda"
+motivo = "The file did not move: it is not in the target."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = ["e.other_dir", "e.readonly"]
+campo = "after_*"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.other_dir"
+campo = "source_find_rc"
+arcaos = "18"
+os2sel4 = "0"
+clase = "ronda"
+motivo = "The file did not move: it is still in its directory."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.other_dir"
+campo = "source_attr"
+arcaos = "(falta)"
+os2sel4 = "0x0000"
+clase = "ronda"
+motivo = "As the previous rule: the file is intact."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.other_dir"
+campo = "source_size"
+arcaos = "(falta)"
+os2sel4 = "10"
+clase = "ronda"
+motivo = "As the previous rule: the file is intact."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.other_dir"
+campo = "source_old_date"
+arcaos = "(falta)"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "As the previous rule: the file is intact."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.other_dir"
+campo = "source_date"
+arcaos = "(falta)"
+os2sel4 = "0x1ECF"
+clase = "ronda"
+motivo = "As the previous rule: the file is intact."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.other_dir"
+campo = "source_time"
+arcaos = "(falta)"
+os2sel4 = "0x528F"
+clase = "ronda"
+motivo = "As the previous rule: the file is intact."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.exists_readonly"
+campo = "rc"
+arcaos = "5"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "The target is in another directory, which is of R3b; ArcaOS gives 5 because it exists."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.kept"
+campo = "after_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A file that the probe creates: 1 January 1980 (D-325)."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.kept"
+campo = "after_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_rename"
+campo = "file_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A directory or a file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_rename"
+campo = "file_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "rc"
+arcaos = "0"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "The move of a directory to another one is of R3b, deferred."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_find_rc"
+arcaos = "0"
+os2sel4 = "3"
+clase = "ronda"
+motivo = "The directory did not move: the path of its file does not exist in the target."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_attr"
+arcaos = "0x0020"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_size"
+arcaos = "10"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_old_date"
+arcaos = "0"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_date"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.dir_other_parent"
+campo = "file_time"
+os2sel4 = "(falta)"
+clase = "ronda"
+motivo = "As the previous rule: there is no entry to show."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n5"
+arcaos = "\"HID2.TXT\""
+os2sel4 = "\"REN.TXT\""
+clase = "ronda"
+motivo = "REN.TXT, RO2.TXT and R2 are still here, because their move to another directory is of R3b. The other entries follow in the same order."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr5"
+arcaos = "0x0002"
+os2sel4 = "0x0000"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n6"
+arcaos = "\"B.TXT\""
+os2sel4 = "\"RO2.TXT\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr6"
+arcaos = "0x0020"
+os2sel4 = "0x0001"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n7"
+arcaos = "\"A.TXT\""
+os2sel4 = "\"HID2.TXT\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr7"
+arcaos = "0x0020"
+os2sel4 = "0x0002"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n8"
+arcaos = "\"U1\""
+os2sel4 = "\"B.TXT\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr8"
+arcaos = "0x0010"
+os2sel4 = "0x0020"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n9"
+arcaos = "\"V1\""
+os2sel4 = "\"A.TXT\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr9"
+arcaos = "0x0010"
+os2sel4 = "0x0020"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n10"
+arcaos = "\"W1\""
+os2sel4 = "\"R2\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr10"
+arcaos = "0x0010"
+os2sel4 = "0x0012"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n11"
+arcaos = "\"X1\""
+os2sel4 = "\"U1\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n12"
+arcaos = "(falta)"
+os2sel4 = "\"V1\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr12"
+arcaos = "(falta)"
+os2sel4 = "0x0010"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n13"
+arcaos = "(falta)"
+os2sel4 = "\"W1\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr13"
+arcaos = "(falta)"
+os2sel4 = "0x0010"
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "n14"
+arcaos = "(falta)"
+os2sel4 = "\"X1\""
+clase = "ronda"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.e"
+caso = "e.all"
+campo = "attr14"
+arcaos = "(falta)"
+os2sel4 = "0x0010"
+clase = "ronda"
+motivo = "As the previous rule."
+
+# --- Group f and SGR3.EXE: query ---
+
+[[diferencia]]
+caso = "f.*"
+campo = "written_to"
+arcaos = "24"
+os2sel4 = "0"
+clase = "declarada"
+motivo = "A failed query: ArcaOS writes in the buffer; os2sel4 writes nothing (Spec SG, 5)."
+
+[[diferencia]]
+caso = ["f.cb23", "f.path_cb23", "f.handle_cb23"]
+campo = "written_to"
+arcaos = "24"
+os2sel4 = "23"
+clase = "declarada"
+motivo = "os2sel4 never writes past the buffer (Spec SG, 5; precision 4 of its review)."
+
+[[diferencia]]
+caso = ["f.cb22", "f.path_cb22"]
+campo = "written_to"
+arcaos = "24"
+os2sel4 = "22"
+clase = "declarada"
+motivo = "As with 23 bytes."
+
+[[diferencia]]
+sonda = "SGR3.sizes"
+caso = "f.cb23"
+campo = "data"
+arcaos = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00\""
+os2sel4 = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00 00\""
+clase = "declarada"
+motivo = "The DosSetFileInfo of f.cb22 added ARCHIVE. os2sel4 shows it at once, and ArcaOS after the close (Spec SG, 4.8, 2; D-323): f.path_cb22 has it in both. 23 bytes."
+
+[[diferencia]]
+sonda = "SGR3.sizes"
+caso = "f.cb24"
+campo = "data"
+arcaos = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00\""
+os2sel4 = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00 00 00\""
+clase = "declarada"
+motivo = "The DosSetFileInfo of f.cb22 added ARCHIVE. os2sel4 shows it at once, and ArcaOS after the close (Spec SG, 4.8, 2; D-323): f.path_cb22 has it in both."
+
+[[diferencia]]
+caso = ["f.cb23", "f.path_cb23", "f.handle_cb23"]
+campo = "data"
+arcaos = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00\""
+os2sel4 = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00\""
+clase = "declarada"
+motivo = "As the number of bytes: the first 23 are equal."
+
+[[diferencia]]
+caso = "f.cb22"
+campo = "data"
+arcaos = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00 00 00\""
+os2sel4 = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 00 00\""
+clase = "declarada"
+motivo = "As the number of bytes: the first 22 are equal."
+
+[[diferencia]]
+caso = "f.path_cb22"
+campo = "data"
+arcaos = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00 00 00\""
+os2sel4 = "\"00 00 00 00 00 00 00 00 CF 1E 8F 52 0A 00 00 00 00 08 00 00 20 00\""
+clase = "declarada"
+motivo = "As the number of bytes, with the ARCHIVE that DosSetFileInfo left in both."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.root"
+campo = "data"
+os2sel4 = "\"00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00\""
+clase = "declarada"
+motivo = "The root has no entry, so it has no date. ArcaOS gives a date, by inference that of an earlier query. Not listed in the spec by name."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.full_relative"
+campo = "chdir_rc"
+arcaos = "0"
+os2sel4 = "(falta)"
+clase = "sin_oraculo"
+motivo = "SGR2.EXE has this line and the image does not: it runs the cases of SGR1.EXE."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.level2", "f.level2_cb27", "f.handle_level2", "f.full", "f.full_*"]
+campo = "rc"
+os2sel4 = "124"
+clase = "declarada"
+motivo = "Only level 1 is supported (Spec SG, 3); the others give 124."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.level2", "f.level2_cb27", "f.handle_level2", "f.full", "f.full_*"]
+campo = "written_to"
+os2sel4 = "0"
+clase = "declarada"
+motivo = "As the previous rule: nothing is written."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.level2", "f.level2_cb27", "f.handle_level2"]
+campo = "data"
+os2sel4 = "(falta)"
+clase = "declarada"
+motivo = "As the previous rule: there is nothing to show."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.full", "f.full_*"]
+campo = "text"
+os2sel4 = "(falta)"
+clase = "declarada"
+motivo = "As the previous rule: there is nothing to show."
+
+[[diferencia]]
+sonda = "SGR3.grown"
+caso = ["f.grown_handle", "f.grown_path", "f.grown_closed"]
+campo = "data"
+os2sel4 = "\"00 00 00 00 00 00 00 00 21 00 00 00 14 00 00 00 00 08 00 00 20 00 00 00\""
+clase = "declarada"
+motivo = "os2sel4 shows a change at once, and ArcaOS after the close (Spec SG, 4.8; D-323). The date is that of D-325."
+
+[[diferencia]]
+sonda = "SGR3.grown"
+caso = "f.grown"
+campo = "search_attr"
+arcaos = "0x0000"
+os2sel4 = "0x0020"
+clase = "declarada"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR3.grown"
+caso = "f.grown"
+campo = "search_size"
+arcaos = "10"
+os2sel4 = "20"
+clase = "declarada"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR3.grown"
+caso = "f.grown"
+campo = "search_old_date"
+arcaos = "1"
+os2sel4 = "0"
+clase = "declarada"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR3.grown"
+caso = "f.grown"
+campo = "search_date"
+arcaos = "0x1ECF"
+os2sel4 = "0x0021"
+clase = "declarada"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR3.grown"
+caso = "f.grown"
+campo = "search_time"
+arcaos = "0x528F"
+os2sel4 = "0x0000"
+clase = "declarada"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR3.stdout"
+caso = "f.stdout_file"
+campo = "*"
+clase = "entorno"
+motivo = "In ArcaOS the standard output was a file; here it is the console, a device: 6."
+
+[[diferencia]]
+sonda = "SGR3.devcon"
+caso = "f.con"
+campo = "*"
+clase = "pendiente"
+motivo = "DosOpen of os2sel4 opens no device by its name, the known gap F7 of docs/specs/H9.md: 110, as for a missing file. The query and the set of a device by handle are contrasted in stdin."
+
+[[diferencia]]
+sonda = "SGR3.devnul"
+caso = "f.nul"
+campo = "*"
+clase = "pendiente"
+motivo = "As CON: DosOpen of os2sel4 opens no device by its name."
+
+# --- Group g: set ---
+
+[[diferencia]]
+sonda = "SGR1.g"
+caso = "g.february_31"
+campo = "after_date"
+arcaos = "0x2A5F"
+os2sel4 = "0x2A63"
+clase = "declarada"
+motivo = "ArcaOS keeps the 31st of February; os2sel4 gives the 3rd of March (Spec SG, 4.8, 3)."
+
+[[diferencia]]
+sonda = "SGR1.g"
+caso = "g.handle_r_*"
+campo = "after_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "The handle cannot write, so nothing changed: the date of the creation, 1 January 1980 (D-325)."
+
+[[diferencia]]
+sonda = "SGR1.g"
+caso = "g.handle_r_*"
+campo = "after_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+[[diferencia]]
+sonda = "SGR1.g"
+caso = ["g.handle_w_none", "g.handle_rw_*"]
+campo = "after_old_date"
+arcaos = "0"
+os2sel4 = "1"
+clase = "declarada"
+motivo = "A write inside the size does not change the date, because there is no clock (Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.g"
+caso = ["g.handle_w_none", "g.handle_rw_*"]
+campo = "after_date"
+os2sel4 = "0x1ECF"
+clase = "declarada"
+motivo = "A write inside the size does not change the date, because there is no clock (Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.g"
+caso = ["g.handle_w_none", "g.handle_rw_*"]
+campo = "after_time"
+os2sel4 = "0x528F"
+clase = "declarada"
+motivo = "A write inside the size does not change the date, because there is no clock (Spec SG, 4.8)."
+
+# --- Group h: date and ARCHIVE after each use ---
+
+[[diferencia]]
+sonda = "SGR1.h"
+caso = ["h.write", "h.set_then_write"]
+campo = "closed_old_date"
+arcaos = "0"
+os2sel4 = "1"
+clase = "declarada"
+motivo = "A write inside the size does not change the date, because there is no clock (Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.h"
+caso = ["h.write", "h.set_then_write"]
+campo = "closed_date"
+os2sel4 = "0x1ECF"
+clase = "declarada"
+motivo = "A write inside the size does not change the date, because there is no clock (Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.h"
+caso = ["h.write", "h.set_then_write"]
+campo = "closed_time"
+os2sel4 = "0x528F"
+clase = "declarada"
+motivo = "A write inside the size does not change the date, because there is no clock (Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.h"
+caso = ["h.append", "h.replace", "h.replace_*"]
+campo = "closed_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A file that grows or is replaced: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.h"
+caso = ["h.append", "h.replace", "h.replace_*"]
+campo = "closed_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+[[diferencia]]
+sonda = "SGR1.h"
+caso = ["h.write", "h.append", "h.set_only", "h.set_then_write", "h.write_then_set", "h.append_then_set"]
+campo = "open_attr"
+arcaos = "0x0000"
+os2sel4 = "0x0020"
+clase = "declarada"
+motivo = "os2sel4 shows the change at once, and ArcaOS after the close (Spec SG, 4.8, 2; D-323)."
+
+[[diferencia]]
+sonda = "SGR1.h"
+caso = ["h.append", "h.append_then_set"]
+campo = "open_size"
+arcaos = "10"
+os2sel4 = "12"
+clase = "declarada"
+motivo = "os2sel4 shows the change at once, and ArcaOS after the close (Spec SG, 4.8, 2; D-323)."
+
+[[diferencia]]
+sonda = "SGR1.h"
+caso = "h.append"
+campo = "open_old_date"
+arcaos = "1"
+os2sel4 = "0"
+clase = "declarada"
+motivo = "os2sel4 shows the change at once, and ArcaOS after the close (Spec SG, 4.8, 2; D-323)."
+
+[[diferencia]]
+sonda = "SGR1.h"
+caso = "h.append"
+campo = "open_date"
+os2sel4 = "0x0021"
+clase = "declarada"
+motivo = "os2sel4 shows the change at once, and ArcaOS after the close (Spec SG, 4.8, 2; D-323). The date is that of D-325."
+
+[[diferencia]]
+sonda = "SGR1.h"
+caso = "h.append"
+campo = "open_time"
+os2sel4 = "0x0000"
+clase = "declarada"
+motivo = "As the date."
+
+# --- Group i: opens of files with attributes ---
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = "i.*"
+campo = "action"
+os2sel4 = "0xEEEEEEEE"
+clase = "declarada"
+motivo = "A failed DosOpen: ArcaOS writes an unrelated value; os2sel4 leaves the output as it was. Declared in H9b, and not in SG."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = ["i.hidden_rw", "i.system_rw"]
+campo = "after_old_date"
+arcaos = "0"
+os2sel4 = "1"
+clase = "declarada"
+motivo = "A write inside the size does not change the date, because there is no clock (Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = ["i.hidden_rw", "i.system_rw"]
+campo = "after_date"
+os2sel4 = "0x1ECF"
+clase = "declarada"
+motivo = "A write inside the size does not change the date, because there is no clock (Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = ["i.hidden_rw", "i.system_rw"]
+campo = "after_time"
+os2sel4 = "0x528F"
+clase = "declarada"
+motivo = "A write inside the size does not change the date, because there is no clock (Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = ["i.hidden_replace_hidden", "i.system_replace_system"]
+campo = "after_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A replaced file: 1 January 1980 (D-325)."
+
+[[diferencia]]
+sonda = "SGR1.i"
+caso = ["i.hidden_replace_hidden", "i.system_replace_system"]
+campo = "after_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+# --- Group z: the full root ---
+
+[[diferencia]]
+sonda = "SGR1.z"
+caso = "z"
+campo = "move_in_rc"
+arcaos = "82"
+os2sel4 = "1"
+clase = "ronda"
+motivo = "The move to another directory is of R3b. It gives 1 before the target is looked at."
+
+[[diferencia]]
+sonda = "SGR1.z"
+caso = "z"
+campo = "source_date"
+os2sel4 = "0x0021"
+clase = "reloj"
+motivo = "A directory or a file that the probe creates: 1 January 1980 (D-325; Spec SG, 4.8)."
+
+[[diferencia]]
+sonda = "SGR1.z"
+caso = "z"
+campo = "source_time"
+os2sel4 = "0x0000"
+clase = "reloj"
+motivo = "As the date."
+
+# --- Without oracle ---
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.handle_cb0"
+campo = "*"
+os2sel4 = "(falta)"
+clase = "sin_oraculo"
+motivo = "As the previous rule. SGR3.sizes has the query with a small buffer by handle."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.level4", "f.handle_level5", "f.handle_level99"]
+campo = "rc"
+arcaos = "(falta)"
+os2sel4 = "124"
+clase = "sin_oraculo"
+motivo = "SGR1.EXE ended in f.level4 and SGR2.EXE in f.handle_level5. By handle, SGR3.level99 has level 99."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.level4", "f.handle_level5", "f.handle_level99", "f.handle_closed", "f.handle_bad", "f.device", "f.pipe"]
+campo = "written_to"
+arcaos = "(falta)"
+os2sel4 = "0"
+clase = "sin_oraculo"
+motivo = "As the previous rule: nothing is written."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.handle_closed", "f.handle_bad", "f.device", "f.pipe"]
+campo = "rc"
+arcaos = "(falta)"
+os2sel4 = "6"
+clase = "sin_oraculo"
+motivo = "SGR1.EXE ended in f.level4 and SGR2.EXE in f.handle_level5. SGR3 has the same cases: closed, bad and pipe_read."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.grown_*", "f.write_only"]
+campo = "rc"
+arcaos = "(falta)"
+os2sel4 = "0"
+clase = "sin_oraculo"
+motivo = "SGR1.EXE ended in f.level4 and SGR2.EXE in f.handle_level5. SGR3.grown and SGR3.wronly have the same cases."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.grown_*", "f.write_only"]
+campo = "written_to"
+arcaos = "(falta)"
+os2sel4 = "24"
+clase = "sin_oraculo"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = ["f.grown_*", "f.write_only"]
+campo = "data"
+arcaos = "(falta)"
+os2sel4 = "\"00 00 00 00 00 00 00 00 21 00 00 00 14 00 00 00 00 08 00 00 20 00 00 00\""
+clase = "sin_oraculo"
+motivo = "As the previous rule: 20 bytes, ARCHIVE and the date of D-325."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.grown"
+campo = "write_rc"
+arcaos = "(falta)"
+os2sel4 = "0"
+clase = "sin_oraculo"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.grown"
+campo = "search_find_rc"
+arcaos = "(falta)"
+os2sel4 = "0"
+clase = "sin_oraculo"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.grown"
+campo = "search_attr"
+arcaos = "(falta)"
+os2sel4 = "0x0020"
+clase = "sin_oraculo"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.grown"
+campo = "search_size"
+arcaos = "(falta)"
+os2sel4 = "20"
+clase = "sin_oraculo"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.grown"
+campo = "search_old_date"
+arcaos = "(falta)"
+os2sel4 = "0"
+clase = "sin_oraculo"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.grown"
+campo = "search_date"
+arcaos = "(falta)"
+os2sel4 = "0x0021"
+clase = "sin_oraculo"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.grown"
+campo = "search_time"
+arcaos = "(falta)"
+os2sel4 = "0x0000"
+clase = "sin_oraculo"
+motivo = "As f.grown_path."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.write_only"
+campo = "open_rc"
+arcaos = "(falta)"
+os2sel4 = "0"
+clase = "sin_oraculo"
+motivo = "As the previous rules."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.device"
+campo = "open_rc"
+arcaos = "(falta)"
+os2sel4 = "110"
+clase = "sin_oraculo"
+motivo = "The known gap F7 of docs/specs/H9.md, as f.con of SGR3."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "f.pipe"
+campo = "create_rc"
+arcaos = "(falta)"
+os2sel4 = "0"
+clase = "sin_oraculo"
+motivo = "As the previous rules."
+
+[[diferencia]]
+sonda = "SGR3.level*"
+caso = ["f.level3", "f.level5"]
+campo = "rc"
+arcaos = "(falta)"
+os2sel4 = "124"
+clase = "sin_oraculo"
+motivo = "SGR3.EXE ended in f.level3 and in f.level5: only level 1 is supported."
+
+[[diferencia]]
+sonda = "SGR3.level*"
+caso = ["f.level3", "f.level5"]
+campo = "written_to"
+arcaos = "(falta)"
+os2sel4 = "0"
+clase = "sin_oraculo"
+motivo = "As the previous rule: nothing is written."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "fin"
+campo = "group"
+arcaos = "(falta)"
+os2sel4 = "\"f\""
+clase = "sin_oraculo"
+motivo = "The end of the group, which ArcaOS did not reach."
+
+[[diferencia]]
+sonda = "SGR1.f"
+caso = "fin"
+campo = "ok"
+arcaos = "(falta)"
+os2sel4 = "1"
+clase = "sin_oraculo"
+motivo = "As the previous rule."
+
+[[diferencia]]
+sonda = "SGR3.level*"
+caso = "fin"
+campo = "case"
+arcaos = "(falta)"
+os2sel4 = [
+  "\"level99\"",
+  "\"level5\"",
+]
+clase = "sin_oraculo"
+motivo = "The end of the case, which ArcaOS did not reach."

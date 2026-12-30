@@ -166,7 +166,7 @@ static os_handle_t open_file(const char *path, uint32_t disposition)
     os_objid_t o;
     uint32_t rights, action;
 
-    CHECK_EQ(files_abrir(&fs, P, h, path, (uint32_t)strlen(path), disposition, RW, 0, &o, &rights, &action), OS_OK);
+    CHECK_EQ(files_abrir(&fs, P, h, path, (uint32_t)strlen(path), disposition, RW, 0, 0, &o, &rights, &action), OS_OK);
     return h;
 }
 

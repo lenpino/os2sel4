@@ -14,6 +14,8 @@ protocol = true
 # none is an invalid mode), the access denied to the other users
 # (MODE_DENY_READ, MODE_DENY_WRITE; none denies nothing) and MODE_DEVICE (the
 # volume itself, not a file). action: what the owner did.
+# MODE_DENY_REMOVE (Spec SG, R2; D-352): while this user has the file, nobody
+# removes or renames it. It does not take part in the sharing of the opens.
 [[constant]]
 name = "OPEN_EXISTING"
 value = 0x1
@@ -38,6 +40,9 @@ value = 0x8
 [[constant]]
 name = "MODE_DEVICE"
 value = 0x10
+[[constant]]
+name = "MODE_DENY_REMOVE"
+value = 0x20
 [[constant]]
 name = "ACTION_EXISTED"
 value = 1
@@ -83,7 +88,7 @@ in = [
 
 # Spec S12, R2 (D-256): objects asks the owner to open an object for (proc, h),
 # a handle it has reserved; the owner registers the reference itself (there is
-# no objref.add afterwards). name, disposition, mode and cbfile are opaque to
+# no objref.add afterwards). name, disposition, mode, cbfile and refuse_attrs are opaque to
 # objects: the owner validates them (constants above; D-281). For files, name
 # is the path «/<volume>/<name>» (Spec H7, R1). On OK the owner returns the object, the
 # rights the handle gets and the action taken; on any other status it keeps no
@@ -95,7 +100,15 @@ in = [
 # Spec H9, H9c R2 (D-334, 1, 2, 5 and 9): INVALID_NAME, a name the FAT
 # volume does not accept; DIRECTORY_FULL, no free entry for a new file;
 # ACCESS_DENIED also for a name that is a directory of a FAT volume, and for
-# the replacement of a FAT file with extended attributes.
+# the replacement of a FAT file with extended attributes, or of any existing
+# file with MODE_READ only (I-16).
+# refuse_attrs (Spec SG, 4.8; D-352, 12): a condition of the caller on the
+# replacement, a set of the ATTR_* of files.toml; 0 asks for none. If the open
+# would replace an existing file that has one of them, it gives ACCESS_DENIED
+# and the file keeps its data and its metadata. The owner checks and replaces in
+# one request, so nothing can change the attributes in between. It has no
+# effect on an open that replaces nothing, and gives no attribute to a new
+# file. INVALID_ARGUMENT: a value that is not an ATTR_*.
 [[op]]
 name = "open"
 id = 4
@@ -109,6 +122,7 @@ in = [
   { name = "disposition", type = "u32" },
   { name = "mode",   type = "u32" },
   { name = "cbfile", type = "size" },
+  { name = "refuse_attrs", type = "u32" },
   { name = "name",   type = "bytes", max = 264 },
 ]
 out = [

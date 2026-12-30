@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B i8 [carga|reposo] | A|B ahci|h8|h8v|h8t|h9|h9a|h9bn|h9cn|h9cm|h10bn|h10cn|h10dn | B h8i|h9b|h9c|h10a|h10am|h10amd|h10b|h10bi|h10c|h10mx|h10dc|h10de|h10ds|h10t|h10
+# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B i8 [carga|reposo] | A|B ahci|h8|h8v|h8t|h9|h9a|h9bn|h9cn|h9cm|h10bn|sgn|h10cn|h10dn | B h8i|h9b|h9c|h10a|h10am|h10amd|h10b|h10bi|h10c|h10mx|h10dc|h10de|h10ds|h10t|h10|sg|sgm
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -143,11 +143,22 @@
 #               native client h10bnc of subdirectories and enumeration
 #               (test/h10bn/); generated code in out/gen-h10bn/; images in
 #               out/<config>-h10bn/. It needs a disk image (scripts/test-h10bn.sh)
+#   sgn         native image of Spec SG (A and B): as h10bn, with the native
+#               client sgnc of file management (test/sgn/); generated code in
+#               out/gen-sgn/; images in out/<config>-sgn/. It needs a disk
+#               image (scripts/test-sgn.sh)
+#   sg          OS/2 image of Spec SG (B only): the servers of h10b and the
+#               guest SG.EXE, which runs the probes of SG R1
+#               (test/sg/image/); generated code in out/gen-sg/; images in
+#               out/B-sg/. It needs a disk image (scripts/test-sg.sh)
 #   h10a        OS/2 image of Spec H10, H10a (B only): the servers of h9b,
 #               LIBPATH E:\ then D:\, the injected read failure of
 #               servers/files/disco.c and the guest H10A.EXE (test/h10a/);
 #               generated code in out/gen-h10a/; images in out/B-h10a/. It
 #               needs a disk image (scripts/test-h10a.sh)
+#   sgm         measurement image of Spec SG, R5 (B only): the servers of sg
+#               with the guest SGM.EXE (test/sgm/); generated code in
+#               out/gen-sgm/; images in out/B-sgm/ (scripts/test-sgm.sh)
 #   h10am       measurement image of Spec H10, H10a (B only): the servers of
 #               h10a without the injected failure, OS2_MEDIDAS in os2 and the
 #               monitor, and CARGALAT.EXE, whose children come from E:
@@ -341,9 +352,14 @@ case "$IMAGE" in
         [ "$CONFIG" = B ] || die "la imagen h7m solo existe en B (el monitor necesita VT-x)" ;;
     h7b) SUFFIX="-h7b"; GEN="$ROOT/out/gen-h7b"
         [ "$CONFIG" = B ] || die "la imagen h7b solo existe en B (el monitor necesita VT-x)" ;;
+    sg) SUFFIX="-sg"; GEN="$ROOT/out/gen-sg"
+        [ "$CONFIG" = B ] || die "la imagen sg solo existe en B (el monitor necesita VT-x)" ;;
+    sgm) SUFFIX="-sgm"; GEN="$ROOT/out/gen-sgm"
+        [ "$CONFIG" = B ] || die "la imagen sgm solo existe en B (el monitor necesita VT-x)" ;;
+    sgn) SUFFIX="-sgn"; GEN="$ROOT/out/gen-sgn" ;;
     n4) SUFFIX="-n4"; GEN="$ROOT/out/gen-n4"
         [ "$CONFIG" = B ] || die "la imagen n4 solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8, h8v, h8t, h8i, h9, h9a, h9b, h9bn, h9c, h9cn, h9cm, h10a, h10am, h10amd, h10b, h10bi, h10bn, h10c, h10cn, h10mx, h10dc, h10dn, h10de, h10ds, h10t, h10, i8 u omítala)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8, h8v, h8t, h8i, h9, h9a, h9b, h9bn, h9c, h9cn, h9cm, h10a, h10am, h10amd, h10b, h10bi, h10bn, h10c, h10cn, h10mx, h10dc, h10dn, h10de, h10ds, h10t, h10, sg, sgm, sgn, i8 u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -396,10 +412,15 @@ elif [ "$IMAGE" = s6b ]; then
     # The S6b image uses the production IDL with test/s6b/servers.toml (S6b, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s6b/servers.toml" --out "$GEN"
-elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s12 ] || [ "$IMAGE" = s12n ] || [ "$IMAGE" = h5 ] || [ "$IMAGE" = n4 ] || [ "$IMAGE" = h6s ] || [ "$IMAGE" = h8v ] || [ "$IMAGE" = h8t ] || [ "$IMAGE" = h8i ] || [ "$IMAGE" = h6 ] || [ "$IMAGE" = h6b ] || [ "$IMAGE" = h6ba ] || [ "$IMAGE" = h6bm ] || [ "$IMAGE" = h6bk ] || [ "$IMAGE" = h7 ] || [ "$IMAGE" = h7m ] || [ "$IMAGE" = h7b ] || [ "$IMAGE" = h9a ] || [ "$IMAGE" = h9b ] || [ "$IMAGE" = h9bn ] || [ "$IMAGE" = h9c ] || [ "$IMAGE" = h9cn ] || [ "$IMAGE" = h9cm ] || [ "$IMAGE" = h10a ] || [ "$IMAGE" = h10am ] || [ "$IMAGE" = h10amd ] || [ "$IMAGE" = h10b ] || [ "$IMAGE" = h10bi ] || [ "$IMAGE" = h10bn ] || [ "$IMAGE" = h10c ] || [ "$IMAGE" = h10cn ] || [ "$IMAGE" = h10mx ] || [ "$IMAGE" = h10dc ] || [ "$IMAGE" = h10dn ] || [ "$IMAGE" = h10de ] || [ "$IMAGE" = h10ds ] || [ "$IMAGE" = h10t ]; then
-    # The S10, SM, S13, S12, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h9a, h9b, h9bn, h9c, h9cn, h9cm, h10a, h10am, h10amd, h10b, h10bi, h10bn, h10c, h10cn, h10mx, h10dc, h10dn, h10de, h10ds and h10t images use the production IDL with test/<image>/servers.toml.
+elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s12 ] || [ "$IMAGE" = s12n ] || [ "$IMAGE" = h5 ] || [ "$IMAGE" = n4 ] || [ "$IMAGE" = h6s ] || [ "$IMAGE" = h8v ] || [ "$IMAGE" = h8t ] || [ "$IMAGE" = h8i ] || [ "$IMAGE" = h6 ] || [ "$IMAGE" = h6b ] || [ "$IMAGE" = h6ba ] || [ "$IMAGE" = h6bm ] || [ "$IMAGE" = h6bk ] || [ "$IMAGE" = h7 ] || [ "$IMAGE" = h7m ] || [ "$IMAGE" = h7b ] || [ "$IMAGE" = h9a ] || [ "$IMAGE" = h9b ] || [ "$IMAGE" = h9bn ] || [ "$IMAGE" = h9c ] || [ "$IMAGE" = h9cn ] || [ "$IMAGE" = h9cm ] || [ "$IMAGE" = h10a ] || [ "$IMAGE" = h10am ] || [ "$IMAGE" = h10amd ] || [ "$IMAGE" = h10b ] || [ "$IMAGE" = h10bi ] || [ "$IMAGE" = h10bn ] || [ "$IMAGE" = h10c ] || [ "$IMAGE" = h10cn ] || [ "$IMAGE" = h10mx ] || [ "$IMAGE" = h10dc ] || [ "$IMAGE" = h10dn ] || [ "$IMAGE" = h10de ] || [ "$IMAGE" = h10ds ] || [ "$IMAGE" = h10t ] || [ "$IMAGE" = sgm ] || [ "$IMAGE" = sgn ]; then
+    # The S10, SM, S13, S12, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h9a, h9b, h9bn, h9c, h9cn, h9cm, h10a, h10am, h10amd, h10b, h10bi, h10bn, h10c, h10cn, h10mx, h10dc, h10dn, h10de, h10ds, h10t, sgm and sgn images use the production IDL with test/<image>/servers.toml.
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/$IMAGE/servers.toml" --out "$GEN"
+elif [ "$IMAGE" = sg ]; then
+    # The image sg uses the production IDL with test/sg/image/servers.toml:
+    # test/sg/ holds the probes of SG R1.
+    python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
+        --servers "$ROOT/test/sg/image/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = h10 ]; then
     # The image h10 uses the production IDL with test/h10/imagen/servers.toml
     # (Spec H10, H10e): test/h10/ holds the probes of H10 R1.

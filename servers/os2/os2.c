@@ -99,8 +99,10 @@
 #include "gen_cspace.h"
 #include "gen_errors.h"
 #include "gen_files_client.h"
+#include "gen_files_const.h"
 #include "gen_interrupt_client.h"
 #include "gen_objects_client.h"
+#include "gen_objref_const.h"
 #include "gen_os2mem_demux.h"
 #include "gen_os2proc_demux.h"
 #include "gen_os2proc_const.h"
@@ -262,6 +264,12 @@ static struct os2term terms[OS2EXEC_MAX_PROCS];
  */
 static struct os2path_cwd cwds[OS2EXEC_MAX_PROCS];
 static struct os2find_table finds[OS2EXEC_MAX_PROCS];
+/*
+ * The hold of files of each current directory (Spec SG, R4; D-352, 3), by process
+ * slot and row of struct os2path_cwd; 0 for a root, which is never removed, and
+ * for a slot without a process.
+ */
+static uint32_t cwd_holds[OS2EXEC_MAX_PROCS][OS2PATH_MAPPED_MAX];
 static const struct os2path_map mapa = { gen_drive_volume };
 static struct fin causas[OS2EXEC_MAX_PROCS];
 static enum { EV_NINGUNO, EV_INTERRUMPIDA, EV_LIBERAR, EV_FALLO } eventos[OS2EXEC_MAX_PROCS];
@@ -726,7 +734,10 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         kal42_puts("\n");
     }
     os2term_init(&terms[slot]);
-    os2find_init(&finds[slot]);   /* Spec H10, H10b (D-344, 4): its search handles go with it */
+    /* Spec H10, H10b (D-344, 4) and Spec SG, R4: files freed the holds of the process at its end. */
+    os2find_init(&finds[slot]);
+    for (i = 0; i < OS2PATH_MAPPED_MAX; i++)
+        cwd_holds[slot][i] = 0;
     os2signal_end(&senales, slot);   /* Spec H10, H10d: no signal and no place in the focus is left */
     espera1[slot].kind = ESPERA1_NINGUNA;
     eventos[slot] = EV_NINGUNO;
@@ -1817,22 +1828,6 @@ uint32_t os2proc_signal_return(const struct gen_caller *caller, uint32_t signal)
 /* --- Directories and paths (Spec H10, H10b; D-344) ------------------------------------- */
 
 /*
- * The drives and the searches of a new process q (D-344, 2): a copy of the
- * drives of its parent p at the call of DosExecPgm, or C:\ without one; no
- * search open.
- */
-static void estado_inicial(const struct os2exec_proc *q, const struct os2exec_proc *p)
-{
-    uint32_t k = (uint32_t)(q - x.procs);
-
-    if (p != 0)
-        cwds[k] = cwds[p - x.procs];
-    else if (os2path_cwd_init(&cwds[k], &mapa) != 0)
-        kal42_puts("os2: mapa de unidades sin C:\n");   /* not reached: stubgen refuses it */
-    os2find_init(&finds[k]);
-}
-
-/*
  * The form of the path of an EXE for the log lines «os2: execpgm» and
  * «os2: medida execpgm», as before H10b: the name alone at the root of the
  * bootfs (D-149), the neutral path elsewhere (H10a). Its length in v.
@@ -1920,20 +1915,118 @@ static uint32_t servidor_files(void)
     return s;
 }
 
-/* files.list for lib/os2name/os2find. */
-static uint32_t listar(void *ctx, const char *dir, uint32_t dlen, uint32_t *cursor, struct os2find_entry *e,
-                       uint32_t *end)
+/*
+ * A hold of the directory of the neutral path dir for p (Spec SG, R4): kind is
+ * GEN_FILES_HOLD_DIRECTORY or GEN_FILES_HOLD_SEARCH. The APIRET, 3 for a path that
+ * is not a directory.
+ */
+static uint32_t hold_dir(const struct os2exec_proc *p, uint32_t kind, const char *dir, uint32_t dlen, uint32_t *hold)
 {
+    uint32_t s = servidor_files();
+    uint64_t file = 0, size = 0;
+
+    *hold = 0;
+    return s == 32 ? ERROR_PATH_NOT_FOUND   /* an image without files has no volumes */
+                   : apiret_de_files(gen_files_hold(s, p->proc, kind, dir, dlen, hold, &file, &size));
+}
+
+static void release_hold(const struct os2exec_proc *p, uint32_t hold)
+{
+    uint32_t s = servidor_files();
+
+    if (hold != 0 && s != 32)
+        (void)gen_files_release(s, p->proc, hold);
+}
+
+/* The neutral path of the current directory of row k of cwd, in out; 0 for a root or a row without a letter. */
+static uint32_t current_dir(const struct os2path_cwd *cwd, uint32_t k, char *out)
+{
+    char full[OS2PATH_FULL_MAX];
+    uint32_t d, i;
+
+    for (d = 0; d < OS2PATH_DRIVES && cwd->slot[d] != k; d++)
+        ;
+    if (d == OS2PATH_DRIVES || cwd->len[k] == 0)
+        return 0;
+    full[0] = (char)('A' + d);
+    full[1] = ':';
+    full[2] = '\\';
+    for (i = 0; i < cwd->len[k]; i++)
+        full[3 + i] = cwd->dir[k][i];
+    return os2path_to_neutral(&mapa, full, 3 + i, out);
+}
+
+/*
+ * The drives and the searches of a new process q (D-344, 2): a copy of the
+ * drives of its parent p at the call of DosExecPgm, or C:\ without one; no
+ * search open. q takes its own holds of the directories that it inherits (Spec
+ * SG, 4.4), while p still has the ones that keep them. If one fails, because of
+ * the device, q has the directory without that protection, and COM2 says it.
+ */
+static void estado_inicial(const struct os2exec_proc *q, const struct os2exec_proc *p)
+{
+    uint32_t k = (uint32_t)(q - x.procs), i, n;
+    char neutral[OS2PATH_NEUTRAL_MAX];
+
+    if (p != 0)
+        cwds[k] = cwds[p - x.procs];
+    else if (os2path_cwd_init(&cwds[k], &mapa) != 0)
+        kal42_puts("os2: mapa de unidades sin C:\n");   /* not reached: stubgen refuses it */
+    os2find_init(&finds[k]);
+    for (i = 0; i < OS2PATH_MAPPED_MAX; i++) {
+        cwd_holds[k][i] = 0;
+        if ((n = current_dir(&cwds[k], i, neutral)) != 0 &&
+            hold_dir(q, GEN_FILES_HOLD_DIRECTORY, neutral, n, &cwd_holds[k][i]) != 0) {
+            kal42_puts("os2: directorio actual sin retener pid=");
+            kal42_put_dec(pid_de(q));
+            kal42_puts("\n");
+        }
+    }
+}
+
+/*
+ * 1 if a process has its current directory, in any drive, at the neutral path
+ * top or, if below is not 0, below it (Spec SG, 4.4). It only chooses the APIRET
+ * of a change that files refused.
+ */
+static int is_current_dir(const char *top, uint32_t tlen, int below)
+{
+    char neutral[OS2PATH_NEUTRAL_MAX];
+    uint32_t k, i, n;
+
+    for (k = 0; k < OS2EXEC_MAX_PROCS; k++) {
+        for (i = 0; i < OS2PATH_MAPPED_MAX; i++) {
+            if (cwd_holds[k][i] != 0 && (n = current_dir(&cwds[k], i, neutral)) != 0 &&
+                os2path_below(neutral, n, top, tlen) && (below || os2path_below(top, tlen, neutral, n)))
+                return 1;
+        }
+    }
+    return 0;
+}
+
+/* The operations of files for lib/os2name/os2find; ctx is the process. */
+static uint32_t hold_search(void *ctx, const char *dir, uint32_t dlen, uint32_t *hold)
+{
+    return hold_dir(ctx, GEN_FILES_HOLD_SEARCH, dir, dlen, hold);
+}
+
+static void release_search(void *ctx, uint32_t hold)
+{
+    release_hold(ctx, hold);
+}
+
+static uint32_t listar(void *ctx, uint32_t hold, uint32_t *cursor, struct os2find_entry *e, uint32_t *end)
+{
+    const struct os2exec_proc *p = ctx;
     uint32_t s = servidor_files(), next = *cursor;
     uint8_t nombre[OS2FIND_NAME_MAX];
     enum os_status st;
 
-    (void)ctx;
     *end = 1;
     if (s == 32)
         return ERROR_PATH_NOT_FOUND;   /* an image without files has no volumes */
-    st = gen_files_list(s, *cursor, dir, dlen, &next, end, &e->attr, &e->size, &e->allocated, &e->date, &e->time,
-                        nombre, sizeof nombre, &e->name_len);
+    st = gen_files_list(s, p->proc, hold, *cursor, "", 0, &next, end, &e->attr, &e->size, &e->allocated, &e->valid,
+                        &e->written, nombre, sizeof nombre, &e->name_len);
     if (st != OS_OK)
         return apiret_de_files(st);
     for (uint32_t i = 0; i < e->name_len && i < OS2FIND_NAME_MAX; i++)
@@ -1942,7 +2035,12 @@ static uint32_t listar(void *ctx, const char *dir, uint32_t dlen, uint32_t *curs
     return 0;
 }
 
-static const struct os2find_ops ops_find = { 0, listar };
+static struct os2find_ops find_ops(struct os2exec_proc *p)
+{
+    struct os2find_ops o = { p, hold_search, listar, release_search };
+
+    return o;
+}
 
 /* os2proc.resolve (D-344, 1): the name of DosOpen, from the monitor. */
 uint32_t os2proc_resolve(const struct gen_caller *caller, uint32_t use, const uint8_t *name, uint32_t name_len,
@@ -1974,28 +2072,35 @@ uint32_t os2proc_resolve(const struct gen_caller *caller, uint32_t use, const ui
     return 0;
 }
 
-/* DosSetCurrentDir (D-344, 1): resolve, check with files, then change. */
+/*
+ * DosSetCurrentDir (D-344, 1): resolve, hold the new directory in files, which
+ * checks it, change, and release the old one (Spec SG, 4.4). The root is only
+ * checked.
+ */
 uint32_t os2proc_set_current_dir(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
 {
     struct os2exec_proc *p = proceso(caller);
     char full[OS2PATH_FULL_MAX], neutra[OS2PATH_NEUTRAL_MAX];
-    uint32_t flen = 0, n, dir = 0;
+    uint32_t flen = 0, n, dir = 0, hold = 0, old, k, slot, r;
     enum os2name_motivo m;
-    enum os_status st;
 
     if (p == 0)
         return ERROR_PATH_NOT_FOUND;
+    k = (uint32_t)(p - x.procs);
     m = os2path_resolve(&mapa, &cwds[p - x.procs], (const char *)name, name_len, OS2PATH_DIRECTORY, full, &flen);
     if (m != OS2NAME_OK)
         return apiret_de_motivo(m);
     if ((n = os2path_to_neutral(&mapa, full, flen, neutra)) == 0)
         return ERROR_PATH_NOT_FOUND;
-    st = x.ops->files_existe(x.ops->ctx, neutra, n, &dir);
-    if (st == OS_OK && dir == 0)
-        return ERROR_PATH_NOT_FOUND;   /* a file (observed: 3) */
-    if (st != OS_OK)
-        return apiret_de_files(st);
-    os2path_set_dir(&cwds[p - x.procs], full, flen);
+    r = flen <= 3 ? apiret_de_files(x.ops->files_existe(x.ops->ctx, neutra, n, &dir))
+                  : hold_dir(p, GEN_FILES_HOLD_DIRECTORY, neutra, n, &hold);   /* 3 for a file (observed) */
+    if (r != 0)
+        return r;
+    os2path_set_dir(&cwds[k], full, flen);
+    slot = cwds[k].slot[full[0] - 'A'];   /* a mapped letter, in upper case: the resolver gave it */
+    old = cwd_holds[k][slot];
+    cwd_holds[k][slot] = hold;
+    release_hold(p, old);
     return 0;
 }
 
@@ -2065,6 +2170,7 @@ uint32_t os2proc_find_first(const struct gen_caller *caller, uint32_t hdir, uint
     struct os2exec_proc *p = proceso(caller);
     char full[OS2PATH_FULL_MAX], neutra[OS2PATH_NEUTRAL_MAX];
     uint32_t flen = 0, base, n, r;
+    struct os2find_ops ops;
     enum os2name_motivo m;
 
     *handle = 0;
@@ -2082,7 +2188,8 @@ uint32_t os2proc_find_first(const struct gen_caller *caller, uint32_t hdir, uint
         return ERROR_PATH_NOT_FOUND;
     if (records_cap > sizeof registros)
         records_cap = sizeof registros;
-    r = os2find_first(&finds[p - x.procs], &ops_find, neutra, n, full + base, flen - base, attr, hdir, room, max,
+    ops = find_ops(p);
+    r = os2find_first(&finds[p - x.procs], &ops, neutra, n, full + base, flen - base, attr, hdir, room, max,
                       registros, records_cap, records_len, count, handle);
     copiar_registros(records, records_cap, *records_len);
     return r;
@@ -2092,6 +2199,7 @@ uint32_t os2proc_find_next(const struct gen_caller *caller, uint32_t hdir, uint3
                            uint32_t *count, uint8_t *records, uint32_t records_cap, uint32_t *records_len)
 {
     struct os2exec_proc *p = proceso(caller);
+    struct os2find_ops ops;
     uint32_t r;
 
     *count = 0;
@@ -2100,7 +2208,8 @@ uint32_t os2proc_find_next(const struct gen_caller *caller, uint32_t hdir, uint3
         return ERROR_INVALID_HANDLE;
     if (records_cap > sizeof registros)
         records_cap = sizeof registros;
-    r = os2find_next(&finds[p - x.procs], &ops_find, hdir, room, max, registros, records_cap, records_len, count);
+    ops = find_ops(p);
+    r = os2find_next(&finds[p - x.procs], &ops, hdir, room, max, registros, records_cap, records_len, count);
     copiar_registros(records, records_cap, *records_len);
     return r;
 }
@@ -2109,7 +2218,249 @@ uint32_t os2proc_find_close(const struct gen_caller *caller, uint32_t hdir)
 {
     struct os2exec_proc *p = proceso(caller);
 
-    return p == 0 ? ERROR_INVALID_HANDLE : os2find_close(&finds[p - x.procs], hdir);
+    struct os2find_ops ops = find_ops(p);
+
+    return p == 0 ? ERROR_INVALID_HANDLE : os2find_close(&finds[p - x.procs], &ops, hdir);
+}
+
+/* --- File management (Spec SG, R2; D-352) ----------------------------------------------- */
+
+/*
+ * The object that the name (len bytes) of the process p names, as the neutral
+ * path of files in neutral, and its drive letter in *drive. Its length, or 0
+ * with the reason in *m.
+ */
+static uint32_t resolve_object(const struct os2exec_proc *p, const uint8_t *name, uint32_t len, char *neutral,
+                               char *drive, enum os2name_motivo *m)
+{
+    char full[OS2PATH_FULL_MAX];
+    uint32_t flen = 0, n;
+
+    *m = os2path_resolve(&mapa, &cwds[p - x.procs], (const char *)name, len, OS2PATH_OBJECT, full, &flen);
+    if (*m != OS2NAME_OK)
+        return 0;
+    if ((n = os2path_to_neutral(&mapa, full, flen, neutral)) == 0)
+        *m = OS2NAME_RUTA;   /* not reached: the resolver gives a mapped letter */
+    *drive = full[0];
+    return n;
+}
+
+/* DosDelete and DosForceDelete. The APIRETs are those of the column «Delete» of Spec SG, 5. */
+uint32_t os2proc_delete_file(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char neutral[OS2PATH_NEUTRAL_MAX], drive;
+    uint32_t n, s = servidor_files();
+    enum os2name_motivo m;
+    enum os_status st;
+
+    if (p == 0 || s == 32 || os2path_is_device((const char *)name, name_len))   /* a device: inferred */
+        return ERROR_PATH_NOT_FOUND;
+    if ((n = resolve_object(p, name, name_len, neutral, &drive, &m)) == 0)
+        return m == OS2NAME_CARACTER || m == OS2NAME_LARGO ? apiret_de_motivo(m) : ERROR_PATH_NOT_FOUND;
+    st = gen_files_remove(s, (const uint8_t *)neutral, n);
+    if (st == OS_NOT_FOUND)
+        return ERROR_FILE_NOT_FOUND;
+    return st == OS_NO_VOLUME ? ERROR_PATH_NOT_FOUND : apiret_de_files(st);
+}
+
+/*
+ * DosCreateDir (Spec SG, R4). The APIRETs are those of the column «Make dir.» of
+ * Spec SG, 5: every name that is not good gives 3, but a long one.
+ */
+uint32_t os2proc_create_dir(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char neutral[OS2PATH_NEUTRAL_MAX], drive;
+    uint32_t n, s = servidor_files();
+    enum os2name_motivo m;
+    enum os_status st;
+
+    if (p == 0 || s == 32 || os2path_is_device((const char *)name, name_len))   /* a device: inferred */
+        return ERROR_PATH_NOT_FOUND;
+    if ((n = resolve_object(p, name, name_len, neutral, &drive, &m)) == 0)
+        return m == OS2NAME_LARGO ? ERROR_FILENAME_EXCED_RANGE : ERROR_PATH_NOT_FOUND;
+    st = gen_files_make_dir(s, (const uint8_t *)neutral, n);
+    switch (st) {
+    case OS_ALREADY_EXISTS:
+        return ERROR_ACCESS_DENIED;
+    case OS_NOT_SUPPORTED:
+        return ERROR_INVALID_FUNCTION;   /* provisional: a volume without directories */
+    case OS_DIRECTORY_FULL:
+        return ERROR_CANNOT_MAKE;
+    case OS_NO_MEMORY:
+        return ERROR_DISK_FULL;          /* inferred */
+    case OS_NO_VOLUME:
+    case OS_INVALID_NAME:
+        return ERROR_PATH_NOT_FOUND;
+    default:
+        return apiret_de_files(st);
+    }
+}
+
+/*
+ * DosDeleteDir (Spec SG, R4): the column «Remove dir.» of Spec SG, 5. files says
+ * that a directory is held, and the table of current directories says if that is
+ * the reason of 16. A name that ends in «.» or «..» gives 5 and removes nothing
+ * [OBS SG R1, d.dot], also if the directory is empty.
+ */
+uint32_t os2proc_delete_dir(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char neutral[OS2PATH_NEUTRAL_MAX], drive;
+    uint32_t n, dir = 0, s = servidor_files();
+    enum os2name_motivo m;
+    enum os_status st;
+
+    if (p == 0 || s == 32 || os2path_is_device((const char *)name, name_len))   /* a device: observed */
+        return ERROR_PATH_NOT_FOUND;
+    if ((n = resolve_object(p, name, name_len, neutral, &drive, &m)) == 0)
+        return m == OS2NAME_LARGO ? ERROR_FILENAME_EXCED_RANGE : ERROR_PATH_NOT_FOUND;
+    if (os2path_ends_in_dots((const char *)name, name_len)) {
+        st = x.ops->files_existe(x.ops->ctx, neutral, n, &dir);
+        return st == OS_OK ? ERROR_ACCESS_DENIED : apiret_de_files(st);
+    }
+    st = gen_files_remove_dir(s, (const uint8_t *)neutral, n);
+    switch (st) {
+    case OS_BUSY:
+        return is_current_dir(neutral, n, 0) ? ERROR_CURRENT_DIRECTORY : ERROR_ACCESS_DENIED;
+    case OS_NOT_EMPTY:
+        return ERROR_ACCESS_DENIED;
+    case OS_NO_VOLUME:
+    case OS_INVALID_NAME:
+        return ERROR_PATH_NOT_FOUND;
+    default:
+        return apiret_de_files(st);
+    }
+}
+
+static void put_le(uint8_t *b, uint64_t v, uint32_t bytes)
+{
+    uint32_t i;
+
+    for (i = 0; i < bytes; i++)
+        b[i] = (uint8_t)(v >> (8u * i));
+}
+
+/* DosQueryPathInfo: the column «Query» of Spec SG, 5. DOSCALLS builds the structure of the program. */
+uint32_t os2proc_stat_path(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len, uint8_t *record,
+                           uint32_t record_cap, uint32_t *record_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char neutral[OS2PATH_NEUTRAL_MAX], drive;
+    uint32_t n, s = servidor_files(), attr = 0, valid = 0, i;
+    uint64_t v[5] = { 0, 0, 0, 0, 0 };   /* size, allocated, created, accessed and written */
+    enum os2name_motivo m;
+    enum os_status st;
+
+    *record_len = 0;
+    if (p == 0 || s == 32)
+        return ERROR_PATH_NOT_FOUND;
+    if (os2path_is_device((const char *)name, name_len))
+        return ERROR_INVALID_ACCESS;   /* observed: 12 */
+    if ((n = resolve_object(p, name, name_len, neutral, &drive, &m)) == 0)
+        return m == OS2NAME_COMODIN ? ERROR_INVALID_PATH : apiret_de_motivo(m);
+    st = gen_files_stat(s, (const uint8_t *)neutral, n, &attr, &valid, &v[0], &v[1], &v[2], &v[3], &v[4]);
+    if (st != OS_OK)
+        return st == OS_NOT_FOUND ? ERROR_FILE_NOT_FOUND : apiret_de_files(st);
+    if (record_cap < 48u)
+        return ERROR_NOT_DOS_DISK;   /* not reached: the IDL gives 48 bytes */
+    /* Written after the last IPC, which reuses the segment of record (see registros). */
+    put_le(record, attr, 4);
+    put_le(record + 4, valid, 4);
+    for (i = 0; i < 5; i++)
+        put_le(record + 8 + 8 * i, v[i], 8);
+    *record_len = 48u;
+    return 0;
+}
+
+/*
+ * DosMove (Spec SG, R3). The APIRETs are those of the column «Move» of Spec SG,
+ * 5: every name that is not good gives 3, but a long one. Two drives give 17
+ * by their letters, also if both show the same volume. files gives one answer
+ * for everything in use: 251 for a current directory, of any process, 5 for a
+ * directory with an open file below it, and 32 for a file (Spec SG, R4).
+ */
+uint32_t os2proc_move_file(const struct gen_caller *caller, const uint8_t *old, uint32_t old_len, const uint8_t *new,
+                           uint32_t new_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char from[OS2PATH_NEUTRAL_MAX], to[OS2PATH_NEUTRAL_MAX], from_drive = 0, to_drive = 0;
+    uint32_t n, t = 0, dir = 0, s = servidor_files();
+    enum os2name_motivo m;
+    enum os_status st;
+
+    if (p == 0 || s == 32 || os2path_is_device((const char *)old, old_len) ||
+        os2path_is_device((const char *)new, new_len))   /* a device: inferred */
+        return ERROR_PATH_NOT_FOUND;
+    if ((n = resolve_object(p, old, old_len, from, &from_drive, &m)) == 0 ||
+        (t = resolve_object(p, new, new_len, to, &to_drive, &m)) == 0)
+        return m == OS2NAME_LARGO ? ERROR_FILENAME_EXCED_RANGE : ERROR_PATH_NOT_FOUND;
+    if (from_drive != to_drive)
+        return ERROR_NOT_SAME_DEVICE;
+    st = gen_files_rename(s, (const uint8_t *)from, n, (const uint8_t *)to, t);
+    switch (st) {
+    case OS_NOT_FOUND:
+        return ERROR_FILE_NOT_FOUND;
+    case OS_ALREADY_EXISTS:
+        return ERROR_ACCESS_DENIED;
+    case OS_NOT_SUPPORTED:
+        return ERROR_INVALID_FUNCTION;   /* provisional: another directory (R3b) */
+    case OS_INVALID_REQUEST:
+        return ERROR_CIRCULARITY_REQUESTED;
+    case OS_BUSY:
+        if (is_current_dir(from, n, 1))
+            return ERROR_DIRECTORY_IN_CDS;
+        return x.ops->files_existe(x.ops->ctx, from, n, &dir) == OS_OK && dir ? ERROR_ACCESS_DENIED
+                                                                              : ERROR_SHARING_VIOLATION;
+    case OS_NO_VOLUME:
+    case OS_INVALID_NAME:
+        return ERROR_PATH_NOT_FOUND;
+    default:
+        return apiret_de_files(st);
+    }
+}
+
+static uint64_t get_le(const uint8_t *b, uint32_t bytes)
+{
+    uint64_t v = 0;
+
+    while (bytes-- > 0)
+        v = v << 8 | b[bytes];
+    return v;
+}
+
+/* DosSetPathInfo: the column «Set» of Spec SG, 5. DOSCALLS checked the values of the program. */
+uint32_t os2proc_set_path(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len,
+                          const uint8_t *record, uint32_t record_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char neutral[OS2PATH_NEUTRAL_MAX], drive;
+    uint32_t n, s = servidor_files();
+    enum os2name_motivo m;
+    enum os_status st;
+
+    if (record_len != 32u)
+        return ERROR_INVALID_PARAMETER;   /* not reached: DOSCALLS gives FILE_CHANGE */
+    if (p == 0 || s == 32)
+        return ERROR_PATH_NOT_FOUND;
+    if (os2path_is_device((const char *)name, name_len))
+        return ERROR_INVALID_ACCESS;   /* observed: 12 */
+    if ((n = resolve_object(p, name, name_len, neutral, &drive, &m)) == 0)
+        return m == OS2NAME_COMODIN ? ERROR_INVALID_PATH : apiret_de_motivo(m);
+    st = gen_files_set_stat(s, GEN_OBJREF_MODE_WRITE | GEN_OBJREF_MODE_DENY_READ | GEN_OBJREF_MODE_DENY_WRITE,
+                            (uint32_t)get_le(record, 4), (uint32_t)get_le(record + 4, 4), get_le(record + 8, 8),
+                            get_le(record + 16, 8), get_le(record + 24, 8), (const uint8_t *)neutral, n);
+    switch (st) {
+    case OS_NOT_FOUND:
+        return ERROR_FILE_NOT_FOUND;
+    case OS_NOT_SUPPORTED:
+        return ERROR_INVALID_FUNCTION;   /* provisional: a volume without metadata */
+    case OS_INVALID_ARGUMENT:
+        return ERROR_INVALID_PARAMETER;  /* the directory attribute for a file */
+    default:
+        return apiret_de_files(st);
+    }
 }
 
 /* --- Child processes (Spec H7, R2; D-26, D-203, D-286, D-290 to D-292) ------------------ */

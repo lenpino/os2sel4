@@ -194,7 +194,9 @@ params = [
 # bits over 0x01 were observed) and a component over 255 characters -> 206
 # (only the path was observed: 259 works, 260 gives 206). Provisional, without
 # observation: an invalid pszFileName -> 487, as the other APIs; ulAttribute
-# is ignored; peaop2 other than null -> 87. 15 and 123 are not in the return
+# only counts for a replacement: a hidden or system file that the call does not
+# name as such gives 5 (observed; D-352, 12; Spec SG, 4.8), and a new file still does
+# not get the attributes, a documented limitation; peaop2 other than null -> 87. 15 and 123 are not in the return
 # list of cp1.inf (toc:764) but ArcaOS gives them.
 # Spec H9, H9b R3 (D-332, precision of 12 December 2026; review of H9b R2, 1):
 # the error path of files. NAME_RANGE -> 206 (a name outside 8.3 on the FAT
@@ -225,7 +227,7 @@ params = [
   { name = "phf",         type = "ptr", dir = "out", size = 4, from = "h", on_error = { value = 0, status = [5, 12, 110] } },
   { name = "pulAction",   type = "ptr", dir = "out", size = 4, from = "action" },
   { name = "cbFile",      type = "u32", to = "cbfile" },
-  { name = "ulAttribute", type = "u32" },
+  { name = "ulAttribute", type = "u32", to = "refuse_attrs", convert = "monitor.replace_refusal" },
   { name = "fsOpenFlags", type = "u32", to = "disposition", values = { tabla = [[0x01, 0x1], [0x02, 0x2], [0x10, 0x4], [0x11, 0x5], [0x12, 0x6]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «DosOpen, fsOpenFlags» (cp1.inf toc:761) y «Errores de DosOpen»: otro valor -> 87 (observado con bits sueltos; 0x00 inferido). Destino: la disposición neutral de idl/core/objref.toml (D-281): OPEN_EXISTING 0x1, OPEN_REPLACE 0x2, OPEN_CREATE 0x4" } },
   { name = "fsOpenMode",  type = "u32", to = "mode", also_to = "attrs", convert = "monitor.open_mode", bits = { tabla = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9], [12, 12], [13, 13], [14, 14], [15, 15], [16, 16], [18, 18]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: los bits 10, 11, 17 y 19 a 31 dan 87 (observado); monitor.open_mode (lib/os2name) traduce los demás al modo neutral de idl/core/objref.toml (D-281)" } },
   { name = "peaop2",      type = "u32", values = { tabla = [[0, 0]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: peaop2 distinto de nulo -> 87, provisional (revisión de la detención de R4)" } },
@@ -556,20 +558,23 @@ params = [
 [[export]]
 ordinal = 218
 name = "DosSetFileInfo"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_set_file_info"
+source = "fuentes.md, «Spec SG, R1: file management calls» (ordinal and signature); «Spec SG, R1: file management calls, results»; «Spec SG, R3: rename and set»"
 
 [[export]]
 ordinal = 219
 name = "DosSetPathInfo"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_set_path_info"
+source = "fuentes.md, «Spec SG, R1: file management calls» (ordinal and signature); «Spec SG, R1: file management calls, results»; «Spec SG, R3: rename and set»"
 
 [[export]]
 ordinal = 223
 name = "DosQueryPathInfo"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_query_path_info"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib (ordinal); «Spec SG, R1: file management calls, results»; «Spec SG, R2: formats of level 1» (signature)"
 
 [[export]]
 ordinal = 230
@@ -577,11 +582,30 @@ name = "DosGetDateTime"
 kind = "provisional"
 source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
 
+# Spec SG, R2 (D-352): 110, 223, 259 and 279 are local (guest/doscalls/fileman.c),
+# over the private stubs DOS_DELETE_FILE, DOS_STAT_PATH and DOS_STAT_FILE.
 [[export]]
 ordinal = 259
 name = "DosDelete"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_delete"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib (ordinal); «Spec SG, R1: file management calls, results»; «Spec SG, R2: formats of level 1» (signature)"
+
+[[export]]
+ordinal = 110
+name = "DosForceDelete"
+kind = "local"
+impl = "dos_delete"
+source = "fuentes.md, «Spec SG, R1: file management calls, results»; «Spec SG, R2: formats of level 1» (signature)"
+
+# Spec SG, R3 (D-352): 218, 219 and 271, in the same file, over DOS_MOVE_FILE,
+# DOS_SET_PATH and DOS_SET_FILE.
+[[export]]
+ordinal = 271
+name = "DosMove"
+kind = "local"
+impl = "dos_move"
+source = "fuentes.md, «Pre-H10c session: DosMove» (ordinal and signature); «Spec SG, R1: file management calls, results»; «Spec SG, R3: rename and set»"
 
 # Spec H10, H10b (D-344, 1 and 4): directories, drives and searches. The
 # state is in the OS/2 server (os2proc); 255, 264, 265 and 274 are local
@@ -660,13 +684,22 @@ impl = "dos_search_path"
 source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «H10b: `DosSearchPath` in DOSCALLS»; observed in ArcaOS (H10 R1, EXEC.TXT)"
 
 # Spec H10, H10b (precision 7 of D-344): provisional, as the entries of N4.
-# The probes of R1 call DosCreateDir in their preparation and go on when it
-# fails; H9CHOL.EXE calls DosQueryFSInfo.
+# H9CHOL.EXE calls DosQueryFSInfo. DosCreateDir was one of them until Spec SG,
+# R4 (D-352): 226 and 270 are local (guest/doscalls/fileman.c), over
+# DOS_CREATE_DIR and DOS_DELETE_DIR.
 [[export]]
 ordinal = 270
 name = "DosCreateDir"
-kind = "provisional"
-source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); entrada provisional (precision 7 of D-344)"
+kind = "local"
+impl = "dos_create_dir"
+source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «Spec SG, R1: file management calls, results»; «Spec SG, R4: directories»"
+
+[[export]]
+ordinal = 226
+name = "DosDeleteDir"
+kind = "local"
+impl = "dos_delete_dir"
+source = "fuentes.md, «Spec SG, R1: file management calls» (ordinal and signature); «Spec SG, R1: file management calls, results»; «Spec SG, R4: directories»"
 
 [[export]]
 ordinal = 278
@@ -677,8 +710,9 @@ source = "fuentes.md, «H9c R3: `DosQueryFSInfo`» (ordinal, os2386.lib); entrad
 [[export]]
 ordinal = 279
 name = "DosQueryFileInfo"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_query_file_info"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib (ordinal); «Spec SG, R1: file management calls, results»; «Spec SG, R2: formats of level 1» (signature)"
 
 [[export]]
 ordinal = 319
@@ -1070,4 +1104,141 @@ params = [
   { name = "max",    type = "u32", to = "max" },
   { name = "prec",   type = "ptr", dir = "out", size = "room", from = "records" },
   { name = "pcount", type = "ptr", dir = "out", size = 4, from = "count" },
+]
+
+# Private stubs of guest/doscalls/fileman.c (Spec SG, R2; D-352). FILE_STAT is
+# the neutral metadata of idl/core/files.toml; os2proc.stat_path gives the same
+# 48 bytes in its record.
+[[struct]]
+name = "FILE_STAT"
+size = 48
+source = "Spec SG, R2 (private protocol; not a compatibility datum)"
+fields = [
+  { name = "attr",      offset = 0,  type = "u32", from = "attr" },
+  { name = "valid",     offset = 4,  type = "u32", from = "valid" },
+  { name = "size",      offset = 8,  type = "u64", from = "size" },
+  { name = "allocated", offset = 16, type = "u64", from = "allocated" },
+  { name = "created",   offset = 24, type = "u64", from = "created" },
+  { name = "accessed",  offset = 32, type = "u64", from = "accessed" },
+  { name = "written",   offset = 40, type = "u64", from = "written" },
+]
+
+[[export]]
+ordinal = 0xFFEB
+name = "DOS_DELETE_FILE"
+kind = "private"
+op = "os2proc.delete_file"
+on_bad_pointer = "error"
+source = "Spec SG, R2 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz", type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",  type = "u32" },
+]
+
+[[export]]
+ordinal = 0xFFEC
+name = "DOS_STAT_PATH"
+kind = "private"
+op = "os2proc.stat_path"
+on_bad_pointer = "error"
+source = "Spec SG, R2 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz",   type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",    type = "u32" },
+  { name = "pstat", type = "ptr", dir = "out", size = 48, from = "record" },
+]
+
+# A device or a pipe has no metadata: 6, observed in ArcaOS (R1, 3.10).
+[[export]]
+ordinal = 0xFFED
+name = "DOS_STAT_FILE"
+kind = "private"
+op = "io.stat"
+on_bad_pointer = "error"
+source = "Spec SG, R2 (private protocol; not a compatibility datum); fuentes.md, «Spec SG, R1: file management calls, results»"
+status_map = { NOT_SUPPORTED = "ERROR_INVALID_HANDLE", IO_ERROR = "ERROR_NOT_DOS_DISK", CORRUPT = "ERROR_NOT_DOS_DISK" }
+params = [
+  { name = "hf",    type = "u32", to = "h" },
+  { name = "pstat", type = "ptr", dir = "out", struct = "FILE_STAT" },
+]
+
+# Spec SG, R3 (D-352): FILE_CHANGE, the neutral metadata that a call changes:
+# mask names the fields (VALID_* and SET_ATTRIBUTES of idl/core/files.toml).
+# os2proc.set_path takes the same 32 bytes in its record.
+[[struct]]
+name = "FILE_CHANGE"
+size = 32
+source = "Spec SG, R3 (private protocol; not a compatibility datum)"
+fields = [
+  { name = "mask",     offset = 0,  type = "u32", to = "mask" },
+  { name = "attr",     offset = 4,  type = "u32", to = "attr" },
+  { name = "created",  offset = 8,  type = "u64", to = "created" },
+  { name = "accessed", offset = 16, type = "u64", to = "accessed" },
+  { name = "written",  offset = 24, type = "u64", to = "written" },
+]
+
+[[export]]
+ordinal = 0xFFE8
+name = "DOS_MOVE_FILE"
+kind = "private"
+op = "os2proc.move_file"
+on_bad_pointer = "error"
+source = "Spec SG, R3 (private protocol; not a compatibility datum)"
+params = [
+  { name = "pszOld", type = "ptr", dir = "in", size = "cbOld", to = "old" },
+  { name = "cbOld",  type = "u32" },
+  { name = "pszNew", type = "ptr", dir = "in", size = "cbNew", to = "new" },
+  { name = "cbNew",  type = "u32" },
+]
+
+[[export]]
+ordinal = 0xFFE9
+name = "DOS_SET_PATH"
+kind = "private"
+op = "os2proc.set_path"
+on_bad_pointer = "error"
+source = "Spec SG, R3 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz",     type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",      type = "u32" },
+  { name = "pchange", type = "ptr", dir = "in", size = 32, to = "record" },
+]
+
+# NOT_SUPPORTED keeps its APIRET, 1: DOSCALLS tells a device (6) from a volume
+# without metadata (1).
+[[export]]
+ordinal = 0xFFEA
+name = "DOS_SET_FILE"
+kind = "private"
+op = "io.set_stat"
+on_bad_pointer = "error"
+source = "Spec SG, R3 (private protocol; not a compatibility datum); fuentes.md, «Spec SG, R1: file management calls, results»"
+status_map = { IO_ERROR = "ERROR_NOT_DOS_DISK", CORRUPT = "ERROR_NOT_DOS_DISK" }
+params = [
+  { name = "hf",      type = "u32", to = "h" },
+  { name = "pchange", type = "ptr", dir = "in", struct = "FILE_CHANGE" },
+]
+
+[[export]]
+ordinal = 0xFFE6
+name = "DOS_CREATE_DIR"
+kind = "private"
+op = "os2proc.create_dir"
+on_bad_pointer = "error"
+source = "Spec SG, R4 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz", type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",  type = "u32" },
+]
+
+[[export]]
+ordinal = 0xFFE7
+name = "DOS_DELETE_DIR"
+kind = "private"
+op = "os2proc.delete_dir"
+on_bad_pointer = "error"
+source = "Spec SG, R4 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz", type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",  type = "u32" },
 ]

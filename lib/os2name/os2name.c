@@ -3,6 +3,7 @@
 #include "os2name.h"
 
 #include "gen_doscalls_const.h"
+#include "gen_files_const.h"
 #include "gen_objref_const.h"
 
 static int separador(char c)
@@ -115,6 +116,12 @@ uint32_t os2name_tam_pipe(uint32_t cb)
     return t < GEN_DOSCALLS_PIPE_MAX_SIZE ? t : GEN_DOSCALLS_PIPE_MAX_SIZE;
 }
 
+uint32_t os2name_replace_refusal(uint32_t attribute)
+{
+    return (attribute & 0x2u ? 0u : GEN_FILES_ATTR_HIDDEN) |   /* FILE_HIDDEN */
+           (attribute & 0x4u ? 0u : GEN_FILES_ATTR_SYSTEM);    /* FILE_SYSTEM */
+}
+
 uint32_t os2name_modo(uint32_t m)
 {
     static const uint32_t acceso[3] = { GEN_OBJREF_MODE_READ, GEN_OBJREF_MODE_WRITE,
@@ -124,6 +131,6 @@ uint32_t os2name_modo(uint32_t m)
     uint32_t a = m & 0x7u, s = (m >> 4) & 0x7u, r = (m & 0x8000u) ? GEN_OBJREF_MODE_DEVICE : 0;
 
     if (a <= 2u && s >= 1u && s <= 4u)
-        r |= acceso[a] | niega[s - 1u];
+        r |= acceso[a] | niega[s - 1u] | GEN_OBJREF_MODE_DENY_REMOVE;   /* Spec SG, 4.3: whatever the sharing */
     return r;
 }

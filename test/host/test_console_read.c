@@ -63,6 +63,7 @@ uint32_t gen_monitor_ptr16(uint32_t s, int e, uint32_t *l) { (void)s; (void)e; (
 bool gen_monitor_tick_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }
 bool gen_monitor_sem_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }
 bool gen_monitor_open_mode(uint32_t m, gen_word_t *o) { *o = os2name_modo(m); return true; }
+bool gen_monitor_replace_refusal(uint32_t a, gen_word_t *out) { *out = os2name_replace_refusal(a); return true; }
 bool gen_monitor_dup_target(uint32_t d, gen_word_t *o) { *o = os2name_destino_dup(d); return true; }
 bool gen_monitor_pipe_size(uint32_t c, gen_word_t *o) { *o = os2name_tam_pipe(c); return true; }
 uint32_t gen_monitor_file_name(uint32_t a, uint8_t *b, uint32_t c, uint32_t *l) { (void)a; (void)b; (void)c; (void)l; return 0; }
@@ -175,6 +176,23 @@ enum os_status kal42_ipc_io_seek(const struct gen_caller *c, os_handle_t h, os_o
 enum os_status kal42_ipc_io_query(const struct gen_caller *c, os_handle_t h, uint32_t *k, uint32_t *f)
 {
     (void)c; (void)h; (void)k; (void)f;
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_io_stat(const struct gen_caller *caller, os_handle_t h, uint32_t *attr, uint32_t *valid,
+                                 uint64_t *size, uint64_t *allocated, uint64_t *created, uint64_t *accessed,
+                                 uint64_t *written)
+{
+    (void)caller; (void)h;
+    *attr = *valid = 0;
+    *size = *allocated = *created = *accessed = *written = 0;
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_io_set_stat(const struct gen_caller *caller, os_handle_t h, uint32_t mask, uint32_t attr,
+                                     uint64_t created, uint64_t accessed, uint64_t written)
+{
+    (void)caller; (void)h; (void)mask; (void)attr; (void)created; (void)accessed; (void)written;
     return OS_OK;
 }
 

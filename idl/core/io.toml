@@ -114,3 +114,45 @@ out = [
   { name = "class", type = "u32" },
   { name = "flags", type = "u32" },
 ]
+
+# Right QUERY (Spec SG, R2; D-352). The metadata of the open file, with the
+# fields and the constants of files.stat (idl/core/files.toml). The other
+# users of the file never refuse it. A device and a pipe have none:
+# NOT_SUPPORTED, after the reference and before the right.
+[[op]]
+name = "stat"
+id = 6
+reply = true
+route = "h"
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "IO_ERROR", "CORRUPT"]
+in = [
+  { name = "h", type = "handle" },
+]
+out = [
+  { name = "attr",      type = "u32" },
+  { name = "valid",     type = "u32" },
+  { name = "size",      type = "u64" },
+  { name = "allocated", type = "u64" },
+  { name = "created",   type = "u64" },
+  { name = "accessed",  type = "u64" },
+  { name = "written",   type = "u64" },
+]
+
+# Spec SG, R3 (D-352): changes the metadata of the open file, the fields that
+# mask names, as files.set_stat. Right WRITE, with any sharing mode: a handle of
+# the file already is its user. NOT_SUPPORTED: a character device or a pipe, or
+# a volume that keeps no metadata.
+[[op]]
+name = "set_stat"
+id = 7
+reply = true
+route = "h"
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "INVALID_ARGUMENT", "IO_ERROR", "CORRUPT"]
+in = [
+  { name = "h",        type = "handle" },
+  { name = "mask",     type = "u32" },
+  { name = "attr",     type = "u32" },
+  { name = "created",  type = "u64" },
+  { name = "accessed", type = "u64" },
+  { name = "written",  type = "u64" },
+]

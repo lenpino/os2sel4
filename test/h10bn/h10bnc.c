@@ -22,6 +22,7 @@
 
 #include "gen_cspace.h"
 #include "gen_files_client.h"
+#include "gen_files_const.h"
 #include "gen_io_client.h"
 #include "gen_objects_client.h"
 #include "gen_objref_const.h"
@@ -139,15 +140,17 @@ static void fin_linea(void)
 static enum os_status siguiente(const char *dir, uint32_t *cursor, struct entrada *e, uint32_t *attr,
                                 uint64_t *size, uint32_t *end)
 {
-    uint32_t next = 0, date = 0, time = 0;
-    uint64_t asignado = 0;
+    uint32_t next = 0, valid = 0;
+    uint64_t asignado = 0, written = 0;
     enum os_status st;
 
     e->largo = 0;
-    st = gen_files_list(GEN_SERVER_FILES, *cursor, dir, largo_de(dir), &next, end, attr, size, &asignado, &date,
-                        &time, e->nombre, sizeof e->nombre - 1, &e->largo);
+    st = gen_files_list(GEN_SERVER_FILES, os_procid(0), 0, *cursor, dir, largo_de(dir), &next, end, attr, size, &asignado, &valid,
+                        &written, e->nombre, sizeof e->nombre - 1, &e->largo);
     if (st == OS_OK)
         *cursor = next;
+    /* The line keeps the values of the FAT entry, which the check compares with the image (Spec SG, R2). */
+    *attr = (*attr & ~GEN_FILES_ATTR_ARCHIVE) | (*attr & GEN_FILES_ATTR_ARCHIVE ? 0x20u : 0);
     return st;
 }
 
@@ -236,7 +239,8 @@ static enum os_status abrir(const char *ruta, uint32_t disp, uint32_t modo, os_h
     uint32_t accion = NADA;
 
     *h = os_handle(0);
-    return gen_objects_open(GEN_SERVER_FILES, disp, os2name_modo(modo), os_size(0), 0, ruta, largo_de(ruta), h, &accion);
+    return gen_objects_open(GEN_SERVER_FILES, disp, os2name_modo(modo), os_size(0), 0, 0, ruta, largo_de(ruta), h,
+                            &accion);
 }
 
 static void abre(const char *ruta, uint32_t disp, uint32_t modo)

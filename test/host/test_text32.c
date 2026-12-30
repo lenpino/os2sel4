@@ -111,6 +111,7 @@ bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out)
     *out = fs_open_mode;
     return false;
 }
+bool gen_monitor_replace_refusal(uint32_t a, gen_word_t *out) { *out = a; return true; }
 
 bool gen_monitor_dup_target(uint32_t destino, gen_word_t *out)
 {

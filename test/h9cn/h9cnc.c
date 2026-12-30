@@ -172,7 +172,7 @@ static enum os_status abrir(const char *ruta, uint32_t disp, uint32_t modo, uint
     *m = os2name_canonico(ruta, n, canon, &largo);
     if (*m != OS2NAME_OK)
         return OS_OK;
-    return gen_objects_open(GEN_SERVER_FILES, disp, os2name_modo(modo), os_size(cb), 0, canon, largo, h, accion);
+    return gen_objects_open(GEN_SERVER_FILES, disp, os2name_modo(modo), os_size(cb), 0, 0, canon, largo, h, accion);
 }
 
 /* --- Reading a file whole (the second kind of line) ---------------------------------- */

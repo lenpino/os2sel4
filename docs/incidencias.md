@@ -609,6 +609,10 @@ A defect of the tools: a false failure, not a defect of os2sel4.
 - **Second appearance:** 23 December 2026, stage d1 of H10d: also `h8` and
   `h9`, in A and in B. The list of the mitigation is not fixed: compare
   `out/build-*` with the lists of `ci.sh` each time.
+- **Third appearance:** 28 December 2026, R2 of Spec SG: 9 false findings, for
+  `gen_files_const.h` missing. The images rebuilt were `h8`, `h9`, `h9cm` and `i8`
+  in A and in B, and `h10am`, `h10amd`, `h10bi`, `h10ds` and `h10mx` in B. The
+  analysis then passed with no change in the code.
 - **Status:** open. `scripts/ci.sh` does not change.
 
 ## I-14. RF = 1 outside a REP at the gate of H10d, attributed to nested VT-x
@@ -643,3 +647,88 @@ A defect of the tools: a false failure, not a defect of os2sel4.
   is the one that ran in ArcaOS (D-350, 1). No ArcaOS test is asked for them.
 - **What to do:** a later version of the interpreter, outside H10.
 - **Status:** open.
+
+## I-16. `DosOpen` empties a file that it opens with read-only access
+
+- **Finding:** `OPEN_ACTION_REPLACE_IF_EXISTS` with `OPEN_ACCESS_READONLY` and
+  `cbFile` = 0, on a file that exists, gave 0 and left the file empty. ArcaOS gives 5
+  and keeps the file (`SGR1.EXE`, `i.normal_replace_read`, 28 December 2026).
+- **Appearance:** 28 December 2026, first run of the contrast of R3 of Spec SG
+  (`docs/investigacion/sg/2026-12-29-sg-r3/README.md`, section 2).
+- **Cause:** `lib/files/files.c` refused the open only if `cbFile` was not 0, which is
+  what IBM documents (`cp1.inf`, `toc:759`). A test of `test_files.c` fixed the other
+  case as valid, without an observation.
+- **Correction:** the promoter chose on 29 December 2026 to correct it before R4 of SG.
+  `files` gives `ACCESS_DENIED`, in every volume, after the check of the sharing.
+  Tests: `test_remove.c` (`replace_needs_write`), `test_files.c`, `sgn` and `sg`.
+- **Not known:** what ArcaOS gives if the file does not exist and the call creates it,
+  and which error comes first if the file is also in use. os2sel4 creates the file, as
+  before, and gives 32.
+- **Status:** corrected.
+
+## I-17. A write accepted after a failed change of the entry is lost
+
+- **Finding:** two users have a file of the FAT volume open. The second one replaces it, the
+  disk writes the entry but reports an error, and the replacement gives the error. The
+  first one then writes: it got 0, but the bytes went to the old clusters, which the
+  entry no longer has. The data were lost without an error.
+- **Appearance:** 29 December 2026, while the promoter's question on the review of R3 of
+  Spec SG was answered: which decisions use the copy of the metadata in memory. The
+  defect is older than SG. It was reproduced on the host.
+- **Cause:** `fat16.c` keeps the first cluster, the size and the attributes of a file in
+  use. After a write of the entry with an uncertain result, that copy could differ from
+  the disk. The loss of ARCHIVE that the review found has the same cause.
+- **Correction:** a failed write of the entry marks the copy as in doubt, and the next
+  operation on the file reads the entry again before it uses the copy (`settle`).
+  Tests: `test_remove.c` (`entry_in_doubt`) and `test_change.c` (`archive_after_failure`).
+- **Not affected:** the read-only attribute. Every check of it uses the attributes that
+  the lookup by name reads, and a failed write empties the cache of sectors.
+- **What stays:** a replacement whose result is uncertain can leave clusters marked as
+  used that no file has. They take space and damage nothing; the host checker reports them.
+- **Status:** corrected.
+
+## I-18. Making a directory could write in the chain of another file
+
+- **Finding:** `make_dir` of the FAT volume wrote the end mark of the parent in the wrong
+  cluster. It needs a parent with two clusters or more, whose first free entry is the last
+  one of a cluster from the second on, and a count of free clusters that is not known (after
+  each boot, and after a failed write of the FAT). With a file in the last sector of the
+  FAT, the request gave success and zeroed the first byte of a cluster of that file. The host
+  checker finds nothing. Without such a file, it gave `CORRUPT` on a healthy volume.
+- **Appearance:** 29 December 2026, in the independent review of R4 of Spec SG, before the
+  round was approved. Reproduced on the host, not in an image.
+- **Cause:** `find_free` leaves a sector of the FAT in `sector_fat` and notes its number.
+  Then `know_free` reads the whole FAT1 through the same buffer, and `next_entry` trusted the
+  note. It took the next cluster of the directory from the last sector of the FAT.
+- **Correction:** `next_entry` does not trust the note, whoever calls it.
+  Test: `test_dirs.c` (`last_entry_of_a_cluster`), with the count known and not, a third
+  cluster and not, and a file and a directory; without the correction it fails.
+- **The other operations** were read. The creation of a file reaches `next_entry` with the
+  count untouched, or after `grow_dir`, which already cleared the note. A removal and a
+  growth count the clusters before or after they use the buffer, and never in between. The
+  other walks of a directory start and end inside one step.
+- **Status:** corrected.
+
+## I-19. The delete of a very fragmented file takes many writes
+
+- **Finding:** the release of a chain writes a sector of the FAT each time that the chain moves to
+  another one. A chain in order of 8 MB takes 33 writes. One that alternates between 16 sectors
+  takes 8193, counted on the host. At the measured 4 ms for each write it would last about 33 s
+  [INF], and every OS/2 program is stopped meanwhile (R5 of Spec SG, section 1).
+- **Appearance:** 30 December 2026, in the independent review of R5 of Spec SG.
+- **Effect:** only time. What is written on the disk is right.
+- **Not known:** how fragmented real files are.
+- **Possible improvement:** to group the writes by sector of the FAT. It changes their order, so it
+  needs its own design against D-334.
+- **Status:** open; a known limit.
+
+## I-20. 112 and not 82 for a new file in a full subdirectory without space
+
+- **Finding:** when a full subdirectory needs one more cluster and none is free, `DosOpen` gives 112
+  (`ERROR_DISK_FULL`). ArcaOS gives 82 (`ERROR_CANNOT_MAKE`), observed in H10 R1
+  (`docs/investigacion/h10/2026-12-17-r1/README.md`, section 8).
+- **Appearance:** 30 December 2026, in the independent review of R5 of Spec SG. The report of R4 said
+  that ArcaOS was not asked.
+- **Effect:** the file is not created and nothing is written, as in ArcaOS. Only the code differs.
+- **Status:** open. Declared with the close of Spec SG, approved by the promoter on 29 December 2026;
+  it is corrected apart.

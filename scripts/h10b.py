@@ -4,18 +4,21 @@ precisions of 18 December 2026; test/h10b/README.md).
 
 Usage:
   h10b.py disco SALIDA
+  h10b.py disco-nativo SALIDA
 
 disco builds, from the H9 template (test/fixtures/h9/plantilla, checked
 against its SHA-256), the FAT16 disk of h10b, which the image maps as C: and
 as E:. It adds what the session of H10 R1 had before each probe ran
 (docs/investigacion/h10/2026-12-17-r1/arcaos.md): the directory \\H10R1 with
-the four binaries of R1 (out/s0/h10/, the same bytes that ran in ArcaOS),
-and the directories that the probes create with DosCreateDir, which is a
-provisional entry in os2sel4 (precision 2): \\H10R1\\A, \\H10R1\\A\\SUB,
-\\H10R1\\F, \\H10R1\\F\\SUB, \\H10A, \\H10C, \\H10C\\SUB and \\H10F. The probes
-create every file themselves. Every directory takes one cluster, with «.»
+the four binaries of R1 (out/s0/h10/, the same bytes that ran in ArcaOS).
+The probes create every other file and, since R4 of Spec SG, every other
+directory themselves. Every directory takes one cluster, with «.»
 and «..»; every entry has the write date of D-325, as lib/files/fat16.c. It
 prints one line per directory and file and the SHA-256 of the image.
+
+disco-nativo builds the disk of h10bn: the same, with the directories that its
+native client lists and does not create (test/h10bn/README.md). It is, byte
+for byte, the disk that both images had before R4 of Spec SG.
 """
 
 import hashlib
@@ -31,8 +34,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 PLANTILLA = RAIZ / "test/fixtures/h9/plantilla"
 H10 = RAIZ / "out/s0/h10"
 SONDAS = ("H10DIR.EXE", "H10FIND.EXE", "H10EXEC.EXE", "H10KID.EXE")
-# (parent, name) in creation order; the parent "" is the root.
-DIRECTORIOS = (("", "H10R1"), ("H10R1", "A"), ("H10R1\\A", "SUB"), ("H10R1", "F"), ("H10R1\\F", "SUB"),
+# The directories of disco-nativo, (parent, name) in creation order; the parent "" is the root.
+DIRECTORIOS = (("H10R1", "A"), ("H10R1\\A", "SUB"), ("H10R1", "F"), ("H10R1\\F", "SUB"),
                ("", "H10A"), ("", "H10C"), ("H10C", "SUB"), ("", "H10F"))
 ATTR_DIRECTORY = 0x10
 ATTR_ARCHIVE = 0x20
@@ -107,16 +110,16 @@ class Disco:
               f" sha256={hashlib.sha256(datos).hexdigest()}")
 
 
-def disco(salida):
+def disco(salida, directorios=()):
     img, esperado = h9a.leer_plantilla(PLANTILLA)
     if hashlib.sha256(img).hexdigest() != esperado:
         print("h10b: la plantilla no tiene el SHA-256 registrado", file=sys.stderr)
         return 1
     d = Disco(bytearray(img))
-    d.directorio(*DIRECTORIOS[0])
+    d.directorio("", "H10R1")
     for nombre in SONDAS:
         d.archivo("H10R1", nombre, (H10 / nombre).read_bytes())
-    for padre, nombre in DIRECTORIOS[1:]:
+    for padre, nombre in directorios:
         d.directorio(padre, nombre)
     Path(salida).write_bytes(d.img)
     print(f"h10b: {salida} sha256={hashlib.sha256(d.img).hexdigest()}")
@@ -126,6 +129,8 @@ def disco(salida):
 def main(argv):
     if len(argv) == 3 and argv[1] == "disco":
         return disco(argv[2])
+    if len(argv) == 3 and argv[1] == "disco-nativo":
+        return disco(argv[2], DIRECTORIOS)
     print(__doc__, file=sys.stderr)
     return 2
 

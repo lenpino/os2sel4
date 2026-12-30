@@ -1,0 +1,8 @@
+S0 SGR3.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA3203 cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
+S0 SGR3.ini case="closed"
+S0 SGR3.f.closed open_rc=0
+S0 SGR3.f.closed rc=6
+S0 SGR3.f.closed written_to=24
+S0 SGR3.f.bad rc=6
+S0 SGR3.f.bad written_to=24
+S0 SGR3.fin case="closed"

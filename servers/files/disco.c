@@ -20,9 +20,9 @@
 /*
  * Spec H10, H10b (D-344, 8): the FAT PFS keeps one element per identity in
  * use. At most every open object and every hold use one at the same time,
- * plus the two directories of a walk.
+ * plus those of one request.
  */
-_Static_assert(FILES_MAX_ABIERTOS + FILES_MAX_RETENCIONES + 2u <= FAT16_IDS_MAX,
+_Static_assert(FILES_MAX_ABIERTOS + FILES_HOLDS + FILES_REQUEST_IDS <= FAT16_IDS_MAX,
                "the identity table of the FAT PFS is smaller than its users");
 
 static struct ata_disco ata;
@@ -160,9 +160,9 @@ static enum os_status tarde_buscar(void *ctx, uint32_t dir, const char *n, uint3
     return st;
 }
 
-static enum os_status tarde_crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id)
+static enum os_status tarde_crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep, uint32_t *id)
 {
-    enum os_status st = tarde_real.crear(ctx, dir, n, largo, id);
+    enum os_status st = tarde_real.crear(ctx, dir, n, largo, keep, id);
 
     tarde_recordar(st, n, largo, id);
     return st;
@@ -337,6 +337,13 @@ void files_disco_fallas(void)
 static uint64_t medidas[MEDIDAS_MAX];
 static uint32_t medidas_op[MEDIDAS_MAX];
 static uint32_t n_medidas, perdidas;
+
+int files_disco_hold(const struct files_fs *fs, uint32_t hold)
+{
+    uint32_t i = FILES_RETENCION_INDICE(hold);
+
+    return i < FILES_HOLDS && fs->ret[i].usado && !fs->ret[i].ended && fs->ret[i].vol == vol_disco;
+}
 
 int files_disco_ruta(const uint8_t *nombre, uint32_t largo)
 {

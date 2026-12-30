@@ -51,6 +51,7 @@ static struct {
     os_procid_t proc;
     os_handle_t h;
     uint64_t cbfile;
+    uint32_t refuse;
     uint8_t name[300];
     uint32_t name_len;
     uint32_t drop_all_servers[8];
@@ -100,7 +101,8 @@ enum os_status gen_objref_drop_all(uint32_t server, os_procid_t proc)
 }
 
 enum os_status gen_objref_open(uint32_t server, os_procid_t proc, os_handle_t h, uint32_t flags, uint32_t mode,
-                               os_size_t cbfile, const void *name, uint32_t name_len, os_objid_t *obj,
+                               os_size_t cbfile, uint32_t refuse_attrs, const void *name, uint32_t name_len,
+                               os_objid_t *obj,
                                uint32_t *rights, uint32_t *action)
 {
     ult.n_open++;
@@ -110,6 +112,7 @@ enum os_status gen_objref_open(uint32_t server, os_procid_t proc, os_handle_t h,
     ult.flags = flags;
     ult.mode = mode;
     ult.cbfile = os_size_v(cbfile);
+    ult.refuse = refuse_attrs;
     ult.name_len = name_len < sizeof ult.name ? name_len : sizeof ult.name;
     memcpy(ult.name, name, ult.name_len);
     *obj = os_objid(open_obj);
@@ -173,7 +176,7 @@ static enum os_status abrir(const struct gen_caller *c, uint32_t owner, os_handl
 {
     static const char nombre[] = "C:\\HITO5.DAT";
 
-    return kal42_ipc_objects_open(c, owner, 0x12u, 0x42u, os_size(100), 0x6042u, (const uint8_t *)nombre,
+    return kal42_ipc_objects_open(c, owner, 0x12u, 0x42u, os_size(100), 0x6u, 0x6042u, (const uint8_t *)nombre,
                                   (uint32_t)sizeof nombre - 1, h, accion);
 }
 
@@ -197,6 +200,7 @@ static void abre_y_publica(void)
     CHECK_EQ(ult.flags, 0x12u);
     CHECK_EQ(ult.mode, 0x42u);
     CHECK_EQ(ult.cbfile, 100);
+    CHECK_EQ(ult.refuse, 0x6u);
     CHECK_EQ(ult.name_len, 12);
     CHECK(memcmp(ult.name, "C:\\HITO5.DAT", 12) == 0);
     CHECK_EQ(accion, 2);
@@ -533,7 +537,7 @@ static void atributos_de_open(void)
     CHECK_EQ(attrs, 0);
     /* The word goes away with the handle: a new open at the same index has its own. */
     CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_OK);
-    CHECK_EQ(kal42_ipc_objects_open(&proceso, DUENO_ARCHIVOS, 0x12u, 0x42u, os_size(0), 0x22u,
+    CHECK_EQ(kal42_ipc_objects_open(&proceso, DUENO_ARCHIVOS, 0x12u, 0x42u, os_size(0), 0x6u, 0x22u,
                                     (const uint8_t *)"C:\\X", 4, &h, &accion), OS_OK);
     CHECK_EQ(os_handle_index(h), 4);
     CHECK_EQ(kal42_ipc_objects_query(&proceso, 4, &hq, &owner, &rights, &attrs), OS_OK);

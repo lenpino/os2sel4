@@ -22,11 +22,13 @@ símbolos externos que `lib/objref`, el lector CPIO `roottask/cpio.c` y
   `/<volume>/<c1>/.../<cn>`. The LFS walks the components; the PFS looks up
   one name in one directory (`buscar(dir, name)`), with `FILES_ROOT` for the
   root. A component before the last that is missing or a file gives
-  `PATH_NOT_FOUND`; a directory is never opened nor held (`ACCESS_DENIED`);
+  `PATH_NOT_FOUND`; a directory is never opened (`ACCESS_DENIED`), and only a hold of its
+  own kind holds it (Spec SG, R4, below);
   `files_existe` answers `dir = 1` for a directory, the root included. «.»
   and «..» are resolved by the OS/2 facade before the path reaches `files`.
   `files_list` enumerates one entry per call from a cursor that the caller
-  keeps: `files` keeps no state of a search.
+  keeps. With a path, `files` keeps no state of a search; the searches of
+  OS/2 use a hold (below).
 - **Identities (D-344, 8):** the identity a PFS gives is opaque to the LFS.
   Every `OS_OK` of `buscar` or `crear` gives one use, and the LFS returns it
   with `release` when its user ends: an open object at its last reference, a
@@ -169,7 +171,7 @@ December 2026); the rest of the file is not translated.
   upper-case name, attribute 0x20, the date of D-325 in the write fields,
   0 elsewhere. `EA DATA. SF` and word 0x14 are never written; a file whose
   word 0x14 is not 0 is not replaced (`ACCESS_DENIED`). A full root gives
-  `DIRECTORY_FULL` (82). A failure of the view stops the request where it
+  `DIRECTORY_FULL` (82); a full subdirectory grows (Spec SG, R4). A failure of the view stops the request where it
   happened; nothing is undone (D-323).
 - **Tests.** `test/files/test_fat16_escritura.c`, with the host checker of
   `test/comprobador/` on every resulting volume. The rows are «H9c R2: …» of
@@ -210,6 +212,8 @@ December 2026); the rest of the file is not translated.
   `BLQ_OK` does the copy take the new bytes. No byte waits in memory.
 - **Failures.** A failed write forgets every copy, because what the disk holds is
   in doubt. A failed read adds none.
+  If it was the write of a directory entry, the copy of its size, first cluster and
+  attributes is in doubt too, and is read again before its next use (I-17).
 - **What it costs.** A read failure, or damage of the disk, under a sector that
   has a copy is not seen until that sector is read again. A chain that needs
   more than 32 sectors of the two FATs gets no benefit when it is written; the
@@ -219,3 +223,83 @@ December 2026); the rest of the file is not translated.
 - **Tests.** `test_fat16_state.c` compares every copy with the disk after every
   request, and covers the failures, the capacity and a chain longer than the
   cache.
+
+## Removal, rename and metadata (Spec SG, R2 to R4; D-352)
+
+- **`files_remove`** removes a file by its path. A read-only file, a directory,
+  a file of a read-only volume, and an entry that FAT16 cannot remove whole
+  (extended attributes or a long name) give `OS_ACCESS_DENIED`. Nothing is
+  written before every check has passed.
+- **A file in use.** `MODE_DENY_REMOVE` of an open or a hold says that its user
+  needs the file to stay; the removal then gives `OS_BUSY`. The flag is asked
+  by the personality, and is no part of the sharing of the opens. Without it
+  the PFS decides with its capability `remove_in_use`, which is 0 in the
+  volumes of today: their identity is the place of the entry, which a new file
+  could take. A search is a user of neither kind.
+- **Read-only files.** `files_abrir` refuses with `OS_ACCESS_DENIED` an open
+  that writes, replaces or truncates one.
+- **A replacement needs write access** (I-16). With read access only, an
+  existing file gives `OS_ACCESS_DENIED` and is not changed, as in ArcaOS.
+- **A replacement can have a condition** (D-352, 12). `refuse_attrs` of the open is a set
+  of attributes: an existing file that has one of them is not replaced
+  (`OS_ACCESS_DENIED`), and keeps its data and metadata. The caller chooses the set, and
+  `files` gives it no meaning. The check and the replacement are one request of a server
+  with one loop, on the attributes that the lookup just read.
+- **Metadata.** `struct files_stat` has the neutral attributes, two 64-bit
+  sizes, and three times in nanoseconds since 1970 of the civil time of the
+  volume, without a time zone. `valid` says which times exist: 0 is a time like
+  any other. The FAT16 PFS converts the fields of the entry; a field with an
+  impossible date is not valid. `ram` and `bootfs` keep no times.
+- **`files_rename`** (R3) gives a file another name in its own directory. It
+  checks everything first, and then writes once: the 11 bytes of the name in
+  the entry. The file keeps its place, and with it its identity, so it can be
+  renamed while it is open, unless a user asked for `MODE_DENY_REMOVE`. An
+  existing name is never replaced. An entry with extended attributes or a long
+  name is refused, as in a removal. Another directory gives `OS_NOT_SUPPORTED` (R3b).
+- **`files_set_stat` and `files_set_stat_handle`** (R3) change the attributes
+  and the times that a mask names, in one write of the entry. By path, the
+  caller is a user of the file for the time of the request, with the access and
+  the sharing that it asks for. By handle, it needs the right `WRITE`. The
+  directory bit never changes. A time out of 1980 to 2107 is refused in FAT16.
+- **ARCHIVE** (R3). The first change of the data of a file sets it. A growth or
+  a truncation writes the entry anyway; a write inside the size adds one write,
+  before the data, only if the attribute was clear.
+- **Order of the writes of a removal in FAT16.** First the entry, marked as free; then
+  its chain, as in a truncation. A failure leaves lost clusters, which the host
+  checker reports, and never an entry whose clusters are free.
+- Host tests: `test/files/test_remove.c` and `test_change.c`, with a fault in
+  every access to the disk: a write that is lost, a write that is done and
+  gives an error, and a read that fails.
+
+### Directories (R4)
+
+- **`files_make_dir`** makes an empty directory; `ram` has none and gives
+  `OS_NOT_SUPPORTED`. In FAT16 the order is: a cluster with zeros, `.` and `..`; FAT1;
+  FAT2; and the entry, last. A failure can leave a lost cluster, but never an entry
+  without its directory. The free clusters that the request needs are counted
+  first (`OS_NO_MEMORY`).
+- **`files_remove_dir`** removes an empty one, with the order of a file. An entry of any
+  kind gives `OS_NOT_EMPTY`; one that no enumeration shows, of a long name or a volume
+  label, `OS_ACCESS_DENIED`. The read-only attribute does not refuse it, as in ArcaOS.
+- **Rename.** One write, as a file. A target below the directory itself gives
+  `OS_INVALID_REQUEST`; another directory, `OS_NOT_SUPPORTED`.
+- **A full subdirectory grows** by one cluster of zeros, when a file or a directory is
+  made in it, up to 65 536 entries.
+- **Reservations.** The cluster of a new directory, and the one of a directory that grows,
+  never take the space that a write in progress has reserved (D-255, 3), nor the one of the
+  file that is made: `OS_NO_MEMORY`, with nothing written. The LFS passes to `crear` and
+  `make_dir` how many bytes must stay free, and the PFS, which knows what it takes, compares.
+- **Two kinds of hold.** `HOLD_DIRECTORY` protects a directory: its removal, and the
+  rename of it or of a directory above it, give `OS_BUSY` to every client.
+  `HOLD_SEARCH` protects nothing. It follows its directory through a rename, and the
+  removal ends it in the same request: `files` deletes its identity, and from then on it
+  lists nothing. So it never reaches a new directory with the same name, entry or
+  cluster. `files_release` frees one of either kind, and its number is not valid again.
+- **What is above a directory in use.** For the rename of a directory, `files` follows the
+  parents of each protected user of the volume to the root (`parent` of the PFS). The
+  walk has as many steps as a path can have, so a damaged volume ends it with
+  `OS_CORRUPT`.
+- **Capacity.** `FILES_MAX_DIR_HOLDS` is 193: 16 processes, each with a current directory
+  in 4 volumes and 8 searches, and one more for a change of directory. They have their own
+  part of the table, so files and directories do not take the place of each other.
+- Host tests: `test/files/test_dirs.c`, with the same faults in every access.

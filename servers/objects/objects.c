@@ -351,8 +351,8 @@ static void deshacer_apertura(os_procid_t proc, os_handle_t h, uint32_t owner)
  * OK but rights out of range, or an invalid reply, the open is undone.
  */
 enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t owner, uint32_t disposition, uint32_t mode,
-                                      os_size_t cbfile, uint32_t attrs, const uint8_t *name, uint32_t name_len,
-                                      os_handle_t *h, uint32_t *action)
+                                      os_size_t cbfile, uint32_t refuse_attrs, uint32_t attrs,
+                                      const uint8_t *name, uint32_t name_len, os_handle_t *h, uint32_t *action)
 {
     os_procid_t proc;
     os_objid_t obj = os_objid(0);
@@ -370,7 +370,8 @@ enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t 
     {
         uint64_t t = clock_arch_counter();
 
-        st = gen_objref_open(owner, proc, *h, disposition, mode, cbfile, name, name_len, &obj, &rights, action);
+        st = gen_objref_open(owner, proc, *h, disposition, mode, cbfile, refuse_attrs, name, name_len, &obj,
+                             &rights, action);
         t = clock_arch_counter() - t;
         if (de_disco(name, name_len)) {
             if (n_medidas < MEDIDAS_MAX)
@@ -380,7 +381,8 @@ enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t 
         }
     }
 #else
-    st = gen_objref_open(owner, proc, *h, disposition, mode, cbfile, name, name_len, &obj, &rights, action);
+    st = gen_objref_open(owner, proc, *h, disposition, mode, cbfile, refuse_attrs, name, name_len, &obj, &rights,
+                         action);
 #endif
     switch (st) {
     case OS_OK:

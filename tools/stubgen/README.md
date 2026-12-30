@@ -37,7 +37,8 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
   `size` desde un `ptr` `inout` (E4) y el recorte de una entrada a su máximo
   (`truncate`, E5); el detalle está en `api/README.md`. `gen_c.py` genera
   `validar_struct` antes de la petición y `escribir_struct` después, con
-  `gen_le_get` y `gen_le_put`. Pruebas en `tests/test_text32.py` y, sobre el
+  `gen_le_get` y `gen_le_put`. Since Spec SG, R3, a structure whose fields have
+  `to` is an input (`tests/test_sg.py`). Pruebas en `tests/test_text32.py` y, sobre el
   despacho compilado, en `test/host/test_text32.c`.
 - Desde la Spec H6b (R6; D-274, D-279): mapas de 16 bits con `convention =
   "pascal16"` en `[dll]`, tipos `u16` y `ptr16`, y escalares de 2 bytes

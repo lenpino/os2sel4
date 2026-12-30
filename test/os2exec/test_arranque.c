@@ -909,12 +909,12 @@ static void modulos_para_files(void)
     CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
     if (p == 0)
         return;
-    /* One files.hold per instance (EXE and DLLs), read and deny write (0x1 | 0x8), «/bootfs/<NAME>». */
+    /* One files.hold per instance (EXE and DLLs), read and deny write (0x1 | 0x8), and MODE_DENY_REMOVE (0x20; Spec SG, 4.3), «/bootfs/<NAME>». */
     CHECK_EQ(falso_holds, (int)p->n);
     CHECK_EQ(p->retenciones, p->n);
     CHECK(p->n >= 2);
-    CHECK(strncmp(falso_retenciones, "1 9 /bootfs/HELLO.EXE;", 22) == 0);
-    CHECK(strstr(falso_retenciones, "1 9 /bootfs/DOSCALLS.DLL;") != NULL);
+    CHECK(strncmp(falso_retenciones, "1 41 /bootfs/HELLO.EXE;", 23) == 0);
+    CHECK(strstr(falso_retenciones, "1 41 /bootfs/DOSCALLS.DLL;") != NULL);
     /* DosQueryModuleName: D:\<NAME>, upper case, the zero counted in cap. */
     hmod = os2exec_hmod(p->inst[0].mod);
     CHECK_EQ(os2exec_nombre_modulo(&x, p, hmod, nombre, sizeof nombre, &len), 0);
@@ -957,8 +957,8 @@ static void modulos_para_files(void)
     falso_holds = 0;
     CHECK_EQ(crear("PNOMOD.EXE", &config, &p), OS_NOT_FOUND);
     CHECK_EQ(falso_holds, 2);
-    CHECK(strcmp(falso_retenciones, "1 9 /bootfs/HELLO.EXE;1 9 /bootfs/DOSCALLS.DLL;"
-                                    "2 9 /bootfs/PNOMOD.EXE;2 9 /bootfs/AUSENTE.DLL;") == 0);
+    CHECK(strcmp(falso_retenciones, "1 41 /bootfs/HELLO.EXE;1 41 /bootfs/DOSCALLS.DLL;"
+                                    "2 41 /bootfs/PNOMOD.EXE;2 41 /bootfs/AUSENTE.DLL;") == 0);
     CHECK_EQ(falso_retenidas(0), 0);
 }
 

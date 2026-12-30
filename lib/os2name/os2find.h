@@ -3,11 +3,15 @@
  * (Spec H10, H10b; D-344, 4). Neutral code with no external symbols: os2
  * keeps one struct os2find_table per process, calls these functions from its
  * single loop, and gives them the enumeration of files (files.list, with a
- * cursor and no state in files) through struct os2find_ops.
+ * cursor) through struct os2find_ops.
  *
- * A search is a directory (its neutral path), a pattern (the last component
+ * A search is a directory, a pattern (the last component
  * of the name, wildcards allowed), the attributes asked for and a cursor of
- * files.list. Each call fills FILEFINDBUF3 records (FIL_STANDARD, bsedos.h:
+ * files.list. The directory is a hold of files (Spec SG, R4; 4.5): the search
+ * belongs to the object and not to its name, so it goes on after a rename, and
+ * ends if the directory is removed (18 [OBS SG R1, J.TXT]). It is taken by
+ * os2find_first, and released with the search: its close, another search on
+ * HDIR_SYSTEM, or a failure of os2find_first. Each call fills FILEFINDBUF3 records (FIL_STANDARD, bsedos.h:
  * row «H10 R1: directories, enumeration and program search» of
  * docs/fuentes.md) into an output of at most cap bytes, and never more
  * than room bytes, the space that is left in the buffer of the program: the
@@ -33,7 +37,6 @@
 #define OS2FIND_HDIR_SYSTEM 1u             /* bsedos.h */
 #define OS2FIND_HDIR_CREATE 0xFFFFFFFFu    /* bsedos.h: (-1) */
 #define OS2FIND_NAME_MAX 255u              /* CCHMAXPATHCOMP - 1 */
-#define OS2FIND_DIR_MAX 264u               /* a neutral path of files (idl/core/files.toml) */
 #define OS2FIND_RECORD_NAME 29u            /* offset of achName in FILEFINDBUF3 */
 #define OS2FIND_ATTRS 0x37u                /* FILE_READONLY to FILE_ARCHIVED */
 #define OS2FIND_ASKED 0x16u                /* hidden, system and directory: returned only when asked */
@@ -44,33 +47,36 @@
 #define OS2FIND_ERROR_BUFFER_OVERFLOW 111u
 #define OS2FIND_ERROR_NO_MORE_SEARCH_HANDLES 113u
 
-/* An entry of files.list. */
+/* An entry of files.list, in its neutral form: os2find converts it (os2stat.h). */
 struct os2find_entry {
     uint32_t attr;
     uint64_t size, allocated;
-    uint32_t date, time;                   /* FAT format: the last write */
+    uint32_t valid;                        /* GEN_FILES_VALID_WRITTEN or 0 (Spec SG, R2) */
+    uint64_t written;                      /* the last write, neutral (idl/core/files.toml) */
     uint32_t name_len;
     char name[OS2FIND_NAME_MAX];
 };
 
 /*
- * The enumeration of files: the first entry of the directory dir (dlen
- * bytes, neutral) at or after *cursor, in *e, with *cursor after it; *end = 1
- * when none is left. 0, or the APIRET of the failure (os2 translates the
- * status of files).
+ * The operations of files, for the process of the table. hold: a search hold of
+ * the directory dir (dlen bytes, neutral), never 0, in *hold; release returns
+ * it. list: the first entry of the directory of hold at or after *cursor, in
+ * *e, with *cursor after it; *end = 1 when none is left or the directory is
+ * gone. 0, or the APIRET of the failure (os2 translates the status of files).
  */
 struct os2find_ops {
     void *ctx;
-    uint32_t (*list)(void *ctx, const char *dir, uint32_t dlen, uint32_t *cursor, struct os2find_entry *e,
-                     uint32_t *end);
+    uint32_t (*hold)(void *ctx, const char *dir, uint32_t dlen, uint32_t *hold);
+    uint32_t (*list)(void *ctx, uint32_t hold, uint32_t *cursor, struct os2find_entry *e, uint32_t *end);
+    void (*release)(void *ctx, uint32_t hold);
 };
 
 struct os2find_search {
     uint32_t used;
     uint32_t attr;
     uint32_t cursor;
-    uint32_t dlen, plen;
-    char dir[OS2FIND_DIR_MAX];
+    uint32_t hold;                         /* of its directory; it means nothing if used is 0 */
+    uint32_t plen;
     char pat[OS2FIND_NAME_MAX];
 };
 
@@ -79,7 +85,7 @@ struct os2find_table {
     struct os2find_search s[OS2FIND_HANDLES];
 };
 
-/* No search open: a new process, or the end of one (every handle released). */
+/* No search open: a new process, or the end of one, which frees its holds in files. */
 void os2find_init(struct os2find_table *t);
 
 /* 1 if the name (nlen bytes) matches the pattern (plen bytes), ignoring ASCII case. */
@@ -94,7 +100,7 @@ int os2find_attrs(uint32_t asked, uint32_t attr);
  * replaces a search open there, or HDIR_CREATE), and fills at most max
  * records into out (at most cap and room bytes) of *out_len bytes, *count
  * records. 0 with the handle in *hdir; or, with no handle allocated:
- * the failure of list, 18 without a match, 111 if room is too small for the
+ * the failure of hold or of list, 18 without a match, 111 if room is too small for the
  * first one, 113 with every handle in use, 6 for another hdir_in.
  */
 uint32_t os2find_first(struct os2find_table *t, const struct os2find_ops *ops, const char *dir, uint32_t dlen,
@@ -111,7 +117,7 @@ uint32_t os2find_next(struct os2find_table *t, const struct os2find_ops *ops, ui
                       uint32_t max, uint8_t *out, uint32_t cap, uint32_t *out_len, uint32_t *count);
 
 /* DosFindClose: 0, or 6 for a handle that is not open. */
-uint32_t os2find_close(struct os2find_table *t, uint32_t hdir);
+uint32_t os2find_close(struct os2find_table *t, const struct os2find_ops *ops, uint32_t hdir);
 
 /* Open searches (for the end of a process and the tests). */
 uint32_t os2find_open_count(const struct os2find_table *t);

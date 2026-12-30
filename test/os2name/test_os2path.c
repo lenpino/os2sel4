@@ -261,6 +261,58 @@ static void inheritance(void)
     CHECK(dir_is(5, ""));
 }
 
+/* ---- an object of either kind: DosDelete and DosQueryPathInfo (Spec SG, R2) */
+
+static void objects(void)
+{
+    CHECK_EQ(os2path_cwd_init(&cwd, &contrast_map), 0);
+    /* The root and a directory have a name, as for DosSetCurrentDir. */
+    CHECK(is("\\", OS2PATH_OBJECT, "C:\\"));
+    CHECK(is("C:\\", OS2PATH_OBJECT, "C:\\"));
+    CHECK(is("H10R1\\..", OS2PATH_OBJECT, "C:\\"));
+    CHECK(is("H10R1\\.", OS2PATH_OBJECT, "C:\\H10R1"));
+    CHECK(is("H10R1/A.TXT", OS2PATH_OBJECT, "C:\\H10R1\\A.TXT"));
+    /* The reasons that Spec SG, 5, tells apart. */
+    CHECK_EQ(r("", OS2PATH_OBJECT), OS2NAME_VACIO);
+    CHECK_EQ(r("*.TXT", OS2PATH_OBJECT), OS2NAME_COMODIN);
+    CHECK_EQ(r("A?\\B", OS2PATH_OBJECT), OS2NAME_COMODIN);
+    CHECK_EQ(r("H10R1\\", OS2PATH_OBJECT), OS2NAME_RUTA);
+    CHECK_EQ(r("..", OS2PATH_OBJECT), OS2NAME_RUTA);
+    CHECK_EQ(r("Q:\\A", OS2PATH_OBJECT), OS2NAME_UNIDAD);
+    CHECK_EQ(r("A|B", OS2PATH_OBJECT), OS2NAME_CARACTER);
+    CHECK(os2path_is_device("con", 3));
+    CHECK(!os2path_is_device("CON.", 4));
+    CHECK(!os2path_is_device("COM", 3));
+    CHECK(!os2path_is_device("CO", 2));
+}
+
+/* What os2 asks after a refusal of files (Spec SG, R4). */
+static void below_and_dots(void)
+{
+#define BELOW(a, top) os2path_below(a, (uint32_t)strlen(a), top, (uint32_t)strlen(top))
+#define DOTS(s) os2path_ends_in_dots(s, (uint32_t)strlen(s))
+    CHECK(BELOW("/disk/A", "/disk/A"));
+    CHECK(BELOW("/disk/a/B/C", "/DISK/A/b"));
+    CHECK(BELOW("/disk/A./B", "/disk/A"));
+    CHECK(BELOW("/disk/A", "/disk/A."));
+    CHECK(BELOW("/disk/A", "/disk"));
+    CHECK(!BELOW("/disk/AB", "/disk/A"));
+    CHECK(!BELOW("/disk/A", "/disk/A/B"));
+    CHECK(!BELOW("/disk", "/disk/A"));
+    CHECK(!BELOW("/ram/A", "/disk/A"));
+    CHECK(!BELOW("/disk/A.B", "/disk/A"));
+    CHECK(DOTS("."));
+    CHECK(DOTS(".."));
+    CHECK(DOTS("E:."));
+    CHECK(DOTS("E:\\D\\.."));
+    CHECK(DOTS("D/."));
+    CHECK(!DOTS("D."));
+    CHECK(!DOTS("D.."));
+    CHECK(!DOTS("..."));
+    CHECK(!DOTS("D"));
+    CHECK(!DOTS(""));
+}
+
 int main(void)
 {
     PRUEBA(initial);
@@ -269,5 +321,7 @@ int main(void)
     PRUEBA(reasons);
     PRUEBA(neutral);
     PRUEBA(inheritance);
+    PRUEBA(objects);
+    PRUEBA(below_and_dots);
     return PRUEBA_FIN();
 }

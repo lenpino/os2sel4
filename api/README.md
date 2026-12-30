@@ -104,6 +104,10 @@ Mapa DLL.ordinal → servicio o constante, en TOML (S2; enmiendas S8 y S6b; D-30
     en lugar de `size`, solo con una operación de `core/` con respuesta.
     El monitor arma la estructura en little-endian y la escribe solo con
     `OK` (D-128).
+    Since Spec SG, R3, a `[[struct]]` can also be an input: each field has
+    `to`, the input of the operation that takes it, `type` may be `u64`, and
+    the `ptr` is `in`. The monitor reads the whole structure before the
+    request. A structure is an input or an output, and never both.
   - **E2.** `length = { field, rule, source, … }` en la estructura: el
     primer campo, `u16` o `u32`, es la longitud que da y recibe el
     llamador, y el `ptr` es `inout`. La regla `truncate` (con `over`) es

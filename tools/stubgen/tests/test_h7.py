@@ -62,7 +62,7 @@ class Constantes(unittest.TestCase):
         # Spec H7, R3 (D-294, 3): the map of DOSCALLS has constants of its own;
         # since Spec H7b (R2), os2proc too (the actions of os2proc.exception).
         self.assertEqual([n for n in t["(include)"] if n.endswith("_const.h")],
-                         ["gen_doscalls_const.h", "gen_objref_const.h", "gen_os2proc_const.h"])
+                         ["gen_doscalls_const.h", "gen_files_const.h", "gen_objref_const.h", "gen_os2proc_const.h"])
 
     def test_duplicada(self):
         codigo, err, _ = generar((OBJREF, 'name = "OPEN_REPLACE"', 'name = "OPEN_EXISTING"'))

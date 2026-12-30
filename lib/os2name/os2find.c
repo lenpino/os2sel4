@@ -1,6 +1,8 @@
 /* Search handles of DosFindFirst, DosFindNext and DosFindClose (Spec H10, H10b). See os2find.h. */
 
+#include "gen_files_const.h"
 #include "os2find.h"
+#include "os2stat.h"
 
 static char upper(char c)
 {
@@ -91,16 +93,12 @@ uint32_t os2find_open_count(const struct os2find_table *t)
     return n;
 }
 
-static void put16(uint8_t *b, uint32_t v)
+static void put32(uint8_t *b, uint32_t v)
 {
     b[0] = (uint8_t)v;
     b[1] = (uint8_t)(v >> 8);
-}
-
-static void put32(uint8_t *b, uint32_t v)
-{
-    put16(b, v);
-    put16(b + 2, v >> 16);
+    b[2] = (uint8_t)(v >> 16);
+    b[3] = (uint8_t)(v >> 24);
 }
 
 /* The FILEFINDBUF3 record of e at b: its size, a multiple of 4 bytes. */
@@ -117,11 +115,10 @@ static void record(uint8_t *b, uint32_t size, const struct os2find_entry *e)
         b[i] = 0;
     put32(b, size);   /* oNextEntryOffset; the last one is set to 0 by fill */
     /* Creation and last access: 0, because files gives only the last write (inferred). */
-    put16(b + 12, e->date);
-    put16(b + 14, e->time);
-    put32(b + 16, e->size > 0xFFFFFFFFu ? 0xFFFFFFFFu : (uint32_t)e->size);
-    put32(b + 20, e->allocated > 0xFFFFFFFFu ? 0xFFFFFFFFu : (uint32_t)e->allocated);
-    put32(b + 24, e->attr);
+    put32(b + 12, os2stat_time(e->valid & GEN_FILES_VALID_WRITTEN, (uint32_t)(e->written >> 32), (uint32_t)e->written));
+    put32(b + 16, os2stat_size((uint32_t)(e->size >> 32), (uint32_t)e->size));
+    put32(b + 20, os2stat_size((uint32_t)(e->allocated >> 32), (uint32_t)e->allocated));
+    put32(b + 24, os2stat_attrs(e->attr));
     b[28] = (uint8_t)e->name_len;
     for (i = 0; i < e->name_len; i++)
         b[OS2FIND_RECORD_NAME + i] = (uint8_t)e->name[i];
@@ -145,7 +142,7 @@ static uint32_t fill(struct os2find_search *s, const struct os2find_ops *ops, ui
         room = cap;
     while (*count < max) {
         next = s->cursor;
-        if ((r = ops->list(ops->ctx, s->dir, s->dlen, &next, &e, end)) != 0) {
+        if ((r = ops->list(ops->ctx, s->hold, &next, &e, end)) != 0) {
             if (*count == 0)
                 return r;
             *end = 0;
@@ -155,7 +152,7 @@ static uint32_t fill(struct os2find_search *s, const struct os2find_ops *ops, ui
             break;
         if (e.name_len > OS2FIND_NAME_MAX)
             e.name_len = OS2FIND_NAME_MAX;   /* not reached: files gives at most 255 bytes */
-        if (!os2find_attrs(s->attr, e.attr) || !os2find_match(s->pat, s->plen, e.name, e.name_len)) {
+        if (!os2find_attrs(s->attr, os2stat_attrs(e.attr)) || !os2find_match(s->pat, s->plen, e.name, e.name_len)) {
             s->cursor = next;
             continue;
         }
@@ -196,23 +193,26 @@ uint32_t os2find_first(struct os2find_table *t, const struct os2find_ops *ops, c
     } else {
         return OS2FIND_ERROR_INVALID_HANDLE;   /* inferred: a handle of the program is not reused */
     }
-    if (dlen > OS2FIND_DIR_MAX || plen > OS2FIND_NAME_MAX)
-        return OS2FIND_ERROR_NO_MORE_FILES;    /* not reached: the resolver bounds both */
+    if (plen > OS2FIND_NAME_MAX)
+        return OS2FIND_ERROR_NO_MORE_FILES;    /* not reached: the resolver bounds it */
     s = &t->s[k];
+    if (s->used)
+        ops->release(ops->ctx, s->hold);
     s->used = 0;
+    if ((r = ops->hold(ops->ctx, dir, dlen, &s->hold)) != 0)
+        return r;
     s->attr = attr;
     s->cursor = 0;
-    s->dlen = dlen;
     s->plen = plen;
-    for (i = 0; i < dlen; i++)
-        s->dir[i] = dir[i];
     for (i = 0; i < plen; i++)
         s->pat[i] = pat[i];
     r = fill(s, ops, room, max, out, cap, out_len, count, &end);
     if (r == 0 && *count == 0)
         r = OS2FIND_ERROR_NO_MORE_FILES;
-    if (r != 0)
+    if (r != 0) {
+        ops->release(ops->ctx, s->hold);
         return r;   /* cp1.inf, toc:507 to toc:517: no handle after a failure */
+    }
     s->used = 1;
     *hdir = k + 1u;
     return 0;
@@ -237,12 +237,13 @@ uint32_t os2find_next(struct os2find_table *t, const struct os2find_ops *ops, ui
     return r == 0 && *count == 0 ? OS2FIND_ERROR_NO_MORE_FILES : r;
 }
 
-uint32_t os2find_close(struct os2find_table *t, uint32_t hdir)
+uint32_t os2find_close(struct os2find_table *t, const struct os2find_ops *ops, uint32_t hdir)
 {
     struct os2find_search *s = search(t, hdir);
 
     if (s == 0)
         return OS2FIND_ERROR_INVALID_HANDLE;
+    ops->release(ops->ctx, s->hold);
     s->used = 0;
     return 0;
 }

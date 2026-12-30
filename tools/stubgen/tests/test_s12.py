@@ -244,8 +244,9 @@ class DosOpenEnElMapa(unittest.TestCase):
         # D-124: the HFILE is the index of the handle; the action is copied.
         self.assertIn("o_phf = os_handle_index(os_handle(rep.w[1]));", self.f)
         self.assertIn("o_pulAction = (uint32_t)rep.w[2];", self.f)
-        # ulAttribute (a[4]) is ignored.
-        self.assertNotIn("a[4]", self.f)
+        # ulAttribute (a[4]) only gives the attributes that refuse a replacement (D-352, 12).
+        self.assertEqual(self.f.count("a[4]"), 1)
+        self.assertIn("if (!gen_monitor_replace_refusal(a[4], &w_refuse_attrs))", self.f)
 
 
 class ComprobacionYHandle(unittest.TestCase):
@@ -319,6 +320,7 @@ params = [
   {{ name = "cb", type = "u32", to = "cbfile" }},
   {{ name = "fl", type = "u32", to = "disposition" }},
   {{ name = "mo", type = "u32", to = "mode" }},
+  {{ name = "re", type = "u32", to = "refuse_attrs" }},
   {{ name = "at", type = "u32", to = "attrs" }},
 ]
 
