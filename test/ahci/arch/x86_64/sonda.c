@@ -1,25 +1,35 @@
 /*
- * AHCI probe (Spec SB, 4.3; D-354): a standalone root task, without servers,
- * that records on COM2 whether an AHCI controller can be used from seL4. It
- * is not a driver. This version has the two steps of SB1:
+ * AHCI probe (Spec SB, 4.3 to 4.5; D-354): a standalone root task, without
+ * servers, that records on COM2 whether an AHCI controller can be used from
+ * seL4, and at what cost. It is not a driver. Its steps are those of the spec:
  *
- *   1. Find: the controller by its class code on the PCI bus, its BAR5, the
- *      device Untyped that covers it, the interrupt line and pin, the
- *      capabilities (MSI included) and the global registers.
- *   2. Prepare: the state left by the boot, the handoff from the BIOS if it
- *      applies, AHCI enabled, every port idle, the port with a disk started,
- *      and IDENTIFY DEVICE twice, by polling, over DMA. At the end the port
- *      and the bus master are off again.
+ *   1. Find: the controller, its BAR5, its interrupt and its capabilities.
+ *   2. Prepare: handoff from the BIOS, every port idle, the port with a disk
+ *      started, and IDENTIFY DEVICE twice.
+ *   3. Transfer: reads, writes and FLUSH CACHE EXT of four sizes, by polling.
+ *   4. Interrupt: the same with one MSI message.
+ *   5. Processor: what a thread of lower priority can count while this one
+ *      reads and writes 65 536 bytes again and again.
+ *   6. Copy: between the DMA buffer and normal memory.
+ *   7. Error: a read past the end, its record, the recovery and a good read.
+ *   8. Stop and reset: late writes after stopping the port or resetting the
+ *      controller with a large read in progress.
+ *   9. Close: port, MSI and bus master off.
  *
  * Safety (Spec SB, 4.4): there is no IOMMU, so a wrong address could overwrite
  * any memory. All the memory given to the device is one contiguous pool of
- * this task, with a guard frame on each side. issue() is the only function
- * that starts a command, and it calls dma_check() first. The only command is
- * IDENTIFY DEVICE: nothing of the disk is read as data nor written.
+ * this task, with a guard frame on each side. start() is the only function
+ * that starts a command: it calls dma_check() first, and refuses a write
+ * outside the range of write_allowed().
  *
- * Every line starts with «AHCI ». No time is printed: SB1 in QEMU without
- * acceleration is functional only. The pages of every value are in
- * docs/fuentes.md, «AHCI probe».
+ * Attribution of the interrupt (D-326): before every command nothing may be
+ * pending; with the interrupt enabled in the port, the notification must arrive
+ * with its badge; the cause is read and cleared, and the handler acknowledged;
+ * with it disabled (negative control, every command by polling) no
+ * notification may arrive. The counters are in «AHCI irq resumen».
+ *
+ * Every line starts with «AHCI ». Times are of the time stamp counter, in ns.
+ * The pages of every value are in docs/fuentes.md, «AHCI probe».
  */
 
 #include <sel4/sel4.h>
@@ -53,6 +63,16 @@
 #define STATUS_CAP_LIST (1u << 20)
 #define CLASS_AHCI 0x010601u
 #define CAP_ID_MSI 0x05u
+#define MSI_ENABLE (1u << 16)          /* message control is in 31:16 */
+#define MSI_ENABLED_MESSAGES (7u << 20)
+#define MSI_WIDE (1u << 23)
+#define MSI_ADDRESS 0xFEE00000u        /* destination in 19:12 */
+
+/* seL4 numbers the interrupts of the user from 0; number n is the vector
+ * n + 30h of the processor (docs/fuentes.md). */
+#define MSI_IRQ 16u
+#define MSI_VECTOR (MSI_IRQ + 0x30u)
+#define MSI_BADGE 0xA5u
 
 /* ------------------------------------------------------------------ */
 /* Output */
@@ -131,6 +151,11 @@ static void tsc_init(void)
     }
     if (tsc_mhz == 0)
         stop("sin frecuencia del TSC: no hay limite para las esperas");
+}
+
+static uint64_t ns(uint64_t cycles)
+{
+    return cycles * 1000u / tsc_mhz;
 }
 
 static uint64_t deadline(uint32_t ms)
@@ -350,6 +375,8 @@ static unsigned pci_scan(struct pci_fn *ahci)
     return found;
 }
 
+static unsigned msi_cap; /* offset of the MSI capability, or 0 */
+
 static void pci_capabilities(struct pci_fn f)
 {
     unsigned ptr, left = 48, msi = 0; /* at most 48 capabilities of 4 bytes above 40h */
@@ -365,6 +392,7 @@ static void pci_capabilities(struct pci_fn f)
             uint32_t c = v >> 16;
 
             msi = 1;
+            msi_cap = ptr;
             field_dec("msi_activa", c & 1u);
             field_dec("mensajes", 1u << ((c >> 1) & 7u));
             field_dec("direccion_64", (c >> 7) & 1u);
@@ -378,17 +406,23 @@ static void pci_capabilities(struct pci_fn f)
 }
 
 /* ------------------------------------------------------------------ */
-/* The pool: guard, control, table, data, guard */
+/* The pool: guard, list and received FIS, command table, data, guard */
 
 #define FRAME 0x1000ul
-#define POOL_FRAMES 5u
+#define DATA_BYTES 0x10000ul
+#define PIECE 0x1000u        /* bytes of each descriptor */
+#define PRDS_ROOM 4096u      /* 16 MB in pieces of 4 KB (step 8) */
+#define TABLE_FRAMES 17ul
 #define OFF_CONTROL (1u * FRAME)
 #define OFF_FIS (OFF_CONTROL + LIST_SIZE)
 #define OFF_TABLE (2u * FRAME)
-#define OFF_DATA (3u * FRAME)
-#define OFF_GUARD2 (4u * FRAME)
+#define OFF_DATA (OFF_TABLE + TABLE_FRAMES * FRAME)
+#define OFF_GUARD2 (OFF_DATA + DATA_BYTES)
+#define POOL_FRAMES (OFF_GUARD2 / FRAME + 1u)
 #define GUARD_BYTE 0xC3u
 #define DATA_BYTE 0xA5u
+
+_Static_assert(TABLE_PRDT + PRDS_ROOM * sizeof(struct ahci_prd) <= TABLE_FRAMES * FRAME, "command table");
 
 static volatile uint8_t *const pool_v = (volatile uint8_t *)POOL_VADDR;
 static uint64_t pool_p;
@@ -431,7 +465,7 @@ static void pool_init(void)
     pool.data_size = OFF_GUARD2 - OFF_DATA;
     fill(0, FRAME, GUARD_BYTE);
     fill(OFF_CONTROL, OFF_DATA - OFF_CONTROL, 0);
-    fill(OFF_DATA, FRAME, DATA_BYTE);
+    fill(OFF_DATA, DATA_BYTES, DATA_BYTE);
     fill(OFF_GUARD2, FRAME, GUARD_BYTE);
     puts_("AHCI pool");
     field_hex("paddr", pool_p);
@@ -526,7 +560,7 @@ static void find(struct pci_fn *f)
     if (frame == 0)
         stop("ningun untyped de dispositivo cubre BAR5");
     map(frame, REGS_VADDR, 1);
-    /* Access to the registers, and no interrupt by the line: SB1 polls. */
+    /* Access to the registers, and no interrupt by the line. */
     pci_command(*f, COMMAND_MEMORY | COMMAND_NO_INTX, 0);
 }
 
@@ -567,125 +601,225 @@ static void bios_handoff(void)
     puts_("\n");
 }
 
-/* Stops the two DMA engines of the port, in the order of 10.1.2 and 10.3. */
-static int port_stop(unsigned n)
+/* Stops the two DMA engines of the port, in the order of 10.1.2 and 10.3:
+ * first the one of the commands, and then the one of the received FISes. */
+static int port_stop_commands(unsigned n)
 {
     uint32_t reg = px(n, PX_CMD);
 
     wr(reg, rd(reg) & ~CMD_ST);
-    if (wait_reg(reg, CMD_CR, 0, 500) != 0)
-        return -1;
+    return wait_reg(reg, CMD_CR, 0, 500);
+}
+
+static int port_stop_fis(unsigned n)
+{
+    uint32_t reg = px(n, PX_CMD);
+
     wr(reg, rd(reg) & ~CMD_FRE);
     return wait_reg(reg, CMD_FR, 0, 500);
 }
 
-static void port_start(unsigned n)
+static int port_stop(unsigned n)
 {
-    uint32_t cmd = px(n, PX_CMD);
+    return port_stop_commands(n) != 0 ? -1 : port_stop_fis(n);
+}
+
+static unsigned port;         /* the port of the disk */
+static uint64_t disk_sectors;
+static int in_use;            /* slot 0 has a command that was not seen to end */
+
+/* Starts the port of the disk, which is stopped, over the memory of the pool.
+ * The addresses are read back once, here: nothing else writes them. */
+static void port_start(void)
+{
+    uint32_t cmd = px(port, PX_CMD);
     uint64_t list = pool_p + OFF_CONTROL, area = pool_p + OFF_FIS;
 
     if (!pool.wide && area + FIS_AREA_SIZE - 1 > 0xFFFFFFFFull)
         stop("el pool esta sobre 4 GB y el controlador es de 32 bits");
-    wr(px(n, PX_IE), 0);
-    wr(px(n, PX_CLB), (uint32_t)list);
-    wr(px(n, PX_FB), (uint32_t)area);
+    wr(px(port, PX_IE), 0);
+    wr(px(port, PX_CLB), (uint32_t)list);
+    wr(px(port, PX_FB), (uint32_t)area);
     if (pool.wide) {
-        wr(px(n, PX_CLBU), (uint32_t)(list >> 32));
-        wr(px(n, PX_FBU), (uint32_t)(area >> 32));
+        wr(px(port, PX_CLBU), (uint32_t)(list >> 32));
+        wr(px(port, PX_FBU), (uint32_t)(area >> 32));
     }
+    if (((uint64_t)(pool.wide ? rd(px(port, PX_CLBU)) : 0) << 32 | rd(px(port, PX_CLB))) != list ||
+        ((uint64_t)(pool.wide ? rd(px(port, PX_FBU)) : 0) << 32 | rd(px(port, PX_FB))) != area)
+        stop("el puerto no conserva las direcciones");
     wr(cmd, rd(cmd) | CMD_FRE);
     if (wait_reg(cmd, CMD_FR, CMD_FR, 500) != 0)
         stop("la recepcion de FIS no arranco");
-    wr(px(n, PX_SERR), 0xFFFFFFFFu);
-    wr(px(n, PX_IS), 0xFFFFFFFFu);
-    wr(HBA_IS, 1u << n);
-    if (wait_reg(px(n, PX_TFD), TFD_BSY | TFD_DRQ, 0, 2000) != 0)
+    wr(px(port, PX_SERR), 0xFFFFFFFFu);
+    wr(px(port, PX_IS), 0xFFFFFFFFu);
+    wr(HBA_IS, 1u << port);
+    if (wait_reg(px(port, PX_SSTS), 0xFu, DET_READY, 2000) != 0)
+        stop("el puerto no recupero el enlace");
+    if (wait_reg(px(port, PX_TFD), TFD_BSY | TFD_DRQ, 0, 2000) != 0)
         stop("el disco sigue ocupado");
-    if (SSTS_DET(rd(px(n, PX_SSTS))) != DET_READY || (rd(cmd) & CMD_CR))
+    if (rd(cmd) & CMD_CR)
         stop("el puerto no esta listo para arrancar");
     wr(cmd, rd(cmd) | CMD_ST);
     if (wait_reg(cmd, CMD_CR, CMD_CR, 500) != 0)
         stop("la lista de comandos no arranco");
-    print_port("arrancado", n);
+    if ((rd(px(port, PX_CI)) | rd(px(port, PX_SACT))) != 0)
+        stop("el puerto arranco con ordenes pendientes");
+    in_use = 0;
 }
 
-/* Issues the command already built in slot 0 and waits for its end by
- * polling. It is the only function that writes PxCI, and it checks before
- * every address and length that the device will use, as the port has them. */
-static int issue(unsigned n)
+/* ------------------------------------------------------------------ */
+/* The interrupt, and the end of a command */
+
+static seL4_CPtr msi_irq, msi_ntfn;
+
+static struct {
+    uint64_t with, received, other_badge, early; /* interrupt enabled; early: no command had ended */
+    uint64_t without, after;                     /* disabled: a notification arrived (must be 0) */
+    uint64_t pending;                            /* before a command (must be 0) */
+} irq;
+
+static seL4_Word poll_irq(void)
 {
-    volatile struct ahci_header *hv = (volatile struct ahci_header *)(POOL_VADDR + OFF_CONTROL);
-    volatile struct ahci_prd *pv = (volatile struct ahci_prd *)(POOL_VADDR + OFF_TABLE + TABLE_PRDT);
-    struct ahci_header h = {.dw0 = hv->dw0, .table = hv->table, .table_hi = hv->table_hi};
-    struct ahci_prd prd = {pv->addr, pv->addr_hi, pv->reserved, pv->count};
-    uint64_t list = (uint64_t)(pool.wide ? rd(px(n, PX_CLBU)) : 0) << 32 | rd(px(n, PX_CLB));
-    uint64_t area = (uint64_t)(pool.wide ? rd(px(n, PX_FBU)) : 0) << 32 | rd(px(n, PX_FB));
-    enum dma_result r = dma_check(&pool, list, area, &h, &prd, 1);
-    uint64_t end;
+    seL4_Word badge = 0;
+
+    seL4_Poll(msi_ntfn, &badge);
+    return badge;
+}
+
+/* One command, already built in slot 0. It is the only function that writes
+ * PxCI, and it checks before every address that the device will use. */
+static void start(const struct ahci_request *q)
+{
+    const struct ahci_header *h = (const struct ahci_header *)(POOL_VADDR + OFF_CONTROL);
+    const struct ahci_prd *prds = (const struct ahci_prd *)(POOL_VADDR + OFF_TABLE + TABLE_PRDT);
+
+    if (dma_check(&pool, pool_p + OFF_CONTROL, pool_p + OFF_FIS, h, prds, PRDS_ROOM) != DMA_OK)
+        stop("direccion de DMA fuera del pool: el comando no se emitio");
+    if (((h->dw0 & HEADER_WRITE) != 0) != (q->command == ATA_WRITE_DMA_EXT) ||
+        (q->command == ATA_WRITE_DMA_EXT && !write_allowed(q->lba, q->sectors)))
+        stop("escritura fuera del rango de la sonda: el comando no se emitio");
+    if (in_use)
+        stop("la ranura 0 esta ocupada");
+    in_use = 1;
+    __asm__ volatile("mfence" : : : "memory");
+    wr(px(port, PX_CI), 1u);
+}
+
+static void build(const struct ahci_request *q)
+{
+    if (ahci_build(q, (struct ahci_header *)(POOL_VADDR + OFF_CONTROL), (uint32_t *)(POOL_VADDR + OFF_TABLE),
+                   (struct ahci_prd *)(POOL_VADDR + OFF_TABLE + TABLE_PRDT), PRDS_ROOM, pool_p + OFF_TABLE) != 0)
+        stop("orden no valida");
+}
+
+/* Waits until the command ends or fails, and clears its cause: PxIS first and
+ * IS second. Returns PxIS, or 0 if there was no answer. */
+static uint32_t finish(int by_irq)
+{
+    uint64_t end = deadline(10000);
     uint32_t is;
 
-    puts_("AHCI comprobacion_dma");
-    field_dec("resultado", (uint64_t)r);
-    field_hex("lista", list);
-    field_hex("fis", area);
-    field_hex("tabla", (uint64_t)h.table_hi << 32 | h.table);
-    field_hex("datos", (uint64_t)prd.addr_hi << 32 | prd.addr);
-    field_dec("bytes", (uint64_t)(prd.count & (PRD_MAX_BYTES - 1u)) + 1u);
-    puts_("\n");
-    if (r != DMA_OK)
-        stop("direccion de DMA fuera del pool: el comando no se emitio");
-    if ((rd(px(n, PX_CI)) | rd(px(n, PX_SACT))) & 1u)
-        stop("la ranura 0 esta ocupada");
-    __asm__ volatile("mfence" : : : "memory");
-    wr(px(n, PX_CI), 1u);
-    end = deadline(5000);
     for (;;) {
-        is = rd(px(n, PX_IS));
-        if (is & (IS_FATAL | IS_OVERFLOW))
+        if (by_irq) {
+            seL4_Word badge = 0;
+
+            seL4_Wait(msi_ntfn, &badge);
+            if (badge == MSI_BADGE)
+                irq.received++;
+            else
+                irq.other_badge++;
+        }
+        is = rd(px(port, PX_IS));
+        if ((is & IS_FAILED) || (is != 0 && !(rd(px(port, PX_CI)) & 1u)))
             break;
-        if (!(rd(px(n, PX_CI)) & 1u))
-            break;
-        if (tsc() > end) {
-            print_port("sin_respuesta", n);
-            return -1;
+        if (by_irq) {
+            irq.early++;
+            wr(px(port, PX_IS), is);
+            wr(HBA_IS, 1u << port);
+            seL4_IRQHandler_Ack(msi_irq);
+        } else if (tsc() > end) {
+            /* A controller may end a command without any bit of PxIS. */
+            print_port("sin_respuesta", port);
+            return 0;
         }
     }
-    is = rd(px(n, PX_IS));
-    print_port("comando", n);
-    wr(px(n, PX_IS), is);
-    wr(HBA_IS, 1u << n);
-    return (is & (IS_FATAL | IS_OVERFLOW)) || (rd(px(n, PX_CI)) & 1u) || (rd(px(n, PX_TFD)) & (TFD_BSY | TFD_DRQ | TFD_ERR))
-               ? -1
-               : 0;
+    wr(px(port, PX_IS), is);
+    wr(HBA_IS, 1u << port);
+    if (by_irq)
+        seL4_IRQHandler_Ack(msi_irq);
+    if (!(is & IS_FAILED))
+        in_use = 0;
+    __asm__ volatile("lfence" : : : "memory");
+    return is;
 }
 
-static void identify(unsigned n, uint16_t *words)
+/* One whole command: its construction, its checks, the wait and the clearing
+ * of its cause are in *cycles. Returns PxIS, or 0 without an answer. */
+static uint32_t run(const struct ahci_request *q, int by_irq, uint64_t *cycles)
 {
-    volatile struct ahci_header *h = (volatile struct ahci_header *)(POOL_VADDR + OFF_CONTROL);
-    volatile uint32_t *fis = (volatile uint32_t *)(POOL_VADDR + OFF_TABLE);
-    volatile struct ahci_prd *prd = (volatile struct ahci_prd *)(POOL_VADDR + OFF_TABLE + TABLE_PRDT);
-    uint64_t table = pool_p + OFF_TABLE, data = pool_p + OFF_DATA;
-    unsigned i;
+    uint64_t t0 = tsc();
+    uint32_t is;
 
-    fill(OFF_DATA, FRAME, DATA_BYTE);
-    fill(OFF_TABLE, FRAME, 0);
-    fis[0] = FIS_H2D | FIS_C << 8 | ATA_IDENTIFY << 16;
-    prd->addr = (uint32_t)data;
-    prd->addr_hi = (uint32_t)(data >> 32);
-    prd->count = SECTOR_BYTES - 1u;
-    h->dw0 = 1u << 16 | FIS_H2D_DWORDS;
-    h->bytes = 0;
-    h->table = (uint32_t)table;
-    h->table_hi = (uint32_t)(table >> 32);
-    if (issue(n) != 0)
+    build(q);
+    start(q);
+    is = finish(by_irq);
+    *cycles = tsc() - t0;
+    return is;
+}
+
+/* run() with the checks of the interrupt around it (D-326). */
+static uint32_t run_checked(const struct ahci_request *q, int by_irq, uint64_t *cycles)
+{
+    uint32_t is;
+
+    if (poll_irq() != 0)
+        irq.pending++;
+    if (by_irq)
+        irq.with++;
+    is = run(q, by_irq, cycles);
+    if (!by_irq) {
+        irq.without++;
+        sleep_ms(1);
+        if (poll_irq() != 0) {
+            irq.after++;
+            seL4_IRQHandler_Ack(msi_irq);
+        }
+    }
+    return is;
+}
+
+static int good(uint32_t is)
+{
+    return is != 0 && !(is & IS_FAILED) && !(rd(px(port, PX_TFD)) & (TFD_BSY | TFD_DRQ | TFD_ERR));
+}
+
+static void interrupts(int on)
+{
+    wr(px(port, PX_IE), on ? IS_END | IS_FAILED : 0);
+}
+
+static void identify(uint16_t *words)
+{
+    const struct ahci_request q = {ATA_IDENTIFY, 0, 0, 1, pool_p + OFF_DATA, PIECE, 0};
+    volatile uint32_t *fis = (volatile uint32_t *)(POOL_VADDR + OFF_TABLE);
+    unsigned i;
+    uint32_t is;
+
+    fill(OFF_DATA, DATA_BYTES, DATA_BYTE);
+    build(&q);
+    fis[1] = 0; /* neither address nor count */
+    fis[3] = 0;
+    start(&q);
+    is = finish(0);
+    puts_("AHCI identify");
+    field_hex("is", is);
+    field_dec("bytes_transferidos", *(volatile uint32_t *)(POOL_VADDR + OFF_CONTROL + 4u));
+    field_dec("bytes_distintos_tras_512", different(OFF_DATA + SECTOR_BYTES, DATA_BYTES - SECTOR_BYTES, DATA_BYTE));
+    puts_("\n");
+    if (!good(is))
         stop("IDENTIFY fallo");
-    __asm__ volatile("lfence" : : : "memory");
     for (i = 0; i < SECTOR_BYTES / 2; i++)
         words[i] = (uint16_t)(pool_v[OFF_DATA + 2 * i] | pool_v[OFF_DATA + 2 * i + 1] << 8);
-    puts_("AHCI identify");
-    field_dec("bytes_transferidos", h->bytes);
-    field_dec("bytes_distintos_tras_512", different(OFF_DATA + SECTOR_BYTES, FRAME - SECTOR_BYTES, DATA_BYTE));
-    puts_("\n");
 }
 
 static void print_words(const uint16_t *w)
@@ -753,11 +887,13 @@ static void prepare(struct pci_fn f)
     if (disk < 0)
         stop("ningun puerto tiene un disco");
     master_on(f);
-    port_start((unsigned)disk);
+    port = (unsigned)disk;
+    port_start();
+    print_port("arrancado", port);
     guards("arranque");
-    identify((unsigned)disk, first);
+    identify(first);
     guards("identify_1");
-    identify((unsigned)disk, second);
+    identify(second);
     guards("identify_2");
     for (i = 0; i < SECTOR_BYTES / 2; i++)
         diff += first[i] != second[i];
@@ -766,9 +902,574 @@ static void prepare(struct pci_fn f)
     field_dec("palabras_distintas", diff);
     puts_("\n");
     print_words(first);
-    if (port_stop((unsigned)disk) != 0)
-        stop("el puerto no se detuvo al cerrar");
-    print_port("cierre", (unsigned)disk);
+    if ((first[ID_WORD_COMMANDS] & ID_EXT) != ID_EXT)
+        stop("el disco no tiene los comandos de 48 bits");
+    disk_sectors = first[100] | (uint64_t)first[101] << 16 | (uint64_t)first[102] << 32 | (uint64_t)first[103] << 48;
+}
+
+/* The interrupt of the controller: one MSI message, to this processor. */
+static void msi_init(struct pci_fn f)
+{
+    uint32_t a = 1, b, c, d, control;
+    seL4_CPtr minted;
+
+    if (msi_cap == 0)
+        stop("sin MSI: esta sonda no tiene la linea de interrupcion");
+    __asm__ volatile("cpuid" : "+a"(a), "=b"(b), "=c"(c), "=d"(d));
+    msi_irq = new_slots(1);
+    if (seL4_IRQControl_GetMSI(seL4_CapIRQControl, seL4_CapInitThreadCNode, msi_irq, DEPTH, f.bus, f.dev, f.fn, 0,
+                               MSI_IRQ) != seL4_NoError)
+        stop("IRQ de MSI");
+    msi_ntfn = ram_objects(seL4_NotificationObject, 1);
+    minted = new_slots(1);
+    if (seL4_CNode_Mint(seL4_CapInitThreadCNode, minted, DEPTH, seL4_CapInitThreadCNode, msi_ntfn, DEPTH,
+                        seL4_AllRights, MSI_BADGE) != seL4_NoError ||
+        seL4_IRQHandler_SetNotification(msi_irq, minted) != seL4_NoError ||
+        seL4_IRQHandler_Ack(msi_irq) != seL4_NoError)
+        stop("notificacion de MSI");
+    control = pci_read(f, (uint8_t)msi_cap) & ~(MSI_ENABLE | MSI_ENABLED_MESSAGES);
+    pci_write(f, (uint8_t)msi_cap, control);
+    pci_write(f, (uint8_t)(msi_cap + 4u), MSI_ADDRESS | (b >> 24) << 12);
+    if (control & MSI_WIDE)
+        pci_write(f, (uint8_t)(msi_cap + 8u), 0);
+    pci_write(f, (uint8_t)(msi_cap + (control & MSI_WIDE ? 0xCu : 8u)), MSI_VECTOR);
+    pci_write(f, (uint8_t)msi_cap, control | MSI_ENABLE);
+    puts_("AHCI msi preparada");
+    field_hex("vector", MSI_VECTOR);
+    field_dec("destino", b >> 24);
+    field_hex("control", pci_read(f, (uint8_t)msi_cap) >> 16);
+    field_hex("badge", MSI_BADGE);
+    puts_("\n");
+    interrupts(0);
+    wr(HBA_GHC, rd(HBA_GHC) | GHC_IE);
+}
+
+static void print_irq(void)
+{
+    puts_("AHCI irq resumen");
+    field_dec("con_irq", irq.with);
+    field_dec("recibidas", irq.received);
+    field_dec("badge_otro", irq.other_badge);
+    field_dec("sin_fin", irq.early);
+    field_dec("sin_irq", irq.without);
+    field_dec("negativas_con", irq.after);
+    field_dec("pendientes", irq.pending);
+    puts_("\n");
+}
+
+/* ------------------------------------------------------------------ */
+/* 3 and 4. Transfers */
+
+#define REPEAT 64u
+#define N_SIZES 4u
+static const uint32_t sizes[N_SIZES] = {512, 4096, 16384, 65536};
+
+/* Sources of the pattern of the writes. */
+#define SOURCE_POLL 1u
+#define SOURCE_IRQ 2u
+#define SOURCE_PROCESSOR 3u
+
+/* First sector of the writes of a size; the layout is in scripts/ahci_imagen.py. */
+static uint32_t write_base(int by_irq, unsigned size)
+{
+    uint32_t lba = LBA_WRITE + (by_irq ? 12288u : 0);
+    unsigned k;
+
+    for (k = 0; k < size; k++)
+        lba += REPEAT * (sizes[k] / SECTOR_BYTES);
+    return lba;
+}
+
+static void fill_pattern(uint32_t lba, uint32_t bytes, unsigned source)
+{
+    uint32_t i;
+
+    for (i = 0; i < bytes; i++)
+        pool_v[OFF_DATA + i] = pattern(lba + i / SECTOR_BYTES, i % SECTOR_BYTES, source);
+}
+
+static unsigned different_pattern(uint32_t lba, uint32_t bytes, unsigned source)
+{
+    uint32_t i;
+    unsigned d = 0;
+
+    for (i = 0; i < bytes; i++)
+        d += pool_v[OFF_DATA + i] != pattern(lba + i / SECTOR_BYTES, i % SECTOR_BYTES, source);
+    return d;
+}
+
+static struct ahci_request transfer(int write, uint32_t lba, uint32_t bytes)
+{
+    struct ahci_request q = {write ? ATA_WRITE_DMA_EXT : ATA_READ_DMA_EXT, write, lba, bytes / SECTOR_BYTES,
+                             pool_p + OFF_DATA, PIECE, 0};
+    return q;
+}
+
+static const struct ahci_request flush_request = {.command = ATA_FLUSH_CACHE_EXT};
+
+static void print_series(const char *mode, const char *what, uint32_t bytes, const uint64_t *cycles, unsigned failed,
+                         unsigned bad)
+{
+    unsigned i;
+
+    puts_("AHCI serie modo=");
+    puts_(mode);
+    puts_(" op=");
+    puts_(what);
+    field_dec("bytes", bytes);
+    field_dec("n", REPEAT);
+    field_dec("fallos", failed);
+    field_dec("bytes_distintos", bad);
+    puts_(" ns=");
+    for (i = 0; i < REPEAT; i++) {
+        kal42_put_dec(ns(cycles[i]));
+        if (i != REPEAT - 1)
+            seL4_DebugPutChar(',');
+    }
+    puts_("\n");
+}
+
+/* Reads one transfer and checks it, and the rest of the buffer. */
+static int read_good(uint32_t lba, uint32_t bytes, unsigned source, int by_irq, uint64_t *cycles, unsigned *bad)
+{
+    struct ahci_request q = transfer(0, lba, bytes);
+    uint32_t is;
+
+    fill(OFF_DATA, DATA_BYTES, DATA_BYTE);
+    is = run_checked(&q, by_irq, cycles);
+    *bad += different_pattern(lba, bytes, source) + different(OFF_DATA + bytes, DATA_BYTES - bytes, DATA_BYTE);
+    return good(is) && *(volatile uint32_t *)(POOL_VADDR + OFF_CONTROL + 4u) == bytes;
+}
+
+static void transfers(int by_irq)
+{
+    static uint64_t w[REPEAT], fl[REPEAT], rd_[REPEAT];
+    const char *mode = by_irq ? "irq" : "sondeo";
+    unsigned source = by_irq ? SOURCE_IRQ : SOURCE_POLL, k, i;
+    uint64_t t;
+
+    interrupts(by_irq);
+    for (k = 0; k < N_SIZES; k++) {
+        uint32_t bytes = sizes[k], sectors = bytes / SECTOR_BYTES;
+        unsigned failed = 0, bad = 0;
+
+        for (i = 0; i < REPEAT; i++)
+            failed += !read_good(LBA_HOST + i * sectors, bytes, 0, by_irq, &rd_[i], &bad);
+        print_series(mode, "lectura", bytes, rd_, failed, bad);
+        failed = 0;
+        for (i = 0; i < REPEAT; i++) {
+            uint32_t lba = write_base(by_irq, k) + i * sectors;
+            struct ahci_request q = transfer(1, lba, bytes);
+
+            fill_pattern(lba, bytes, source);
+            failed += !good(run_checked(&q, by_irq, &w[i]));
+            failed += !good(run_checked(&flush_request, by_irq, &fl[i]));
+        }
+        bad = 0;
+        for (i = 0; i < REPEAT; i++)
+            failed += !read_good(write_base(by_irq, k) + i * sectors, bytes, source, by_irq, &t, &bad);
+        print_series(mode, "escritura", bytes, w, failed, bad);
+        print_series(mode, "vaciado", bytes, fl, failed, 0);
+        if (failed != 0)
+            stop("una transferencia fallo");
+    }
+    interrupts(0);
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Processor */
+
+#define COUNTER_PRIORITY 100u
+#define LOAD_MS 2000u
+#define ALONE_MS 500u
+
+static volatile uint64_t count;
+static seL4_CPtr counter_tcb;
+static uint8_t counter_stack[4096] __attribute__((aligned(16)));
+
+/* The thread of lower priority. It makes no call to seL4. */
+static void counter(void)
+{
+    for (;;)
+        count++;
+}
+
+static void counter_init(void)
+{
+    struct sel4arch_context ctx;
+
+    counter_tcb = ram_objects(seL4_TCBObject, 1);
+    /* The stack enters the function as after a call. */
+    if (seL4_TCB_Configure(counter_tcb, 0, seL4_CapInitThreadCNode, 0, seL4_CapInitThreadVSpace, 0, 0, 0) !=
+            seL4_NoError ||
+        seL4_TCB_SetPriority(counter_tcb, seL4_CapInitThreadTCB, COUNTER_PRIORITY) != seL4_NoError ||
+        sel4arch_thread_regs(&ctx, (seL4_Word)counter, (seL4_Word)(counter_stack + sizeof counter_stack - 8), 0) !=
+            seL4_NoError ||
+        sel4arch_thread_write(counter_tcb, &ctx) != seL4_NoError)
+        stop("hilo contador");
+}
+
+static void own_priority(seL4_Word priority)
+{
+    if (seL4_TCB_SetPriority(seL4_CapInitThreadTCB, seL4_CapInitThreadTCB, priority) != seL4_NoError)
+        stop("prioridad de la sonda");
+}
+
+/* Counts per ms with the processor for the counter. The probe takes its
+ * priority and yields: it runs only a moment in each round of time slices. */
+static uint64_t alone(void)
+{
+    uint64_t t0, end, c0;
+
+    own_priority(COUNTER_PRIORITY);
+    seL4_Yield();
+    c0 = count;
+    t0 = tsc();
+    end = deadline(ALONE_MS);
+    while (tsc() < end)
+        seL4_Yield();
+    c0 = count - c0;
+    t0 = tsc() - t0;
+    own_priority(seL4_MaxPrio);
+    return c0 * 1000u / (ns(t0) / 1000u);
+}
+
+/* The sector numbers of the pattern, in every sector of the buffer. */
+static unsigned wrong_tags(uint32_t lba, uint32_t sectors)
+{
+    uint32_t i;
+    unsigned d = 0;
+
+    for (i = 0; i < sectors; i++) {
+        volatile uint8_t *p = pool_v + OFF_DATA + i * SECTOR_BYTES + 10u;
+
+        d += (p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24) != lba + i;
+    }
+    return d;
+}
+
+static void load(int write, int by_irq)
+{
+    const uint32_t bytes = 65536, sectors = bytes / SECTOR_BYTES;
+    const uint32_t own = LBA_WRITE + 24576u;
+    uint64_t before, after, c0, t0, end, t, n = 0, spent;
+    uint64_t *cycles = &t;
+    unsigned failed = 0, bad = 0;
+    uint32_t lba = own;
+
+    fill(OFF_DATA, DATA_BYTES, DATA_BYTE);
+    if (write)
+        fill_pattern(own, bytes, SOURCE_PROCESSOR);
+    if (poll_irq() != 0)
+        irq.pending++;
+    before = alone();
+    interrupts(by_irq);
+    c0 = count;
+    t0 = tsc();
+    end = deadline(LOAD_MS);
+    do {
+        struct ahci_request q;
+        uint32_t is;
+
+        lba = write ? own : LBA_HOST + (uint32_t)(n % REPEAT) * sectors;
+        q = transfer(write, lba, bytes);
+        is = run(&q, by_irq, cycles);
+        failed += is == 0 || (is & IS_FAILED);
+        /* Every read is checked by its sector numbers; the last, whole. */
+        if (!write)
+            bad += wrong_tags(lba, sectors);
+        n++;
+    } while (failed == 0 && tsc() < end);
+    spent = tsc() - t0;
+    c0 = count - c0;
+    interrupts(0);
+    if (by_irq)
+        irq.with += n;
+    after = alone();
+    if (write) {
+        failed += !good(run_checked(&flush_request, 0, &t));
+        failed += !read_good(own, bytes, SOURCE_PROCESSOR, 0, &t, &bad);
+    } else {
+        bad += different_pattern(lba, bytes, 0);
+    }
+    puts_("AHCI procesador modo=");
+    puts_(by_irq ? "irq" : "sondeo");
+    puts_(write ? " op=escritura" : " op=lectura");
+    field_dec("ordenes", n);
+    field_dec("ns", ns(spent));
+    field_dec("cuenta", c0);
+    field_dec("solo_antes_por_ms", before);
+    field_dec("solo_despues_por_ms", after);
+    field_dec("fallos", failed);
+    field_dec("bytes_distintos", bad);
+    puts_("\n");
+    if (failed != 0)
+        stop("la carga fallo");
+}
+
+static void processor(void)
+{
+    if (seL4_TCB_Resume(counter_tcb) != seL4_NoError)
+        stop("hilo contador");
+    own_priority(seL4_MaxPrio);
+    load(0, 0);
+    load(1, 0);
+    load(0, 1);
+    load(1, 1);
+    seL4_TCB_Suspend(counter_tcb);
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Copy */
+
+static void copy(void *to, const void *from, uint64_t n)
+{
+    __asm__ volatile("rep movsb" : "+D"(to), "+S"(from), "+c"(n) : : "memory");
+}
+
+static void copies(void)
+{
+    static uint8_t normal[DATA_BYTES] __attribute__((aligned(4096)));
+    static uint64_t cycles[REPEAT];
+    unsigned k, i, out;
+
+    for (out = 0; out < 2; out++) {
+        for (k = 0; k < N_SIZES; k++) {
+            uint32_t j;
+            unsigned bad = 0;
+
+            for (i = 0; i < REPEAT; i++) {
+                uint64_t t0;
+
+                for (j = 0; j < sizes[k]; j++) {
+                    pool_v[OFF_DATA + j] = (uint8_t)(out ? 0 : j + i);
+                    normal[j] = (uint8_t)(out ? j + i : 0);
+                }
+                t0 = tsc();
+                if (out)
+                    copy((void *)(POOL_VADDR + OFF_DATA), normal, sizes[k]);
+                else
+                    copy(normal, (void *)(POOL_VADDR + OFF_DATA), sizes[k]);
+                cycles[i] = tsc() - t0;
+                for (j = 0; j < sizes[k]; j++)
+                    bad += (out ? pool_v[OFF_DATA + j] : normal[j]) != (uint8_t)(j + i);
+            }
+            print_series("copia", out ? "hacia_dma" : "desde_dma", sizes[k], cycles, 0, bad);
+        }
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Error, and the two resets */
+
+static void port_must_stop(void)
+{
+    if (port_stop(port) != 0)
+        stop("el puerto no se detuvo");
+}
+
+/* Port reset (10.4.2). The port is stopped. */
+static void port_reset(void)
+{
+    uint32_t sctl = px(port, PX_SCTL);
+
+    wr(sctl, (rd(sctl) & ~SCTL_DET) | SCTL_DET_RESET);
+    sleep_ms(2);
+    wr(sctl, rd(sctl) & ~SCTL_DET);
+    if (wait_reg(px(port, PX_SSTS), 0xFu, DET_READY, 2000) != 0)
+        stop("el puerto no recupero el enlace tras el reinicio");
+    wr(px(port, PX_SERR), 0xFFFFFFFFu);
+}
+
+/* Controller reset (10.4.3): it clears AHCI enable, and every port is idle.
+ * Returns 0, or -1 if it does not end in 1 s. */
+static int controller_reset(void)
+{
+    wr(HBA_GHC, GHC_AE | GHC_HR);
+    if (wait_reg(HBA_GHC, GHC_HR, 0, 1000) != 0)
+        return -1;
+    return 0;
+}
+
+static void controller_enable(void)
+{
+    uint32_t pi, n;
+
+    wr(HBA_GHC, GHC_AE);
+    pi = rd(HBA_PI);
+    for (n = 0; n < PORTS_IN_4K; n++)
+        if ((pi & (1u << n)) && (rd(px(n, PX_CMD)) & (CMD_ST | CMD_CR | CMD_FRE | CMD_FR)) && port_stop(n) != 0)
+            stop("un puerto no quedo detenido tras el reinicio");
+    if (rd(HBA_CAP) & CAP_SSS)
+        wr(px(port, PX_CMD), rd(px(port, PX_CMD)) | CMD_SUD);
+    wr(HBA_GHC, GHC_AE | GHC_IE);
+}
+
+static int known_read(void)
+{
+    uint64_t t;
+    unsigned bad = 0;
+
+    return read_good(LBA_HOST, 4096, 0, 0, &t, &bad) && bad == 0;
+}
+
+static void errors(void)
+{
+    unsigned by_irq;
+
+    for (by_irq = 0; by_irq < 2; by_irq++) {
+        struct ahci_request q = {ATA_READ_DMA_EXT, 0, disk_sectors, 1, pool_p + OFF_DATA, PIECE, 0};
+        uint64_t t;
+        uint32_t is, busy;
+
+        fill(OFF_DATA, DATA_BYTES, DATA_BYTE);
+        interrupts((int)by_irq);
+        is = run_checked(&q, (int)by_irq, &t);
+        interrupts(0);
+        puts_("AHCI error modo=");
+        puts_(by_irq ? "irq" : "sondeo");
+        field_dec("lba", disk_sectors);
+        field_hex("is", is);
+        field_hex("tfd", rd(px(port, PX_TFD)));
+        field_hex("ci", rd(px(port, PX_CI)));
+        field_hex("cmd", rd(px(port, PX_CMD)));
+        field_hex("serr", rd(px(port, PX_SERR)));
+        field_dec("bytes_transferidos", *(volatile uint32_t *)(POOL_VADDR + OFF_CONTROL + 4u));
+        field_dec("bytes_distintos", different(OFF_DATA, DATA_BYTES, DATA_BYTE));
+        /* 6.2.2.1: clear ST and wait for CR; clear PxSERR and PxIS; port
+         * reset only if the device is still busy; start. */
+        port_must_stop();
+        busy = rd(px(port, PX_TFD)) & (TFD_BSY | TFD_DRQ);
+        if (busy)
+            port_reset();
+        port_start();
+        field_dec("reinicio_de_puerto", busy != 0);
+        field_dec("lectura_posterior", known_read());
+        puts_("\n");
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. Stop and reset */
+
+#define LARGE_LBA 65536u
+#define LARGE_SECTORS 32768u
+#define LARGE_PIECE 0x4000u
+#define MARK_BYTE 0x5Au
+#define ATTEMPTS 100u
+
+enum how { NONE, PORT_STOP, CONTROLLER_RESET };
+
+/* The small buffer of 4.5 has 16 KB: QEMU 10.0.13 fails a command of 16 MB with
+ * 4096 descriptors, and accepts it with 1024. AHCI admits 65 535. */
+
+/* The part of the control memory that the device writes. The buffer is marked
+ * as soon as the procedure reports its end (PxCMD.CR or GHC.HR at 0); this part,
+ * when the reception of FISes is off too. */
+static unsigned control_changes(void)
+{
+    volatile uint32_t *bytes = (volatile uint32_t *)(POOL_VADDR + OFF_CONTROL + 4u);
+
+    return different(OFF_FIS, FIS_AREA_SIZE, MARK_BYTE) + (*bytes != 0x5A5A5A5Au);
+}
+
+static void attempt(enum how how, unsigned i, uint64_t whole)
+{
+    static const char *const name[] = {"ninguno", "puerto", "controlador"};
+    const struct ahci_request q = {ATA_READ_DMA_EXT, 0, LARGE_LBA, LARGE_SECTORS, pool_p + OFF_DATA, LARGE_PIECE, 1};
+    volatile uint32_t *bytes = (volatile uint32_t *)(POOL_VADDR + OFF_CONTROL + 4u);
+    uint64_t wait = whole * (i % 10u) / 10u, t0, t1, t2, seen, size = LARGE_PIECE;
+    void *to = (void *)(POOL_VADDR + OFF_DATA);
+    uint32_t progress, moved;
+    unsigned data, control;
+    int ended = 0;
+
+    fill(OFF_DATA, DATA_BYTES, DATA_BYTE);
+    build(&q);
+    start(&q);
+    t0 = tsc();
+    while (tsc() - t0 < wait)
+        ;
+    progress = rd(px(port, PX_CI)) & 1u;
+    seen = tsc() - t0;
+    t0 = tsc();
+    if (how == PORT_STOP)
+        ended = port_stop_commands(port);
+    else if (how == CONTROLLER_RESET)
+        ended = controller_reset();
+    t1 = tsc();
+    moved = *bytes;
+    __asm__ volatile("rep stosb" : "+D"(to), "+c"(size) : "a"(MARK_BYTE) : "memory");
+    t2 = tsc();
+    if (how == PORT_STOP && ended == 0)
+        ended = port_stop_fis(port);
+    if (how != NONE && ended == 0) {
+        fill(OFF_FIS, FIS_AREA_SIZE, MARK_BYTE);
+        *bytes = 0x5A5A5A5Au;
+    }
+    sleep_ms(100);
+    data = different(OFF_DATA, LARGE_PIECE, MARK_BYTE);
+    control = how != NONE && ended == 0 ? control_changes() : 0;
+    /* The whole buffer but the small one must not change in any case. */
+    puts_("AHCI parada proc=");
+    puts_(name[how]);
+    field_dec("i", i);
+    field_dec("en_curso", progress);
+    field_dec("espera_ns", ns(wait));
+    field_dec("vista_ns", ns(seen));
+    field_dec("paro", ended == 0);
+    field_dec("paro_ns", ns(t1 - t0));
+    field_dec("marca_ns", ns(t2 - t1));
+    field_dec("prdbc", moved);
+    field_dec("datos_cambiados", data);
+    field_dec("control_cambiado", control);
+    field_dec("resto_cambiado", different(OFF_DATA + LARGE_PIECE, DATA_BYTES - LARGE_PIECE, DATA_BYTE));
+    /* Reset, start again and read a known sector. */
+    if (how == PORT_STOP && ended == 0) {
+        port_reset();
+    } else {
+        if (controller_reset() != 0)
+            stop("el controlador no termino su reinicio");
+        controller_enable();
+    }
+    port_start();
+    field_dec("lectura_posterior", known_read());
+    puts_("\n");
+}
+
+static void stops(void)
+{
+    const struct ahci_request q = {ATA_READ_DMA_EXT, 0, LARGE_LBA, LARGE_SECTORS, pool_p + OFF_DATA, LARGE_PIECE, 1};
+    uint64_t whole = ~0ull, t;
+    unsigned i;
+
+    /* The shortest of 8 whole reads spreads the attempts along the command. */
+    for (i = 0; i < 8; i++) {
+        uint32_t is = run_checked(&q, 0, &t);
+
+        if (!good(is)) {
+            puts_("AHCI parada lectura fallida");
+            field_hex("is", is);
+            field_dec("bytes_transferidos", *(volatile uint32_t *)(POOL_VADDR + OFF_CONTROL + 4u));
+            puts_("\n");
+            print_port("lectura_grande", port);
+            stop("la lectura grande fallo");
+        }
+        if (t < whole)
+            whole = t;
+    }
+    puts_("AHCI parada lectura");
+    field_dec("bytes", (uint64_t)LARGE_SECTORS * SECTOR_BYTES);
+    field_dec("descriptores", LARGE_SECTORS * SECTOR_BYTES / LARGE_PIECE);
+    field_dec("ns", ns(whole));
+    puts_("\n");
+    /* Without any stop: it shows that the test can see a write. */
+    for (i = 0; i < 10; i++)
+        attempt(NONE, i, whole);
+    for (i = 0; i < ATTEMPTS; i++)
+        attempt(CONTROLLER_RESET, i, whole);
+    for (i = 0; i < ATTEMPTS; i++)
+        attempt(PORT_STOP, i, whole);
 }
 
 int main(void)
@@ -777,7 +1478,7 @@ int main(void)
 
     bi = sel4runtime_bootinfo();
     free_slot = bi->empty.start;
-    puts_("AHCI inicio config=" OS2SEL4_CONFIG " seL4=" OS2SEL4_KERNEL_VERSION " ronda=SB1\n");
+    puts_("AHCI inicio config=" OS2SEL4_CONFIG " seL4=" OS2SEL4_KERNEL_VERSION " ronda=SB2\n");
     tsc_init();
     ram_init();
     pci_io = new_slots(1);
@@ -787,6 +1488,27 @@ int main(void)
     find(&f);
     pool_init();
     prepare(f);
+    msi_init(f);
+    counter_init();
+    transfers(0);
+    guards("transferencia");
+    transfers(1);
+    guards("interrupcion");
+    processor();
+    guards("procesador");
+    copies();
+    guards("copia");
+    errors();
+    guards("error");
+    stops();
+    guards("parada");
+    print_irq();
+
+    wr(HBA_GHC, rd(HBA_GHC) & ~GHC_IE);
+    if (port_stop(port) != 0)
+        stop("el puerto no se detuvo al cerrar");
+    print_port("cierre", port);
+    pci_write(f, (uint8_t)msi_cap, pci_read(f, (uint8_t)msi_cap) & ~MSI_ENABLE);
     master_off();
     puts_("AHCI cierre");
     field_hex("comando", pci_read(f, PCI_COMMAND) & 0xFFFFu);

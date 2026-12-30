@@ -1,13 +1,13 @@
 # AHCI probe image (Spec SB, 4; D-354): the root task is the standalone probe
-# of arch/<arch>/sonda.c, with no servers. It records on COM2 whether the AHCI
-# controller can be found and prepared (test/ahci/README.md).
+# of arch/<arch>/sonda.c, with no servers. It records on COM2 whether an AHCI
+# controller can be used from seL4, and at what cost (test/ahci/README.md).
 
 file(STRINGS "${KERNEL_PATH}/VERSION" OS2SEL4_KERNEL_VERSION LIMIT_COUNT 1)
 os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR} AHCI_ARCH)
 
 # Named roottask so that DeclareRootserver and scripts/build.sh treat it as
 # the root task of every other image.
-add_executable(roottask ${AHCI_ARCH}/sonda.c dma.c)
+add_executable(roottask ${AHCI_ARCH}/sonda.c dma.c command.c)
 target_include_directories(roottask PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(roottask PRIVATE -Wall -Wextra -Werror)
 os2sel4_freestanding(roottask)

@@ -108,7 +108,7 @@
 #               images in out/<config>-h9/. It needs a disk image
 #               (scripts/test-h9.sh)
 #   ahci        the probe of Spec SB (section 4) as the root task, with no
-#               servers: finds and prepares an AHCI controller (test/ahci/);
+#               servers: AHCI transfers, interrupt and resets (test/ahci/);
 #               generated code in out/gen/; images in out/<config>-ahci/. It
 #               needs a disk on AHCI (scripts/test-ahci.sh). Not in
 #               scripts/ci.sh

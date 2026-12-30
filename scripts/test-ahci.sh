@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Runs the AHCI probe of Spec SB (test/ahci/), steps 1 and 2, and checks its
+# Runs the AHCI probe of Spec SB (test/ahci/), steps 1 to 9, and checks its
 # record and the disk image.
 #
 # Usage: scripts/test-ahci.sh --tcg | A | B
-#   --tcg  A without acceleration, inside the container (the early part of SB1).
+#   --tcg  A without acceleration, inside the container (functional only).
 #   A      macOS, QEMU with hvf; the disk on ich9-ahci.
 #   B      macOS, VMware Fusion; the disk on sata0:0 and the boot ISO on IDE.
 #
-# It only shows whether the steps work: no time is reported (Spec SB, 5). Needs
+# The times of --tcg are not a measurement (Spec SB, 5). Needs
 # scripts/build.sh A|B ahci. Not in scripts/ci.sh.
 #
-# The disk (out/disks/ahci-<mode>.img, scripts/h9_imagen.py base) is made again
-# before the run. The probe writes no sector: its SHA-256 must not change.
-# The run is kept in out/corridas/sb1/<date and time>-<mode>/.
+# The disk (out/disks/ahci-<mode>.img, scripts/ahci_imagen.py base) is made again
+# before the run, and every sector is checked after it.
+# The run is kept in out/corridas/sb2/<date and time>-<mode>/.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -31,21 +31,22 @@ IMG="$ROOT/out/$CONFIG-ahci"
 [ -f "$IMG/kernel.elf32" ] || die "falta out/$CONFIG-ahci; ejecute scripts/build.sh $CONFIG ahci"
 LOG="$IMG/serial.log"
 DISCO="$ROOT/out/disks/ahci-$MODO.img"
-CORRIDA="$ROOT/out/corridas/sb1/$(date +%Y-%m-%dT%H%M%S)-$MODO"
+CORRIDA="$ROOT/out/corridas/sb2/$(date +%Y-%m-%dT%H%M%S)-$MODO"
 VMRUN=${VMRUN:-"/Applications/VMware Fusion.app/Contents/Library/vmrun"}
 VMX="$IMG/vm/os2sel4.vmx"
+LIMITE=600
 mkdir -p "$CORRIDA" "${DISCO%/*}"
 sumas() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 sha() { sumas "$1" | cut -d' ' -f1; }
 
 rm -f "$DISCO" "$LOG"
-python3 "$ROOT/scripts/h9_imagen.py" base "$DISCO"
+python3 "$ROOT/scripts/ahci_imagen.py" base "$DISCO"
 ANTES=$(sha "$DISCO")
 
 # The line of the end is matched whole, so that it is complete in the log. In B
 # the lines end in CR LF.
 esperar_fin() {
-    for _ in $(seq 1 120); do
+    for _ in $(seq 1 "$LIMITE"); do
         if grep -qE '^AHCI detenida motivo=.+$' "$LOG" 2>/dev/null; then sleep 1; return 0; fi
         [ -z "${QPID:-}" ] || kill -0 "$QPID" 2>/dev/null || return 1
         sleep 1
@@ -106,12 +107,12 @@ tr -d '\r' < "$LOG" > "$CORRIDA/serial.log"
 } > "$CORRIDA/commit.txt"
 (cd "$ROOT" && sumas "out/$CONFIG-ahci/kernel.elf32" "out/$CONFIG-ahci/roottask.elf") > "$CORRIDA/sha256.txt"
 {
-    [ "$RC" = 0 ] || echo "FALLA  la sonda no terminó en 120 s"
+    [ "$RC" = 0 ] || echo "FALLA  la sonda no terminó en $LIMITE s"
     python3 -I "$ROOT/scripts/ahci_comprobar.py" "$CORRIDA/serial.log" "$DISCO" || RC=1
-    echo "== imagen de disco, SHA-256"
-    echo "antes   $ANTES"
-    echo "despues $DESPUES"
-    if [ "$ANTES" = "$DESPUES" ]; then echo "ok     la imagen no cambió"; else echo "FALLA  la imagen cambió"; RC=1; fi
+    echo "== imagen de disco"
+    echo "info   SHA-256 antes   $ANTES"
+    echo "info   SHA-256 después $DESPUES"
+    python3 "$ROOT/scripts/ahci_imagen.py" comprobar "$DISCO" || RC=1
     echo "rc=$RC"
 } > "$CORRIDA/resumen.txt" || true
 cat "$CORRIDA/resumen.txt"
