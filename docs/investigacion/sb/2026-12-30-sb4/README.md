@@ -104,6 +104,7 @@ section 1 are thousands of times larger than their limits, so this cost changes 
 | 3. The parts add up | Met: the script checks it in every call of the 90 boots |
 | 4. Integrity | Met: 0 findings in the 90 disks; the five of each case are identical |
 | 5. A verdict for each goal | Section 5 |
+| `scripts/ci.sh` | «ci: OK» over `13c406d`, on the iMac, on 30 December 2026 |
 
 - **I-8:** exactly one stop in each of the 60 boots of B, always in the idle phase, between
   11.4 and 11.7 s, of 459 to 514 ms. The corrected rule removed it in all of them. The full
