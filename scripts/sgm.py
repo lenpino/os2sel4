@@ -25,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h9a_plantilla as h9a  # noqa: E402
 import h9c  # noqa: E402
+from sparse_image import write_image  # noqa: E402
 
 OPS = {"n": "none (only the clock)", "o": "DosQueryCurrentDisk (os2)", "f": "DosSetFilePtr (files)"}
 SIZES = (1, 8, 32)
@@ -51,7 +52,7 @@ def make_disk(template, output):
             k += n
             h9c.nuevo_archivo(img, f"{op.upper()}{mb:02d}     DAT".encode(), chain, n * h9c.TAM_CLUSTER)
             print(f"sgm: {op.upper()}{mb:02d}.DAT: {n} clústeres, {chain[0]} a {chain[-1]}")
-    Path(output).write_bytes(img)
+    write_image(output, img)
     print(f"sgm: {output}: quedan {len(free) - k} libres; sha256={hashlib.sha256(img).hexdigest()}")
     return 0
 

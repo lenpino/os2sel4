@@ -53,6 +53,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h9a_plantilla as h9a  # noqa: E402
 import h10b  # noqa: E402
+from sparse_image import write_image  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 PLANTILLA = RAIZ / "test/fixtures/h9/plantilla"
@@ -165,7 +166,7 @@ def disco(salida, lleno):
         for k in range(d.tam // 32 - 2):
             d.archivo("SUBF", f"F{k:03d}", b"")
         d.archivo("", "L000.DAT", bytes((len(d.libres) - 1) * d.tam))
-        Path(salida).write_bytes(d.img)
+        write_image(salida, d.img)
         print(f"h10t: {salida} sha256={sha(d.img)} clusteres_libres={len(d.libres)}")
         return 0
     for padre, nombre in (("", "H10R1"), ("H10R1", "G1"), ("H10R1", "F"), ("H10R1\\F", "SUB"), ("H10R1", "LLENO")):
@@ -178,7 +179,7 @@ def disco(salida, lleno):
     fechar(d.img, entrada_de(d, "H10R1\\G1", "."), HORA_PUNTO)
     fechar(d.img, entrada_de(d, "H10R1\\G1", ".."), HORA_PUNTOPUNTO)
     fechar(d.img, entrada_de(d, "H10R1\\G1", "H10DA.DLL"), HORA_DLL)
-    Path(salida).write_bytes(d.img)
+    write_image(salida, d.img)
     print(f"h10t: {salida} sha256={sha(d.img)}")
     return 0
 
