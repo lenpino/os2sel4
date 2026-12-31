@@ -39,6 +39,25 @@ H10SH 0.2 (os2sel4), OS/2 version 20.45
 - **Keys:** the promoter reported Enter («pulse enter»). Enter and Ctrl+C leave no text, so the screenshot does not show
   which key gave each of the two new prompts.
 - **Result:** not conclusive. This session is not evidence of Ctrl+C at the empty prompt with 0.2, and the step was asked
-  for again.
+  for again; the third session has it.
 - **Earlier evidence:** `../../../h10/2026-12-21-pre-h10c-2/README.md`, section 4.5, observed in ArcaOS, with `H10SH` 0.1,
   that Ctrl+C at the prompt gives a new prompt and no message.
+
+## Third session, 31 December 2026: Ctrl+C at the empty prompt, conclusive
+
+The steps separated the keys: `ver` and Enter; then Ctrl+C alone, once, without Enter, and 5 seconds of wait; then `ver`
+and Enter. The promoter ran them and sent one screenshot, taken before `exit` and not in the repository:
+
+```
+[C:\h10r1]H10SH
+[C:\h10r1]ver
+H10SH 0.2 (os2sel4), OS/2 version 20.45
+[C:\h10r1]
+[C:\h10r1]ver
+H10SH 0.2 (os2sel4), OS/2 version 20.45
+[C:\h10r1]
+```
+
+There is exactly one empty prompt between the two `ver`. Ctrl+C gives one new prompt on the next line, without a message
+and without Enter, and `H10SH` goes on. It is the result of section 4.5 of the spec and the one of os2sel4
+(`test/h10/imagen/README.md`, step 11).

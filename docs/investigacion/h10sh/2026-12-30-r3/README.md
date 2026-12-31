@@ -80,7 +80,7 @@ The differences accepted before the session are in `arcaos.md`, section 6. No ru
 | Ctrl+C during `TYPE` | `test-h10k` in B | Equal: it stops, with `H10SH: interrupted` |
 | Ctrl+C at the question of `DEL`, without and with `Y` | `test-h10k` in B | Equal. `K1.TXT` and `K2.TXT` are the same, with the five files |
 | Ctrl+C on a running program | `test/h10/imagen/README.md`, step 12 | Equal: `codeTerminate=3 codeResult=0` |
-| Ctrl+C at the empty prompt | | **Not observed**: there is no screenshot |
+| Ctrl+C at the empty prompt | `test/h10/imagen/README.md`, step 11 | Not observed in R3. Equal in the session of 31 December 2026, for R4 |
 
 The comparison of `SH4.TXT` and `SH5.TXT` is with the expected files, which `h10t` gave in B. So `DEL` of 200 files of one directory during
 its own search is the same in both systems, and so is the order of `DIR` after it.
@@ -145,7 +145,7 @@ os2sel4 does the same.
 
 ## 9. Not verified
 
-- Ctrl+C at the empty prompt in ArcaOS. A second session, on 31 December 2026, was not conclusive: `arcaos/registro-promotor.md`.
+- Ctrl+C at the empty prompt in ArcaOS. Observed later, in R4, on 31 December 2026, and equal to os2sel4: `arcaos/registro-promotor.md`, third session.
 - `scripts/ci.sh` as a whole, which belongs to R4.
 
 ## 10. The correction
