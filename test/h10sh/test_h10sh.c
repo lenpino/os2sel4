@@ -1143,7 +1143,10 @@ static void parts_and_signals(void)
                 sig_at = i;
                 session(s);
                 f = find_file("E:\\OUT");
-                CHECK(f != 0 && f->len <= good_len && memcmp(good, f->data, f->len) == 0);
+                CHECK(f != 0);
+                if (f == 0)
+                    continue;
+                CHECK(f->len <= good_len && memcmp(good, f->data, f->len) == 0);
                 /* Without a message, the output is whole. */
                 CHECK(f->len == good_len || said("H10SH: interrupted\r\n"));
                 CHECK(!said("H10SH: write"));
