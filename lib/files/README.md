@@ -171,7 +171,8 @@ December 2026); the rest of the file is not translated.
   upper-case name, attribute 0x20, the date of D-325 in the write fields,
   0 elsewhere. `EA DATA. SF` and word 0x14 are never written; a file whose
   word 0x14 is not 0 is not replaced (`ACCESS_DENIED`). A full root gives
-  `DIRECTORY_FULL` (82); a full subdirectory grows (Spec SG, R4). A failure of the view stops the request where it
+  `DIRECTORY_FULL` (82); a full subdirectory grows (Spec SG, R4), and a new
+  file in it gives `DIRECTORY_FULL` too when no cluster is free (I-20; D-355, 8). A failure of the view stops the request where it
   happened; nothing is undone (D-323).
 - **Tests.** `test/files/test_fat16_escritura.c`, with the host checker of
   `test/comprobador/` on every resulting volume. The rows are «H9c R2: …» of

@@ -26,7 +26,8 @@
 # Since Spec SC (R1), the sectors that each request of the FAT16 PFS moves
 # (test/files/test_fat16_sectors.c); (R2) what it keeps between requests
 # (test_fat16_state.c) and that its writes are those of before
-# (test_fat16_same_writes.c).
+# (test_fat16_same_writes.c). Since Spec H10SH (R1), the command interpreter
+# over a simulated OS/2 (test/h10sh/).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -141,6 +142,9 @@ make -s -C "$ROOT/test/h10dc" run
 
 echo "== protocolo interrupt de H10d sobre los núcleos reales (test/h10d, Spec H10, H10d sección 5): todos los órdenes, UBSan; casos nombrados con ASan y UBSan; mutantes"
 make -s -C "$ROOT/test/h10d" run
+
+echo "== intérprete de comandos (test/h10sh, Spec H10SH): h10sh.c sobre un OS/2 simulado, señales y fallas en cada punto, con ASan y UBSan"
+make -s -C "$ROOT/test/h10sh" run
 
 echo "== sanitizadores (Spec SQ, R3; D-231): todo conjunto de pruebas del host con ASan y UBSan"
 total=$(ls "$ROOT"/test/*/Makefile | wc -l)

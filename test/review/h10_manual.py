@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     script = (ROOT / "scripts/test-h10.sh").read_text()
-    section = script.split('echo "          Después del paso 14', 1)[1]
+    section = script.split('echo "          Después del paso 16', 1)[1]
     start = section.index("\nwhile :; do\n")
     end = section.index("\nfinalizar\n", start)
     decision = section[start:end]

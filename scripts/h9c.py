@@ -57,6 +57,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h9a_plantilla as h9a  # noqa: E402
+from sparse_image import write_image  # noqa: E402
 import h9b_contrastar as h9b  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -122,7 +123,7 @@ def disco(modo, plantilla, salida):
         o = v.lba_cluster(cadena[0]) * SECTOR
         img[o:o + len(contenido)] = contenido
         texto = f"CORRUPTO.TXT: 40 bytes, cadena {cadena}"
-    Path(salida).write_bytes(img)
+    write_image(salida, img)
     print(f"h9c: {salida}: {texto}; sha256={hashlib.sha256(img).hexdigest()}")
     return 0
 

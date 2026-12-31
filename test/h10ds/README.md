@@ -23,7 +23,7 @@ in the CPIO:
 | H10SIG2.EXE | `test/h10pc/h10sig2.c` | `8404d57a…24678` |
 | H10SIG3.EXE | `test/h10pc2/h10sig3.c` | `9c631e05…0f0c7` |
 | H10KID.EXE | `test/h10/h10kid.c` | `3ff90202…8a793` |
-| H10SH.EXE | `guest/h10sh/h10sh.c` | `1d8a36c5…17c17` |
+| H10SH.EXE | `guest/h10sh/h10sh.c` | version 0.2, `H10SH_SHA` of `scripts/h10t.py` |
 
 ## The launcher
 

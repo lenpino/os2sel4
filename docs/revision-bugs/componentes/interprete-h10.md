@@ -1,5 +1,12 @@
 # H10SH 0.1
 
+**Actualización del 30 de diciembre de 2026:** BUG-025 y BUG-026 están
+corregidos en H10SH 0.2 (R1 de `docs/specs/H10SH.md`; D-355). Las pruebas
+`bug_025_append_that_fails` y `bug_026_set_without_room` de `test/h10sh/`
+fallan con 0.1 y pasan con 0.2. Falta la verificación en B y en ArcaOS (R3 y
+R4). El resto de este documento describe 0.1; `test/review/h10sh.c` necesita
+el código de esa versión (`git show d54e256:guest/h10sh/h10sh.c`).
+
 Pasada del 28 de diciembre de 2026 sobre `a8f3eda64a045d8c7662d2f93f7a741f666d0da9`.
 Los dos hallazgos están abiertos y se reprodujeron en host con la lógica C
 del intérprete y sustitutos de DOSCALLS. El binario LX del contraste queda

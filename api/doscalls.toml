@@ -210,7 +210,8 @@ params = [
 # DosOpen, and no observation of ArcaOS exists.
 # Spec H9, H9c R2 (D-334, 2, 5 and 9; observed in ArcaOS, H9c R1, cases f
 # and g): INVALID_NAME -> 123 (two dots, an empty main part or an illegal
-# byte on the FAT volume); DIRECTORY_FULL -> 82 (a full root directory);
+# byte on the FAT volume); DIRECTORY_FULL -> 82 (a full root directory, or a full
+# subdirectory with no free cluster: H10 R1, I-20);
 # ACCESS_DENIED keeps its default, 5 (a directory, or the replacement of a
 # file with extended attributes).
 [[export]]

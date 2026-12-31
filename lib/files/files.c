@@ -505,6 +505,13 @@ static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t
             if ((st = files_libre(fs, vol, &libre)) == OS_OK && toma > libre)
                 st = OS_NO_MEMORY;
         }
+        /* The place of the name comes before the space of the data (observed: H10SH R3; D-355, 8). */
+        if (st == OS_NO_MEMORY && !existe && pfs->entry_fits != 0) {
+            enum os_status fits = pfs->entry_fits(pfs->ctx, dir);
+
+            if (fits != OS_OK)
+                st = fits;
+        }
         if (st != OS_OK)
             goto release;
     }

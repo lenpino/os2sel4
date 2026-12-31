@@ -146,16 +146,27 @@ struct files_pfs {
      */
     /* An empty file named n in the directory dir (the caller checked that none
      * exists): OS_OK and *id, with one use, or the status of the failure
-     * (OS_NO_MEMORY without a free entry in ram, or without space for the
-     * directory to grow; OS_DIRECTORY_FULL for a directory that cannot grow).
+     * (OS_NO_MEMORY without a free entry in ram, or if the space for the
+     * directory to grow is there but keep needs it; OS_DIRECTORY_FULL for a
+     * directory that cannot grow, also because the volume has no space at all).
      * Not called on a read-only volume. */
     enum os_status (*crear)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep, uint32_t *id);
+    /*
+     * Why a new file does not fit (Spec H10SH, 5; D-355, 8). The LFS asks when
+     * the space of the volume refuses the size of a new file in the directory
+     * dir: OS_DIRECTORY_FULL if dir has no free entry and cannot grow because
+     * the volume has no free space at all, which is then the answer; OS_OK
+     * otherwise, and the answer stays OS_NO_MEMORY; or the status of a failure.
+     * Space that is free but promised to others is not «no space» (D-255, 3).
+     * It writes nothing. Null if no directory of the volume grows.
+     */
+    enum os_status (*entry_fits)(void *ctx, uint32_t dir);
     /*
      * An empty directory named n in the directory dir (Spec SG, R4; 4.6). The
      * caller checked that no entry has that name. Its entry is written last, so
      * that a failure never leaves one without its directory. OS_OK, without a
-     * use of the new identity; OS_NO_MEMORY without space or OS_DIRECTORY_FULL,
-     * with nothing written; or the status of another failure. Null if the
+     * use of the new identity; OS_NO_MEMORY without space or OS_DIRECTORY_FULL, as
+     * in crear, with nothing written; or the status of another failure. Null if the
      * volume has no directories, or is read-only.
      */
     enum os_status (*make_dir)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep);

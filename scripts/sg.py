@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h9a_plantilla as h9a  # noqa: E402
 import h10b  # noqa: E402
+from sparse_image import write_image  # noqa: E402
 
 
 def disco(salida):
@@ -22,7 +23,7 @@ def disco(salida):
     if sha != esperado:
         print("sg: la plantilla no tiene el SHA-256 registrado", file=sys.stderr)
         return 1
-    Path(salida).write_bytes(img)
+    write_image(salida, img)
     print(f"sg: {salida} sha256={sha}")
     return 0
 

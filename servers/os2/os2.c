@@ -2289,7 +2289,7 @@ uint32_t os2proc_create_dir(const struct gen_caller *caller, const uint8_t *name
     case OS_DIRECTORY_FULL:
         return ERROR_CANNOT_MAKE;
     case OS_NO_MEMORY:
-        return ERROR_DISK_FULL;          /* inferred */
+        return ERROR_DISK_FULL;          /* observed: H10SH R3, MD in the root */
     case OS_NO_VOLUME:
     case OS_INVALID_NAME:
         return ERROR_PATH_NOT_FOUND;

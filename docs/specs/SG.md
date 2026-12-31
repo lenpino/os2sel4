@@ -411,8 +411,8 @@ A device in the cases [UNK] gives 3, as `DosDeleteDir` [INF].
 | Move to another drive; of a directory into its descendant | 17; 250 |
 | Move of a file or a directory to another directory | 1, provisional; ArcaOS gives 0 |
 | Root full | 82 |
-| Volume without space for a new directory | 112 [INF] |
-| New file in a full subdirectory, without space to extend it | 112; ArcaOS gives 82 (I-20) |
+| Volume without space for a new directory | 112, as ArcaOS in the root; 82 if it goes in a full subdirectory and no cluster is free (Spec H10SH, 5) |
+| New file of any size in a full subdirectory, without space to extend it | 82, as ArcaOS, if no cluster is free; 112 if the free ones are promised to other writers (I-20; Spec H10SH, 5) |
 | Level not supported | 124 |
 | Buffer too small for level 1 | See below |
 | Attribute, date or `flOptions` not valid | 87 |

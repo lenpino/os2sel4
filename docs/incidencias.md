@@ -652,8 +652,13 @@ A defect of the tools: a false failure, not a defect of os2sel4.
     not end the program, and the next line could be lost.
 - **Scope:** the application, not os2sel4. H10 closes with this binary because it
   is the one that ran in ArcaOS (D-350, 1). No ArcaOS test is asked for them.
-- **What to do:** a later version of the interpreter, outside H10.
-- **Status:** open.
+- **Reproduced on the host** on 30 December 2026, with the C code of 0.1 and substitutes of
+  DOSCALLS (`test/review/h10sh_i15.c`); not in ArcaOS nor in an image. S1 is worse than
+  inferred: with redirected input it drops everything that one `DosRead` brought, up to 512
+  bytes, and not one line. S2 also needs the count: a full FAT volume gives APIRET 0 with 0 bytes.
+- **Corrected** in H10SH 0.2, R1 (`docs/specs/H10SH.md`, 4.5 and 4.6; D-355). The tests of
+  `test/h10sh/` fail with 0.1 and pass with 0.2.
+- **Status:** corrected on the host; it closes with R3 and R4, in ArcaOS and in B.
 
 ## I-16. `DosOpen` empties a file that it opens with read-only access
 
@@ -737,5 +742,9 @@ A defect of the tools: a false failure, not a defect of os2sel4.
 - **Appearance:** 30 December 2026, in the independent review of R5 of Spec SG. The report of R4 said
   that ArcaOS was not asked.
 - **Effect:** the file is not created and nothing is written, as in ArcaOS. Only the code differs.
-- **Status:** open. Declared with the close of Spec SG, approved by the promoter on 29 December 2026;
-  it is corrected apart.
+- **Status:** corrected in R2 of Spec H10SH (`docs/specs/H10SH.md`, section 5; D-355, 8). `h10t` shows it
+  in B on a full volume (`docs/investigacion/h10sh/2026-12-30-r2/README.md`). Approved by the promoter on
+  30 December 2026. The ArcaOS session of R3 gave 82 also for a new file with an initial size and for
+  `DosCreateDir` (`docs/investigacion/h10sh/2026-12-30-r3/README.md`, section 6). The promoter approved
+  the correction before R4, and section 10 of that report has its tests. It was declared with the close of Spec SG, approved by the
+  promoter on 29 December 2026.

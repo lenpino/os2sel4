@@ -85,6 +85,7 @@ class Imagen(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             for nombre, _, _ in h10.DISCO:
                 d.archivo("", nombre, nombre.encode() * 40)
+            h10.poner_ctrlc(d)
         cls.antes = bytes(d.img)
 
     def despues(self, cambiar=None, omitir=None, extra=None):
@@ -137,6 +138,16 @@ class Imagen(unittest.TestCase):
         rc, salida = self.comprobar(img)
         self.assertEqual(rc, 1, salida)
         self.assertIn("FALLA  imagen: E:\\HOLA.TXT cambió", salida)
+
+    def test_ctrlc_cambiado(self):
+        img = self.despues()
+        v = h9a.Volumen(bytes(img))
+        e = h10t.buscar(v, "CTRLC\\UNO")
+        o = v.lba_cluster(int.from_bytes(e[26:28], "little")) * h9a.SECTOR
+        img[o + 64] = 0xE5   # F0.TXT, the first entry after «.» and «..»
+        rc, salida = self.comprobar(img)
+        self.assertEqual(rc, 1, salida)
+        self.assertIn("FALLA  imagen: E:\\CTRLC\\UNO\\F0.TXT cambió o falta", salida)
 
     def test_hallazgo_del_comprobador(self):
         img = self.despues()

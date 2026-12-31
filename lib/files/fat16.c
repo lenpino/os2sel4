@@ -1277,6 +1277,36 @@ static enum os_status grow_dir(struct files_fat16 *f, struct free_entry *w, uint
     return dir_lba(f, &w->p, &w->lba);
 }
 
+/*
+ * The answer of a request that could not extend a full subdirectory, from the
+ * status st of grow_dir: DIRECTORY_FULL if the volume has no free cluster (I-20;
+ * D-355, 8; observed: H10 R1 and H10SH R3). With free ones that are not enough
+ * apart from keep, NO_MEMORY stays.
+ */
+static enum os_status no_growth(const struct files_fat16 *f, enum os_status st)
+{
+    return st == OS_NO_MEMORY && f->free_clusters == 0 ? OS_DIRECTORY_FULL : st;
+}
+
+/* pfs.h (Spec H10SH, 5). The root has a fixed place and does not grow (p. 22): its answer does not change. */
+static enum os_status entry_fits(void *ctx, uint32_t dir)
+{
+    struct files_fat16 *f = ctx;
+    struct free_entry w;
+    uint32_t clus0 = 0;
+    enum os_status st = dir_cluster(f, dir, &clus0);
+
+    if (st != OS_OK || clus0 == 0)
+        return st;
+    if ((st = find_free(f, clus0, &w)) != OS_DIRECTORY_FULL)
+        return st;
+    fat_soltar(&f->fat_a);
+    fat_soltar(&f->fat_b);
+    if ((st = know_free(f)) != OS_OK)
+        return st;
+    return f->free_clusters == 0 ? OS_DIRECTORY_FULL : OS_OK;
+}
+
 /* A new entry of 32 bytes (p. 23): the name, the attributes, the date and time of D-325 in the write
  * fields, and the first cluster; every other field 0, the word 0x14 among them. */
 static void new_entry(uint8_t *d, const char corto[11], uint32_t attr, uint32_t primero)
@@ -1322,8 +1352,8 @@ static enum os_status write_new_entry(struct files_fat16 *f, const struct free_e
  * A new empty file in the directory dir (D-333, 3; D-334, 8): its first free
  * entry, the name in ASCII upper case (observed: H9c R1, case b), attribute
  * 0x20, first cluster 0 and size 0 (p. 17). DIRECTORY_FULL without a free entry
- * in the root (D-334, 9); a full subdirectory grows first (D-352, 9). Otherwise
- * only the directory is written. QUOTA_EXCEEDED, before anything is written,
+ * in the root (D-334, 9); a full subdirectory grows first (D-352, 9), or gives
+ * the answer of no_growth. Otherwise only the directory is written. QUOTA_EXCEEDED, before anything is written,
  * with the table of identities full.
  */
 static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint64_t keep, uint32_t *id)
@@ -1344,7 +1374,7 @@ static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t lar
     if (!slot_available(f, *id))
         return OS_QUOTA_EXCEEDED;
     if (st == OS_DIRECTORY_FULL && (st = grow_dir(f, &w, 1, keep)) != OS_OK)
-        return st;
+        return no_growth(f, st);
     if ((st = write_new_entry(f, &w, corto, ATTR_ARCHIVE, 0)) != OS_OK)
         return st;
     return take_use(f, *id, w.lba, w.k * DIR_ENTRADA, 0, 0, ATTR_ARCHIVE);
@@ -1373,7 +1403,7 @@ static enum os_status make_dir(void *ctx, uint32_t dir, const char *n, uint32_t 
         return st;
     st = find_free(f, clus0, &w);
     if (st == OS_DIRECTORY_FULL)
-        st = grow_dir(f, &w, 2, keep);   /* the cluster of the parent and the one of the new directory */
+        st = no_growth(f, grow_dir(f, &w, 2, keep));   /* the cluster of the parent and the one of the new directory */
     if (st != OS_OK)
         return st;
     if ((st = find_cluster(f, 1, keep, &c)) != OS_OK)
@@ -2057,6 +2087,7 @@ void files_fat16_pfs(struct files_fat16 *f, uint32_t modo, struct files_pfs *pfs
     pfs->tam = tam;
     pfs->leer = leer;
     pfs->crear = escritura ? crear : crear_lectura;
+    pfs->entry_fits = escritura ? entry_fits : 0;
     pfs->make_dir = escritura ? make_dir : 0;
     pfs->empty = empty;
     pfs->parent = parent;

@@ -9,9 +9,13 @@
  *
  * The startup list carries no arguments, so the boot is chosen by what the
  * volume holds (as H9CR3.EXE, test/h9c/h9cr3.c):
+ *   C:\H10R1\S5.TXT exists   boot 3, on the full disk: session S5, S5.TXT
+ *                            into SH5.TXT (Spec H10SH, 5), and then the
+ *                            cases of DosOpen with an initial size (try_create)
  *   C:\H10R1\SH.TXT exists   boot 2: session S3, S3.TXT into SH3.TXT
  *   otherwise                boot 1: session S1, SESION.TXT into SH.TXT,
- *                            then session S2, S2.TXT into SH2.TXT
+ *                            then session S2, S2.TXT into SH2.TXT, and
+ *                            session S4, S4.TXT into SH4.TXT (Spec H10SH)
  *
  * Its own lines go to COM1 (handle 1 before and after each session), in the
  * format of the S0 probes, «S0 H10T.<case> <field>=<value>»; the last one is
@@ -96,22 +100,87 @@ static void sesion(const char *caso, const char *entrada, const char *salida)
     s0_hex(caso, "code_result", r.codeResult);
 }
 
-ULONG __syscall sonda(const S0_ENTRADA *e)
+/*
+ * DosOpen that creates a file with the initial size cb (Spec H10SH, 5 and R4;
+ * D-355, 8), on the full volume that S5 leaves: E:\SUBF full and no free
+ * cluster. The cases, the calls, their arguments and the lines are those of
+ * «H10CB lleno» (test/h10/h10cb.c), which ran in ArcaOS; that program does not
+ * run in os2sel4, because it asks DosQueryFSInfo for the unit and the free
+ * space. Here the unit is that of the disk of scripts/h10t.py, and the host
+ * counts the free clusters. scripts/h10t.py cb compares the lines with those
+ * of ArcaOS.
+ */
+#define UNIT 2048u
+
+static void try_create(const char *c, const char *file, ULONG cb)
+{
+    ULONG fh = NADA, action = NADA, size = NADA;
+    APIRET rc;
+
+    rc = DosOpen(file, &fh, &action, cb, FILE_NORMAL, OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_FAIL_IF_EXISTS,
+                 OPEN_FLAGS_FAIL_ON_ERROR | OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0);
+    s0_dec(c, "create_rc", rc);
+    if (rc == 0) {
+        s0_dec(c, "action", action);
+        s0_dec(c, "seek_rc", DosSetFilePtr(fh, 0, FILE_END, &size));
+        s0_dec(c, "size", size);
+        s0_dec(c, "close_rc", DosClose(fh));
+        s0_dec(c, "delete_rc", DosDelete(file));
+    } else {
+        /* Nothing must be left: 0 here means that the name exists. */
+        rc = DosOpen(file, &fh, &action, 0, FILE_NORMAL, OPEN_ACTION_OPEN_IF_EXISTS | OPEN_ACTION_FAIL_IF_NEW,
+                     OPEN_FLAGS_FAIL_ON_ERROR | OPEN_SHARE_DENYNONE | OPEN_ACCESS_READONLY, 0);
+        s0_dec(c, "exists_rc", rc);
+        if (rc == 0)
+            DosClose(fh);
+    }
+}
+
+static void initial_sizes(void)
+{
+    static const struct {
+        const char *sub, *root;
+        ULONG cb;
+    } cases[] = { { "s.0", "r.0", 0 },
+                  { "s.1", "r.1", 1 },
+                  { "s.2048", "r.2048", UNIT },
+                  { "s.2049", "r.2049", UNIT + 1u },
+                  { "s.65536", "r.65536", 65536u } };
+    ULONG i;
+
+    for (i = 0; i < sizeof cases / sizeof cases[0]; i++)
+        try_create(cases[i].sub, "E:\\SUBF\\CB.TXT", cases[i].cb);
+    for (i = 0; i < sizeof cases / sizeof cases[0]; i++)
+        try_create(cases[i].root, "E:\\CB.TXT", cases[i].cb);
+}
+
+static int existe(const char *ruta)
 {
     ULONG h;
-    APIRET rc;
+
+    if (abrir(ruta, OPEN_ACTION_OPEN_IF_EXISTS | OPEN_ACTION_FAIL_IF_NEW, LEER, &h) != 0)
+        return 0;
+    DosClose(h);
+    return 1;
+}
+
+ULONG __syscall sonda(const S0_ENTRADA *e)
+{
+    ULONG n;
 
     (void)e;
     s0_ini("H10T");
-    rc = abrir("C:\\H10R1\\SH.TXT", OPEN_ACTION_OPEN_IF_EXISTS | OPEN_ACTION_FAIL_IF_NEW, LEER, &h);
-    if (rc == 0)
-        DosClose(h);
-    s0_dec("inicio", "arranque", rc == 0 ? 2 : 1);
-    if (rc == 0) {
+    n = existe("C:\\H10R1\\S5.TXT") ? 3 : existe("C:\\H10R1\\SH.TXT") ? 2 : 1;
+    s0_dec("inicio", "arranque", n);
+    if (n == 3) {
+        sesion("s5", "S5.TXT", "SH5.TXT");
+        initial_sizes();
+    } else if (n == 2) {
         sesion("s3", "S3.TXT", "SH3.TXT");
     } else {
         sesion("s1", "SESION.TXT", "SH.TXT");
         sesion("s2", "S2.TXT", "SH2.TXT");
+        sesion("s4", "S4.TXT", "SH4.TXT");
     }
     s0_dec("fin", "ok", 1);
     return 0;

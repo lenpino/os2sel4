@@ -1,4 +1,6 @@
-/* Directed checks of H10SH's C logic with DOSCALLS test doubles. */
+/* Directed checks of H10SH's C logic with DOSCALLS test doubles. It needs the
+ * source of 0.1: git show d54e256:guest/h10sh/h10sh.c. The tests of 0.2 are in
+ * test/h10sh/. */
 #include <stdio.h>
 
 extern char **environ;

@@ -22,7 +22,7 @@
 # SHA-256 of out/B-h10/ differ from those of that run, or if another VM of
 # h10 is running (it does not power it off). Everything stays in
 # out/corridas/h10/<date and time>-B-manual/: the VM, COM2, a new disk, the
-# captures and the summary. After step 14 (EXIT) the promoter presses Enter
+# captures and the summary. After step 16 (EXIT) the promoter presses Enter
 # in the terminal; the script looks for the end of H10SH.EXE in COM2 and
 # records the demonstration as «completa», or, after a confirmation,
 # «incompleta». Ctrl+C in the terminal powers off only that VM, keeps what
@@ -238,6 +238,8 @@ finalizar() {
         echo "carpeta: ${CORRIDA#"$ROOT"/}"
         echo "imagen: ${CIERRE#"$ROOT"/}"
         python3 -I "$ROOT/scripts/h10.py" com2 "$CORRIDA/serial-sin-cr.log" || true
+        echo "== E:\\CTRLC tras Ctrl+C a mano (scripts/h10.py ctrlc)"
+        python3 -I "$ROOT/scripts/h10.py" ctrlc "$DISCO" || true
         echo "== comprobador del anfitrión sobre el disco"
         "$COMPROBADOR" "$DISCO" && echo "comprobador: rc=0" || echo "comprobador: rc=$?"
     } > "$CORRIDA/resumen.txt" 2>&1
@@ -271,7 +273,7 @@ fi
 vnc captura "$CORRIDA/pantalla-inicio.png" > /dev/null 2>&1 || echo "test-h10: sin la captura inicial"
 SHPID=$(grep -a -m1 '^os2: exec H10SH\.EXE ' "$LOG" | sed -E 's/.* pid=([0-9]+).*/\1/')
 echo "test-h10: H10SH.EXE arrancó. Siga la lista de test/h10/imagen/README.md en la ventana de la VM."
-echo "          Después del paso 14 (EXIT), mire la pantalla, vuelva aquí y pulse Intro."
+echo "          Después del paso 16 (EXIT), mire la pantalla, vuelva aquí y pulse Intro."
 while :; do
     read -r _ || true
     # Only a normal end counts: EXIT, code 0 (BUG-027). The line may end in CR.
@@ -286,7 +288,7 @@ while :; do
         ESTADO=incompleta
         break
     fi
-    echo "test-h10: sigo esperando; pulse Intro después del paso 14."
+    echo "test-h10: sigo esperando; pulse Intro después del paso 16."
 done
 finalizar
 [ "$ESTADO" = completa ]

@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h9a_plantilla as h9a  # noqa: E402
 import h9c  # noqa: E402
+from sparse_image import write_image  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 PLANTILLA = RAIZ / "test/fixtures/h9/plantilla"
@@ -121,7 +122,7 @@ def disco(salida, directorios=()):
         d.archivo("H10R1", nombre, (H10 / nombre).read_bytes())
     for padre, nombre in directorios:
         d.directorio(padre, nombre)
-    Path(salida).write_bytes(d.img)
+    write_image(salida, d.img)
     print(f"h10b: {salida} sha256={hashlib.sha256(d.img).hexdigest()}")
     return 0
 
