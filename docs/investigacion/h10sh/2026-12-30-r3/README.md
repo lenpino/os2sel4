@@ -145,7 +145,7 @@ os2sel4 does the same.
 
 ## 9. Not verified
 
-- Ctrl+C at the empty prompt in ArcaOS.
+- Ctrl+C at the empty prompt in ArcaOS. A second session, on 31 December 2026, was not conclusive: `arcaos/registro-promotor.md`.
 - `scripts/ci.sh` as a whole, which belongs to R4.
 
 ## 10. The correction
