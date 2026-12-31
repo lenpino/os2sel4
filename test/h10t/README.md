@@ -132,7 +132,14 @@ the root; an output without space gives `H10SH: write: error 112`; an append tha
 fits in the last cluster works; and a deleted entry is a place again. The same
 script is for R3, after `H10VOL.EXE`. `SH5.TXT` must equal `esperado/SH5.TXT`,
 byte by byte the transcript of ArcaOS (Spec H10SH, R3). Written before the first run, it had 112
-for `MD SUBF\SUB`, which the promoter approved to correct. The host then checks `SUBF`, `HOLGURA.TXT`, `L000.DAT` and the free clusters.
+for `MD SUBF\SUB`, which the promoter approved to correct.
+
+After `S5`, `H10T.EXE` itself asks for `DosOpen` with an initial size, in the full `SUBF` and in the
+root, with the calls and the sizes of `H10CB.EXE`. That program ran in ArcaOS and cannot run here,
+because it asks `DosQueryFSInfo` for the free units. `scripts/h10t.py cb` compares every other field
+with `CB1.TXT` of ArcaOS, without an accepted difference.
+
+The host then checks `SUBF`, `HOLGURA.TXT`, `L000.DAT` and the free clusters.
 
 After each boot, `scripts/h10t.py imagen` runs the host checker of
 `test/comprobador/` on the image, and checks the SHA-256 of `H10SH.EXE` and, in boots 1 and 2, of

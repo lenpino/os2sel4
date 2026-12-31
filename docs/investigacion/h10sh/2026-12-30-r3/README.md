@@ -2,7 +2,7 @@
 
 30 December 2026. Spec: `docs/specs/H10SH.md`, section 7; D-355.
 
-**Status:** presented with the approved correction (section 10); waits for the promoter. R4 has not started.
+**Status:** approved by the promoter on 30 December 2026, from the report and without repeating the tests.
 
 **Summary.** The interpreter behaves the same in ArcaOS and in os2sel4. One line differs, and it belongs to
 File Services: `MD` in a full subdirectory without space gives 82 in ArcaOS and 112 in os2sel4. `DosOpen` with an
@@ -112,7 +112,7 @@ that tells «the disk is full» from «it cannot be made» takes another path.
 
 **The disk after the case with one usable cluster.** ArcaOS extended the directory, and then refused the file: the free units went from 2 to 1, and
 `SUBF` kept two clusters. os2sel4 refuses without writing (D-255, 3). The code is the same. A program can see it only in the
-free space, and in that the next new name in that directory fits. The proposal is to keep the rule of os2sel4.
+free space, and in that the next new name in that directory fits. The promoter approved to keep the rule of os2sel4, as an observable difference (Spec H10SH, 5).
 
 ## 7. What the documentation says
 
@@ -188,7 +188,7 @@ Every suite of `scripts/test-host.sh` passes in the cloud. The container stopped
 - `H10SH.EXE` keeps its SHA-256, `4734bb2f…d8b3db`, in the build and on the disk after each boot.
 
 **Not covered in B:** a file with an initial size. `H10CB.EXE` cannot run in os2sel4, and the interpreter always asks for size 0. The host tests
-cover it down to the status `DIRECTORY_FULL`, which `DosOpen` turns into 82 by the same path that `h10t` runs with size 0.
+cover it down to the status `DIRECTORY_FULL`, which `DosOpen` turns into 82 by the same path that `h10t` runs with size 0. The promoter asked for the case in B before R4 closes.
 
 **Not observed in ArcaOS, and not changed:** a new file with a size in a full root, on a volume without space. os2sel4 gives 112.
 

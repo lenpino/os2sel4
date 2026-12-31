@@ -6,6 +6,7 @@ Usage:
   h10t.py disco SALIDA [--lleno]
   h10t.py s1 SH.TXT
   h10t.py transcripcion OBTENIDA ESPERADA
+  h10t.py cb LINES
   h10t.py imagen IMG --arranque 1|2|3 --antes ANTES [--tras1 IMG1] [--comprobador PROG] [--salida DIR]
 
 disco builds, from the H9 template (test/fixtures/h9/plantilla, checked
@@ -30,6 +31,11 @@ writes (Spec H10SH, 7 and 8); any other fails.
 
 transcripcion compares a transcript with its expected bytes (S2 to S5).
 
+cb compares the cases of DosOpen with an initial size that H10T.EXE writes in
+boot 3 with those of H10CB.EXE in ArcaOS (Spec H10SH, 5; CB1.TXT of R3): every
+field but the free units, which H10T.EXE does not ask for. No other difference
+is allowed.
+
 imagen checks the disk after boot N: the host checker of test/comprobador/,
 the SHA-256 of the binaries and of SESION.TXT read from the image, and the
 files of the boot. Boot 1: SH.TXT (s1), SH2.TXT and SH4.TXT (transcripcion), the
@@ -45,6 +51,7 @@ that the session was refused or deleted. With --salida, the transcripts are copi
 
 import argparse
 import hashlib
+import re
 import struct
 import subprocess
 import sys
@@ -377,6 +384,25 @@ def cmd_transcripcion(args):
     return res.rc
 
 
+CB_ARCAOS = RAIZ / "docs/investigacion/h10sh/2026-12-30-r3/arcaos/salida/CB1.TXT"
+
+
+def cb_cases(text, probe):
+    """The lines of the cases s.<size> and r.<size> of a probe, without its name and the free units."""
+    lines = re.findall(rf"^S0 {probe}\.([sr]\.[0-9]+ .*?)\r?$", text, re.M)
+    return [x for x in lines if not x.split(" ")[1].startswith("free_")]
+
+
+def cmd_cb(args):
+    res = Res()
+    expected = cb_cases(CB_ARCAOS.read_text(encoding="latin-1"), "H10CB")
+    got = cb_cases(Path(args.lines).read_text(encoding="latin-1"), "H10T")
+    for i in range(max(len(expected), len(got))):
+        a, b = (x[i] if i < len(x) else "(no hay)" for x in (got, expected))
+        (res.ok if a == b else res.falla)(f"cbFile: «{a}»" + ("" if a == b else f", ArcaOS da «{b}»"))
+    return res.rc
+
+
 def imagen_llena(res, v, antes):
     """What S5 left on the full volume."""
     def ver(bien, m):
@@ -393,7 +419,7 @@ def imagen_llena(res, v, antes):
         f"E:\\SUBF: cambian las entradas {cambian} (se espera la 2, NUEVO.TXT vacío)")
     ver(leer_archivo(v, "HOLGURA.TXT") == HOLGURA + b"tres\r\n", "E:\\HOLGURA.TXT creció dentro de su último clúster")
     ver(leer_archivo(v, "L000.DAT") == leer_archivo(antes, "L000.DAT"), "E:\\L000.DAT igual a antes de la corrida")
-    hay = [x for x in ("RAIZD", "S5A.TXT", "S5B.TXT", "SUBF\\SUB") if buscar(v, x) is not None]
+    hay = [x for x in ("RAIZD", "S5A.TXT", "S5B.TXT", "SUBF\\SUB", "CB.TXT", "SUBF\\CB.TXT") if buscar(v, x) is not None]
     ver(not hay, f"no quedan nombres rechazados o eliminados: {hay}")
 
 
@@ -490,6 +516,8 @@ def main(argv):
     t = s.add_parser("transcripcion")
     t.add_argument("obtenido")
     t.add_argument("esperada")
+    c = s.add_parser("cb")
+    c.add_argument("lines")
     i = s.add_parser("imagen")
     i.add_argument("img")
     i.add_argument("--arranque", type=int, choices=(1, 2, 3), required=True)
@@ -500,7 +528,7 @@ def main(argv):
     args = p.parse_args(argv[1:])
     if args.orden == "disco":
         return disco(args.salida, args.lleno)
-    return {"s1": cmd_s1, "transcripcion": cmd_transcripcion, "imagen": cmd_imagen}[args.orden](args)
+    return {"s1": cmd_s1, "cb": cmd_cb, "transcripcion": cmd_transcripcion, "imagen": cmd_imagen}[args.orden](args)
 
 
 if __name__ == "__main__":

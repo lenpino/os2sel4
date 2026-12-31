@@ -8,7 +8,8 @@
 # The disk is built from test/fixtures/h9/plantilla/ (scripts/h10t.py disco)
 # in out/discos-h10t/ at the start of every run, and kept after each boot
 # (h10t-B-tras<N>.img). Boot 1 runs the sessions S1, S2 and S4, boot 2 the
-# session S3, boot 3 the session S5; H10T.EXE chooses by what the disk holds. After each boot the
+# session S3, boot 3 the session S5 and the cases of DosOpen with an initial
+# size (scripts/h10t.py cb); H10T.EXE chooses by what the disk holds. After each boot the
 # host checks the image (scripts/h10t.py imagen: the host checker of
 # test/comprobador/, built here with the cc of macOS, the SHA-256 of the
 # binaries, the transcripts and the files of the sessions). The run is
@@ -157,6 +158,10 @@ for N in 1 2 3; do
             done
         done
         grep -aqx 'S0 H10T.fin ok=1' "$CORRIDA/lanzador-$N.txt" && echo "ok     H10T fin" || echo "FALLA  falta «S0 H10T.fin ok=1»"
+        if [ "$N" = 3 ]; then
+            echo "== DosOpen con tamaño inicial, frente a ArcaOS (scripts/h10t.py cb)"
+            python3 -I "$ROOT/scripts/h10t.py" cb "$CORRIDA/lanzador-3.txt" || echo "rc=1"
+        fi
         ARGS=(--arranque "$N" --antes "$ANTES" --comprobador "$COMPROBADOR" --salida "$CORRIDA/arranque-$N")
         [ "$N" = 2 ] && ARGS+=(--tras1 "$DISCOS/$BASE-tras1.img")
         echo "== imagen tras el arranque $N (scripts/h10t.py imagen)"

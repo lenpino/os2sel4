@@ -12,6 +12,7 @@ D-350). They run without an image:
   - ECO.TXT: one changed byte fails.
 """
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -132,6 +133,27 @@ class Contraste(unittest.TestCase):
             p = self.texto(unir(t + ["[C:\\H10R1]"]), esperado)
             self.assertEqual(p.returncode, 1, p.stdout)
             self.assertIn("se esperaba «(no hay)»", p.stdout)
+
+    def test_cb(self):
+        """The cases of ArcaOS pass without the free units; a changed, missing or added line fails."""
+        arcaos = RAIZ / "docs/investigacion/h10sh/2026-12-30-r3/arcaos/salida/CB1.TXT"
+        good = [x.replace("H10CB", "H10T") for x in arcaos.read_text().splitlines() if " free_" not in x]
+        cases = [i for i, x in enumerate(good) if re.match(r"S0 H10T\.[sr]\.", x)]
+        self.assertEqual(len(cases), 24)
+
+        def run(lines):
+            f = self.tmp / "lines.txt"
+            f.write_text("\n".join(lines) + "\n")
+            return self.correr("cb", str(f))
+
+        self.assertEqual(run(good).returncode, 0, run(good).stdout)
+        for i in cases:
+            self.assertEqual(run(good[:i] + [good[i] + "1"] + good[i + 1:]).returncode, 1)
+        self.assertEqual(run(good[:cases[3]] + good[cases[3] + 1:]).returncode, 1)
+        self.assertEqual(run(good + [good[cases[-1]]]).returncode, 1)
+        self.assertEqual(run([]).returncode, 1)
+        old = [x.replace("s.1 create_rc=82", "s.1 create_rc=112") for x in good]
+        self.assertIn("ArcaOS da «s.1 create_rc=82»", run(old).stdout)
 
     def test_eco_un_byte(self):
         esperado = ESPERADO / "ECO.TXT"
