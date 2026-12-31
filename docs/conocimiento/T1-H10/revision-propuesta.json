@@ -1,0 +1,2664 @@
+{
+  "delta_sha256": "b0c6e6c125feac06abb6f803420844ec1acd88aee77bfdf4d950783928fc1370",
+  "units": [
+    {
+      "audit_events": [],
+      "candidates": [],
+      "changes": [
+        "57698729e0677535d8448b1527ea37d71926e3568a1bdd0d7ec1bcd000f427b6",
+        "e2749533df9fc075dbb66ac410024b8003ab09d2a868622d4a93bf0d64a3b463",
+        "e8b781162489df41622945561f51dba39ad1af7d90897666c73c58183eb35ef7"
+      ],
+      "dependencies": [
+        {
+          "kind": "identifier",
+          "reason": "D-339 sustituye expresamente solo el apartado 4 de D-254 al cierre de H10b.",
+          "scopes": [
+            "directorio-actual"
+          ],
+          "source": {
+            "commit": "34508215b948b0c3327ab7c70b9b01688c10a66e",
+            "path": "docs/decisiones.md",
+            "quote": "(4) El directorio actual es `C:\\` para las rutas relativas mientras `DosQueryCurrentDir` y `DosSetCurrentDir` estén fuera del mapa."
+          },
+          "status": "reviewed",
+          "target": "D-254"
+        }
+      ],
+      "evidence": [
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h10-evidencia-criterio-1",
+          "run": {
+            "result": "h10-obs-criterio-1"
+          },
+          "scopes": [
+            "criterio-1"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h10-evidencia-criterio-2",
+          "run": {
+            "result": "h10-obs-criterio-2"
+          },
+          "scopes": [
+            "criterio-2"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h10-evidencia-criterio-3",
+          "run": {
+            "result": "h10-obs-criterio-3"
+          },
+          "scopes": [
+            "criterio-3"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h10-evidencia-criterio-4",
+          "run": {
+            "result": "h10-obs-criterio-4"
+          },
+          "scopes": [
+            "criterio-4"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [
+            "h10-limite-arcaos-disco"
+          ],
+          "relation": "h10-evidencia-criterio-5",
+          "run": {
+            "result": "h10-obs-criterio-5"
+          },
+          "scopes": [
+            "criterio-5"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h10-evidencia-criterio-6",
+          "run": {
+            "result": "h10-obs-criterio-6"
+          },
+          "scopes": [
+            "criterio-6"
+          ]
+        },
+        {
+          "conditions": [
+            "h10-condicion-binario"
+          ],
+          "exceptions": [
+            "h10-limite-manual",
+            "h10-limite-h10ds"
+          ],
+          "relation": "h10-evidencia-criterio-7",
+          "run": {
+            "result": "h10-obs-criterio-7"
+          },
+          "scopes": [
+            "criterio-7"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h10-evidencia-criterio-8",
+          "run": {
+            "result": "h10-obs-criterio-8"
+          },
+          "scopes": [
+            "criterio-8"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h10-evidencia-criterio-9",
+          "run": {
+            "result": "h10-obs-criterio-9",
+            "revision": "h10-revision-ci"
+          },
+          "scopes": [
+            "criterio-9"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h10-evidencia-criterio-10",
+          "run": {
+            "result": "h10-obs-criterio-10"
+          },
+          "scopes": [
+            "criterio-10"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [
+            "h10-limite-ci"
+          ],
+          "relation": "h10-evidencia-criterio-11",
+          "run": {
+            "result": "h10-obs-criterio-11",
+            "revision": "h10-revision-ci"
+          },
+          "scopes": [
+            "criterio-11"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h10-evidencia-carga",
+          "run": {
+            "result": "h10-obs-carga"
+          },
+          "scopes": [
+            "lectura-neutral"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h10-evidencia-fat",
+          "run": {
+            "result": "h10-obs-fat"
+          },
+          "scopes": [
+            "identidad-fat"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [
+            "h10-lectura-hilo-host"
+          ],
+          "relation": "h10-evidencia-linea",
+          "run": {
+            "result": "h10-obs-linea"
+          },
+          "scopes": [
+            "editor-de-linea"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [
+            "h10-limite-p2"
+          ],
+          "relation": "h10-evidencia-interrupcion",
+          "run": {
+            "result": "h10-obs-interrupcion"
+          },
+          "scopes": [
+            "protocolo-interrupcion"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [
+            "h10-limite-manual"
+          ],
+          "relation": "h10-evidencia-manual-exit",
+          "run": {
+            "result": "h10-obs-manual-exit"
+          },
+          "scopes": [
+            "salida-del-interprete"
+          ]
+        }
+      ],
+      "id": "h10-cierre",
+      "impacts": [
+        {
+          "provision": "D-288/unidades-y-rutas@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+          "scope": "unidades-y-rutas",
+          "state": "refined"
+        },
+        {
+          "provision": "D-310/ctrl-c@34508215b948b0c3327ab7c70b9b01688c10a66e",
+          "scope": "ctrl-c",
+          "state": "refined"
+        }
+      ],
+      "records": {
+        "citations": [
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-acta",
+            "path": "docs/specs/H10.md",
+            "quote": "**Closing of H10.** Code of e2:"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-336",
+            "path": "docs/decisiones.md",
+            "quote": "Scope and closing criterion of H10 (Q1, Q9, Q10; applies D-101, D-318 and D-328)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-337",
+            "path": "docs/decisiones.md",
+            "quote": "The interpreter (Q2; precises D-328)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-338",
+            "path": "docs/decisiones.md",
+            "quote": "Stages of H10 (Q3, Q4; confirms D-327, 3)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-339",
+            "path": "docs/decisiones.md",
+            "quote": "Directories and paths (Q5; replaces D-254, 4, when H10b closes; precises D-288 and D-318)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-340",
+            "path": "docs/decisiones.md",
+            "quote": "Search of programs and DLLs (Q6; precises D-149 and D-291)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-341",
+            "path": "docs/decisiones.md",
+            "quote": "Console input and device names (Q7, Q8)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-343",
+            "path": "docs/decisiones.md",
+            "quote": "Design of H10a: the loader as a client of `files` (Spec H10, H10a; report of R1 `docs/investigacion/h10/2026-12-17-r1/README.md`, `e792985` and `8e0a6cc`; precises D-149, D-280, D-289 and D-291)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-344",
+            "path": "docs/decisiones.md",
+            "quote": "Design of H10b: directories and paths (Spec H10, H10b; report of R1, sections 6 and 7; precises D-254 (4), D-283, D-288, D-339 and D-343)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-346",
+            "path": "docs/decisiones.md",
+            "quote": "Semantics of Ctrl+C for H10d (precises D-106, D-301, D-327 and D-341; evidence: the two ArcaOS sessions before H10c, docs/investigacion/h10/2026-12-21-pre-h10c-2/README.md (`326ceee`; first session `6cbb1db`))"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-347",
+            "path": "docs/decisiones.md",
+            "quote": "Design of H10c: `DosRead` of the console (Spec H10, H10c; precises D-224, D-310, D-311, D-341 and D-346; evidence: R1 section 5 and the ArcaOS sessions before H10c)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-348",
+            "path": "docs/decisiones.md",
+            "quote": "Design of H10d: Ctrl+C as `XCPT_SIGNAL` (Spec H10, H10d; precises D-106, D-223, D-301, D-327, D-346 and D-347; on the closing of H10d, D-310 ends, D-327, 5)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-349",
+            "path": "docs/decisiones.md",
+            "quote": "RF of EFLAGS in the gate of H10d (precises D-348"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-350",
+            "path": "docs/decisiones.md",
+            "quote": "Design of H10e: interpreter and closing of H10 (Spec H10, H10e; precises D-328, D-336"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-128",
+            "path": "docs/decisiones.md",
+            "quote": "Estados (concreta D-110): `idl/core/status.toml` define `OK` 0, `NO_MEMORY` 1, `INVALID_ARGUMENT` 2, `INVALID_ADDRESS` 3, `ACCESS_DENIED` 4, `NOT_FOUND` 5, `ALREADY_EXISTS` 6, `QUOTA_EXCEEDED` 7, `BUSY` 8, `INTERRUPTED` 9, `NOT_SUPPORTED` 10, `INTERNAL` 11, `INVALID_HANDLE` 12 e `IO_ERROR` 13 (agregado el 16 de octubre de 2026: falla de E/S del dispositivo, traducida por omisión a 29 `ERROR_WRITE_FAULT`; con un estado distinto de `OK` no se escriben salidas, de modo que `DosWrite` no informa escrituras parciales hasta tener evidencia de S0). Cada operación del núcleo declara los estados que puede devolver (`errors`). `api/errors.toml` define la traducción a APIRET por omisión, con fuente, y cada API puede redefinirla; `stubgen` falla si un estado alcanzable no tiene traducción. `INTERNAL` no se traduce a APIRET: el monitor lo informa con `os2proc.exception` (`kind` = 5), como D-92. Los servicios de `idl/os2/` responden APIRET. El contexto estructurado se difiere hasta que una operación lo necesite. Modifica D-54, D-56 y D-79 en los valores de error.  Precisión del 11 de noviembre de 2026 (S12 R4; cierra el pendiente de D-173): se agrega el estado 15, «método u operación inválidos» (nombre neutro que fija la implementación, por ejemplo `INVALID_REQUEST`). `files` lo devuelve en `io.seek` con `whence` 3, y el mapa lo traduce a 1 en `DosSetFilePtr` (fila «Observado en ArcaOS 5.0.8, sonda `SEEK`»). `INVALID_ARGUMENT` sigue significando la posición negativa (→ 131) y la consola sigue con `NOT_SUPPORTED` (→ 132, D-173). Motivo: no dar dos sentidos a un estado existente. Ninguna otra operación lo devuelve todavía. Precisión del 12 de noviembre de 2026 (S12 R5): una salida del mapa puede declarar `on_error = { value = v, status = [APIRET, ...] }`. Si el APIRET resultante está en la lista, el monitor escribe `v` en esa salida y no escribe ninguna otra; con otro código rige la regla general (no se escriben salidas). La lista es obligatoria y solo contiene códigos observados; `stubgen` la valida y genera el código (D-32). Aplicación: `pcbActual` de `DosWrite` = 0 con 5, y `phFile` de `DosOpen` = 0 con 5, 12 y 110 (sonda `ARCHIVOS`, 10 de noviembre de 2026; ArcaOS escribe 0 en esos casos y os2sel4 dejaba el valor anterior). `pulAction` en una falla y `DosRead` quedan fuera, sin observación. El 0 de `pcbActual` no resuelve las escrituras parciales de D-224 (3), que siguen provisionales. Motivo: reproducir lo observado sin convertir una observación parcial en una regla para todos los errores. Revisión externa del 12 de noviembre de 2026 considerada: se adoptó la lista de códigos. Precisión del 24 de diciembre de 2026 (H10d, d3; aprobada por el promotor): `pcbActual` de `DosRead` = 0 con 95 (`ERROR_INTERRUPT`). Cuatro observaciones de ArcaOS, con la variable en `0xEEEEEEEE` antes de la llamada: b1 y m3 (`SIG2.TXT`), r2 (`SIG3.TXT`) y e.leer.foco (`SIGF.TXT`). `DosRead` deja de estar fuera, solo con ese código. En una operación por ventana, `on_error` se admite solo en la salida que lleva la cuenta; las demás siguen rechazadas. El 0 es cierto porque un trozo de continuación nunca responde `INTERRUPTED` (D-296, 2): con 95 no se copió ningún dato. Un código nuevo en una operación por ventana exige comprobar lo mismo. `DosWrite` con 95 queda fuera, sin observación"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-203",
+            "path": "docs/decisiones.md",
+            "quote": "Modifica D-202. `DosExecPgm` valida el EXE y todo su árbol de módulos antes de crear el hijo, y resuelve ordinales y nombres después. Antes de crear el hijo, APIRET directo con el objeto en `pObjname`: EXE inexistente → 2 con el nombre tal como se invocó; archivo que no es LX → 193 con la ruta completa (en os2sel4, `C:\\<NOMBRE>`, D-152); DLL inexistente → 2 con el nombre del módulo sin extensión. Después de crear el hijo, APIRET 0 y `RESULTCODES` según su salida: ordinal o nombre importado ausente → `TC_HARDERROR` con `codeResult` 14 (valor observado, sin significado atribuido); inicialización de DLL fallida → `TC_EXIT` con 295. `DosExecPgm` no devuelve 126 ni 127: se cierra el pendiente de la bitácora del 18 de octubre. Con un APIRET distinto de 0, os2sel4 no escribe `RESULTCODES` (desviación documentada: ArcaOS escribe valores sin fuente que varían por caso, `0xFFE0/0xFFFF` y `0/0x1518`; no se imita un comportamiento no confirmado), y la comparación dual excluye esos campos. La lista documentada de retornos (*Control Program Guide and Reference*, `cp1.inf`, «DosExecPgm Return Value») incluye 127 y 182, que ArcaOS no devuelve en estos casos, y omite 193, que sí devuelve; rige lo observado (D-178). Consecuencia para el hito 6: `os2_exec` separa la validación de módulos (antes de `proc.create`) de la resolución de símbolos (después). **Precision of 21 December 2026 (I-10), approved by the promoter; evidence: the two ArcaOS sessions before H10c, docs/investigacion/h10/2026-12-21-pre-h10c-2/README.md (`326ceee`; first session `6cbb1db`).** A file whose first two bytes are `MZ`, `LX` or `NE`, whatever fails after them, or a file of 0 or 1 byte, gives 193; any other file of at least 2 bytes gives 191. A missing relative directory gives 3, a missing drive 15, a wildcard 206 and a directory in place of the EXE 5; the name goes into `pObjname` as given, and no `.EXE` is added (a name without extension gives 2). For a DLL, `pObjname` always holds the module name; a directory in place of the DLL counts as not found (2). A device failure during a load gives 21 (`ERROR_NOT_READY`) with the path in `pObjname`, provisional: it was observed on a drive without a diskette, not on a read error in the middle of a load; inside os2sel4 it stays distinct from a lack of memory (D-343, 8), and replaces the provisional 8. `cbObjname` keeps `cbObjname` − 1 bytes and a zero (1: only the zero). **Precision of 22 December 2026 (maintenance after H10c), approved by the promoter.** The search of the EXE keeps its order (D-340, 4) and goes on after a candidate that fails. When no candidate is a file: if a candidate failed by the device, 21 with the full path of the first one that failed that way in `pObjname` (provisional, not observed); otherwise the reason of the first candidate (2, 3, 5, 15 or 206) with the name as given. Once a candidate is chosen, a failure of its load ends the call: no other candidate of `PATH` is run. 21 is given when `files.exists`, `files.hold` or `files.read` answer `IO_ERROR` or `CORRUPT` during a load, for an EXE and for a DLL; for `CORRUPT` it is provisional too. The two statuses stay distinct inside os2sel4 and in the log of COM2. For 191, 193 and 21 of an EXE, `pObjname` holds the full path. A directory in place of a DLL lets the search go on to the next entry of `LIBPATH`. Error 32 on a DLL gives the name of the module (observed, x9)"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-334",
+            "path": "docs/decisiones.md",
+            "quote": "Name rules, entries and extended attributes of H9c writing, after the ArcaOS probe of H9c R1 (Spec H9, H9c; report `docs/investigacion/h9/2026-12-13-h9c-r1/README.md`, `a3dc57b`; precises D-330, D-332 and D-333). Outcomes observed in ArcaOS (copies of the H9 template, 13 December 2026); os2sel4 decides what it does with them"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-336-contraste-dual",
+            "path": "docs/decisiones.md",
+            "quote": "(2) **Closing criterion, B and ArcaOS.** The same binary of the interpreter (one SHA-256) runs the same scripted session in B and in ArcaOS, and the transcripts are equal except for recorded expected differences. The interpreter starts at boot; the session covers `VER`, `CD`, `DIR`, `TYPE`, `SET`, external programs from `E:`, redirection, a pipe, and Ctrl+C on a running program. (3) **Additional tests.** Two different LX programs executed from `E:`; arguments; inheritance of the environment and of the handles; a redirection whose file is read back after a reboot; a pipe between two processes."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-336-cliente-nativo",
+            "path": "docs/decisiones.md",
+            "quote": "(4) **Configuration A.** A runs the native client of D-101 over what H10 adds to the neutral servers (directories, enumeration, reading of the console), not the interpreter: the OS/2 personality needs the monitor and A has no VT-x (D-318, precision of 11 December 2026). This corrects Q1 (a) of the proposal."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-336-imagenes-previas",
+            "path": "docs/decisiones.md",
+            "quote": "(5) **Images.** `h10` (B) and `h10n` (A and B), with the disk. The integration of the disk into the general images stays a separate change (D-333, 8)."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-336-virtualbox-previo",
+            "path": "docs/decisiones.md",
+            "quote": "(6) **VirtualBox.** An independent test, in parallel with H10, boots an existing image of B in VirtualBox and checks the start, the exposure of VMX and EPT, and the execution of a 32-bit LX program. It is not a closing criterion of H10 and does not modify the monitor."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-336-fusion",
+            "path": "docs/decisiones.md",
+            "quote": "**Precision of 15 December 2026 (platform), by the promoter.** It replaces (6) and the mention of VirtualBox in (1). The test in VirtualBox is cancelled. VMware Fusion stays the reference platform to run LX32 applications and to validate H10. Compatibility with VirtualBox is a requirement neither of H10 nor of the first bootable distribution. Configurations A, B and C keep their present responsibilities. Other hypervisors may be investigated later, if a concrete need appears. Basis: documentation, not an observation of the project; the VirtualBox manual (7.2.2, «Nested Virtualization») says that nested paging is not yet passed through to the guest, and the monitor needs EPT (Spec S4)."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-336-exclusiones",
+            "path": "docs/decisiones.md",
+            "quote": "(7) **Out.** Full compatibility with `CMD.EXE`; the rest of D-106; batch files; `MD`, `RD`, `DEL`, `COPY`; `CONFIG.SYS`; boot from disk; pager; extended attributes; other file systems. The pending check of BUG-014 (`codeResult` in a guest parent) is done in H10d, and the one of BUG-016 in H10e only if the inventory shows `KbdGetStatus`."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-337-aplicacion-ordinaria",
+            "path": "docs/decisiones.md",
+            "quote": "(1) An ordinary OS/2 application that uses only public OS/2 APIs; no server, protocol or facade gets a special path for it."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-337-comandos",
+            "path": "docs/decisiones.md",
+            "quote": "(2) Internal commands: `CD` (and `X:` to change drive), `DIR`, `TYPE`, `ECHO`, `SET`, `VER`, `EXIT`. Also external programs with arguments, `<`, `>`, `>>` and `\\|`. The set is closed for H10."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-337-path-del-interprete",
+            "path": "docs/decisiones.md",
+            "quote": "(3) **`PATH`.** A variable of the environment, changed with `SET` and inherited by the children. `DosExecPgm` searches with the `PATH` of the environment block of the parent, not with the one of `pEnv` (observed in ArcaOS, Spec H7, «Decisiones de implementación aceptadas», 1; D-291). So the interpreter resolves the program with its own current `PATH` and passes a full path and its current environment in `pEnv`. No new API and no private operation. Which public API does the search (`DosSearchPath` or others) follows from the inventory of D-328."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-337-pipe-externo",
+            "path": "docs/decisiones.md",
+            "quote": "(4) **Pipes.** In H10 the two sides of `\\|` are external programs; an internal command in a pipe gives an explicit error. The design does not prevent a later extension of the interpreter, and nothing is implemented for it now."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-338-rondas",
+            "path": "docs/decisiones.md",
+            "quote": "R1 research, with no product code; H10a loader from disk; H10b directories and paths; H10c `DosRead` on the console; H10d Ctrl+C as `XCPT_SIGNAL`; H10e interpreter and closing. Each stage has its own stop, review and `ci.sh --run` (D-293), and is specified in detail after the previous one closes. R1 is a single research round for all of H10: corpus (guide E7), one ArcaOS session, the first build of the interpreter with its inventory (D-328), and the slack probe of D-334 (16). The mechanism by which the loader becomes a client of `files` (D-280, 3) is decided before H10a, with the evidence of R1. What the corpus and the existing observations do not settle is observed in R1 before its semantics are fixed; until then it is an open question, not a decision. R1 starts once the second maintenance after H9 is closed and the promoter authorizes it."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-339-subdirectorios-existentes",
+            "path": "docs/decisiones.md",
+            "quote": "(1) Lookup, reading, enumeration, and creation of files inside existing subdirectories. `DosCreateDir` and `DosDeleteDir` stay out."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-339-estado-e-inicio",
+            "path": "docs/decisiones.md",
+            "quote": "(2) Current drive, and current directory of each drive, per process, kept by the personality; relative paths, `.` and `..` are resolved before the request reaches `files`, which keeps receiving full neutral paths. `DosSetCurrentDir` changes only the process that calls it (`cp1.inf`, `toc:1550`). (3) A child receives the current drive and directories of its parent. The consulted text does not document this inheritance: R1 observes it in ArcaOS, its detail included, before H10b is specified. (4) A process without a parent starts in `C:\\` (D-288)."
+          },
+          {
+            "authority": "normative",
+            "commit": "34508215b948b0c3327ab7c70b9b01688c10a66e",
+            "id": "h10-d254-directorio-anterior",
+            "path": "docs/decisiones.md",
+            "quote": "(4) El directorio actual es `C:\\` para las rutas relativas mientras `DosQueryCurrentDir` y `DosSetCurrentDir` estén fuera del mapa."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-339-subdirectorio-lleno",
+            "path": "docs/decisiones.md",
+            "quote": "os2sel4 does not extend a subdirectory without a free entry: creating a file in it fails and writes nothing. It is a provisional limitation of H10, documented as such, and not a permanent restriction of the PFS; the interfaces do not assume it."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-339-marca-fin",
+            "path": "docs/decisiones.md",
+            "quote": "(7) The end mark of BUG-021 applies to each subdirectory, across its cluster chain."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-340-path-y-libpath",
+            "path": "docs/decisiones.md",
+            "quote": "(1) The initial `PATH` and the `LIBPATH` are fixed in the configuration of the image (`servers.toml`); no `CONFIG.SYS`. (2) The initial `PATH` is only the starting value of an ordinary variable of the environment (D-337, 3). (3) `LIBPATH` is not a variable of the environment and `SET` does not change it; `BEGINLIBPATH` and `ENDLIBPATH` stay out. (4) The search of an EXE keeps its order (current directory, then `PATH`) over every volume."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-341-entrada-y-dispositivos",
+            "path": "docs/decisiones.md",
+            "quote": "(1) `DosRead` on standard input works in line mode, as observed in ArcaOS in R1 (echo, editing keys, terminator, `pcbActual`, a buffer shorter than the line); nothing is decided in advance. The interpreter reads its commands with `DosRead`. (2) Only the device names that the inventory of D-328 shows are implemented, each with its observation; no general device namespace."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-343-lectura-neutral",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **Reading (A1).** The loader reads each module whole into memory through a new neutral operation of `files` that reads bytes of a held file, in chunks through the transfer window, and analyses it as today. No paging and no asynchronous loading in H10a. The single loop of `os2` waits during the read (D-201, D-324). (2) **Neutral interface.** The operation reads bytes of a held file; `files` knows nothing of LX, modules or the search of DLLs, which belong to the loader. (3) **IPC.** The call graph stays acyclic: `os2` calls `files`, and `files` calls no server (D-256, 3); a negative test of `stubgen` refuses a call from `files` to `os2`. (4) **Bootfs (A2).** The bootfs is read through `files` too: one path for every volume. The direct read of the CPIO in `os2` is removed, and with it the transitional character of D-280 (2) and the provisional error of D-291 (3)."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-343-retencion-del-hijo",
+            "path": "docs/decisiones.md",
+            "quote": "(5) is read as follows: the process is created first; the hold of the EXE is taken on behalf of the child before any byte is read, and the hold of each DLL before it is read; no thread starts before the load ends; any failure ends the child with `START_FAILED` and `proclife.exit` releases its holds (D-289, 3); with a writer, `DosExecPgm` returns 32; the other causes of `START_FAILED` keep their existing semantics. Repeated failed creations leave no process, handle, hold or module reference, and do not exhaust resources."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-343-ventana-y-reserva",
+            "path": "docs/decisiones.md",
+            "quote": "(1) The new operation has `window = true`: `os2` reads chunks in the message (`window_threshold`), native clients through their window. It reads through the hold, which authorizes the read, never by path again; short reads, end of file and transfer errors are tested. Module bytes live in a static reserve of `os2`, sized in `servers.toml` (initially 1 MiB); a full reserve gives 8, provisionally. The bytes of an EXE are freed with its last instance and read again on each load; those of a DLL live as long as its registry entry. The lifetime of module bytes with several simultaneous instances is documented. Reclaiming DLL entries without instances when the reserve is exhausted is evaluated; if it needs a larger change, it is recorded as explicit debt. Measured: IPC calls, latency, peak use of the reserve and its behaviour after repeated loads and unloads. Not in H10a: windows between servers, dynamic allocation, demand paging."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-343-vida-retenciones",
+            "path": "docs/decisiones.md",
+            "quote": "(6) **Lifetime of a hold.** An EXE stays held, read only with deny write, while its process lives (observed: `ABREEXE`, H7 R0). A shared DLL stays held while any process that loaded it lives, and is released with its last reference: inferred, to be observed in the ArcaOS session before H10c. (7) **DLLs (A4).** `LIBPATH` from `servers.toml` with absolute entries; the entry `.` comes with H10b. The identity of a module is its file within its volume, not its name: a module is reused when the search reaches the same file. Compatible with the observation of R1 (a module loaded by full path is not reused by name from another directory), not confirmed in general. Open, to be observed: two DLLs with the same name in different directories; a DLL loaded by full path and then through `LIBPATH`; two processes that use the same DLL; a DLL replaced on disk."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-343-medicion",
+            "path": "docs/decisiones.md",
+            "quote": "(9) **Measurements.** Separately: the read time, the LX processing time, the total time the loop of `os2` is blocked, and the effect on another process running at the same time."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-343-cobertura-cliente",
+            "path": "docs/decisiones.md",
+            "quote": "**Precision of 18 December 2026 (H10a, step 7), approved by the promoter.** (8) The native client of D-101 does not call `files.read`: like `files.hold` and `files.exists`, it is an operation of the personality only, and neither `callers` nor `stubgen` is widened. Coverage: host tests (short reads, end of file, transfer errors, authorization through the hold) and the OS/2 path in B, where `os2` reads chunks in the message; the native client keeps covering the PFS through `io.read` in A and B (h9cn). Recorded gap: the path of `files.read` through a transfer window has no integrated test, only host tests. A device failure during a load and a lack of memory stay distinct statuses inside os2sel4; the APIRET 8 that `DosExecPgm` returns for a device failure is provisional until there is evidence. `scripts/test-h10a.sh` runs in `scripts/ci.sh --run`: an explicit exception to the rule that `ci.sh` stays as it is, as the one of H9 (`check-os2-link.sh`); it authorizes no other change of `ci.sh`."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-344-resolucion",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **Current state and resolution (B1).** The current drive, and the current directory of each drive, are state of each process kept by `os2`. A new operation of `os2proc` resolves a name to a full neutral path, with no I/O: the monitor reads the name from the guest and asks `os2`, then calls `objects` as today. The process is the one that the kernel identifies for the call, never a value of the guest. Every API with a path uses the same resolver: `DosOpen`, `DosFindFirst`, `DosExecPgm`, `DosLoadModule`, `DosSetCurrentDir`, `DosQueryCurrentDir`, `DosQueryCurrentDisk` and `DosSetDefaultDisk`. The single loop of `os2` serializes resolutions and changes, so the threads of a process always see a whole state, never half of a change. `DosSetCurrentDir` validates with `files` that the target exists and is a directory before it changes anything; a path that does not exist or is not a directory returns 3 and the state stays (observed in R1); any other failure (a device failure, a corrupt volume) keeps its own status and is not folded into 3. `files` keeps receiving full paths and knows nothing of current directories. (2) **Inheritance (B2).** A child starts with a copy of the current drive and directories of its parent at the call of `DosExecPgm`; later changes of either do not reach the other (observed, R1). A process without a parent starts in `C:\\` (D-339, 4)."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-344-identidad-fat",
+            "path": "docs/decisiones.md",
+            "quote": "(3) **Subdirectories and identity (B3).** The LFS walks the components of a path, and the PFS looks a name up inside a directory (lookup by directory, as the vnodes of PPC). The identity of a PFS object is opaque to the LFS. In `fat16.c` it is built from the first cluster of its directory (the root distinguished from any subdirectory) and the index of its entry, details of FAT16 that the LFS never interprets; the LFS adds the volume. It is stable while the file exists; H10 neither deletes nor renames, and nothing anticipates it."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-344-enumeracion",
+            "path": "docs/decisiones.md",
+            "quote": "(4) **Enumeration (B4).** A neutral operation of `files` lists the entries of a directory from a cursor, with no state in `files`. `os2` keeps the search handles of each process, applies wildcards and attributes, and builds `FILEFINDBUF3`. Tested: simultaneous searches, buffers too short (111, observed), the release of handles (`DosFindClose`, and at the end of the process), and a directory changed during a search, whose result is documented, not decided in advance."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-344-buscar-y-cargar",
+            "path": "docs/decisiones.md",
+            "quote": "(5) **`DosSearchPath` (B5).** Implemented in `DOSCALLS.DLL` with `DosFindFirst`, as `cp1.inf` (`toc:1522`) describes; no new operation. (6) **`.` in `LIBPATH` (B6).** The images use `LIBPATH=.;D:\\`. During the creation of a process, `.` is the current directory of the child, which at that moment equals the one of the parent at the call of `DosExecPgm`; for a later `DosLoadModule`, the current directory of the process that calls. Compatible with R1 (`DLL.TXT`), not confirmed in every case."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-344-precisiones-b",
+            "path": "docs/decisiones.md",
+            "quote": "**Precisions of 18 December 2026, approved by the promoter.** (7) The contrast in B uses one test image whose `servers.toml` maps `C:` to the FAT volume, with `C:\\H10R1` prepared in the ArcaOS session. The mapping of letters to volumes is declared per image, with D-288 as the default; no existing image changes. The mapping is independent of the PFS: two letters on the same volume reach the same files, with the same identities and the same sharing restrictions. `DosCreateDir` (270) and `DosQueryFSInfo` (278) are added as provisional entries, as those of N4; the report shows that they do not keep the relevant cases of the probes from running, classifies their differences, and never counts a skipped case as a satisfied contrast. (6) `DosLoadModule` and dynamic loading of DLLs stay out of H10b: `.` in `LIBPATH` applies only to the creation of a process; the part of (6) on `DosLoadModule` is pending, and `H10DLL` is not run."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-344-liberacion-identidades",
+            "path": "docs/decisiones.md",
+            "quote": "(8) **Release of identities between LFS and PFS.** The identity of a PFS object is valid while the LFS uses it: the LFS tells the PFS when it no longer uses an identity, once its last user is gone. Users are open objects (with every reference of D-287), holds of the loader and of processes (D-289, D-343) and searches in progress. Simultaneous references keep one identity alive until the last one ends; every failure path releases what it took, with host tests for each."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-288-mapa-por-imagen",
+            "path": "docs/decisiones.md",
+            "quote": "**Precision of 18 December 2026 (D-344, 7).** The mapping of letters to volumes may be declared per image in `servers.toml`; the mapping above is the default and no existing image changes."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-203-pobjname-en-h10",
+            "path": "docs/decisiones.md",
+            "quote": "**Precision of 21 December 2026 (I-10), approved by the promoter; evidence: the two ArcaOS sessions before H10c, docs/investigacion/h10/2026-12-21-pre-h10c-2/README.md (`326ceee`; first session `6cbb1db`).** A file whose first two bytes are `MZ`, `LX` or `NE`, whatever fails after them, or a file of 0 or 1 byte, gives 193; any other file of at least 2 bytes gives 191. A missing relative directory gives 3, a missing drive 15, a wildcard 206 and a directory in place of the EXE 5; the name goes into `pObjname` as given, and no `.EXE` is added (a name without extension gives 2). For a DLL, `pObjname` always holds the module name; a directory in place of the DLL counts as not found (2). A device failure during a load gives 21 (`ERROR_NOT_READY`) with the path in `pObjname`, provisional: it was observed on a drive without a diskette, not on a read error in the middle of a load; inside os2sel4 it stays distinct from a lack of memory (D-343, 8), and replaces the provisional 8. `cbObjname` keeps `cbObjname` − 1 bytes and a zero (1: only the zero). **Precision of 22 December 2026 (maintenance after H10c), approved by the promoter.** The search of the EXE keeps its order (D-340, 4) and goes on after a candidate that fails. When no candidate is a file: if a candidate failed by the device, 21 with the full path of the first one that failed that way in `pObjname` (provisional, not observed); otherwise the reason of the first candidate (2, 3, 5, 15 or 206) with the name as given. Once a candidate is chosen, a failure of its load ends the call: no other candidate of `PATH` is run. 21 is given when `files.exists`, `files.hold` or `files.read` answer `IO_ERROR` or `CORRUPT` during a load, for an EXE and for a DLL; for `CORRUPT` it is provisional too. The two statuses stay distinct inside os2sel4 and in the log of COM2. For 191, 193 and 21 of an EXE, `pObjname` holds the full path. A directory in place of a DLL lets the search go on to the next entry of `LIBPATH`. Error 32 on a DLL gives the name of the module (observed, x9)."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-334-holgura",
+            "path": "docs/decisiones.md",
+            "quote": "**Precision of 21 December 2026, closes (16); approved by the promoter; evidence: docs/investigacion/h10/2026-12-21-pre-h10c-2/README.md (`326ceee`; first session `6cbb1db`).** ArcaOS lowers its free count by one unit on each refused allocation, refuses space that exists in the FAT, and its count comes back after a remount: os2sel4 does not reproduce it and reports the free clusters of the FAT. On a full volume, ArcaOS accepts a growth inside the last cluster of a file and refuses, all or nothing, a write that needs a new cluster: os2sel4 adopts the same rule. A growth that fits in the slack of the last cluster is accepted even with no free cluster; one that needs a new cluster follows D-255 (1) and (14) of this decision, unchanged. Implementation: debt for a maintenance, outside H10c. The LFS receives from the PFS what it needs to size the reservation, without assuming the geometry of FAT16, and the approved semantics of partial transfers do not change. **Precision of 24 December 2026, design of (16); approved by the promoter** (D-255, precision of the same day; Spec H10, «Maintenance before H10e»). The PFS declares its allocation unit and the LFS reserves whole units, a provisional policy for FAT16 and `ram`. The PFS stays the authority on the physical allocation. It also ends a case of (14): two writers whose byte reservations fit but whose clusters do not; the second one is now refused whole. (14) stays for any other lack of space that the PFS reports. The preferred evolution is a whole write under the control of the PFS, as in the example of `vn_rdwr` of OS/2 PPC; to ask the PFS for the cost of each growth is the alternative (D-255). Neither is implemented now."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-346-segundo-aviso",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **A second signal during a handler.** While a handler of `XCPT_SIGNAL` has not acknowledged the first signal, a second one is held; `DosAcknowledgeSignalException` releases it at once, nested (observed: 2 ms after the acknowledgement), and without an acknowledgement the return of the handler releases it (observed: 82 ms after)."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-346-lectura-interrumpida",
+            "path": "docs/decisiones.md",
+            "quote": "(2) **Reading the console.** A child with the signal focus that is blocked reading the console receives the signal, and its read returns 95 (`ERROR_INTERRUPT`) with 0 bytes, as a pipe (D-106); without the focus, the read goes on until a line arrives."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-346-exec-interrumpido",
+            "path": "docs/decisiones.md",
+            "quote": "(3) **Signal during `DosExecPgm`.** The signal to the parent is held only while thread 1 is inside a synchronous `DosExecPgm`; with another thread making the call, the parent receives it at the key."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-346-carreras-observadas",
+            "path": "docs/decisiones.md",
+            "quote": "(4) **Races.** H10d gives special attention to the races between the delivery of a signal and the end of operations with deferred replies (a read, a wait, a child that ends): every pending reply ends exactly once, either with its result or interrupted, and each order is tested. (5) Not repeated and left unknown: the delay of 4139 ms of case f2 and the wait of 206 s of case m3. No new ArcaOS session."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-347-editor-de-linea",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **Line engine.** A neutral line-editing engine in `console`, independent of the backend (VGA with PS/2, or COM1; the echo goes to the active output, D-311). Rules observed in ArcaOS: the line ends with CR LF, counted in `pcbActual`; Backspace removes a character from the screen and the line; Esc drops the line, shows `\\` and starts a new one; Ctrl+Z and Enter return 0 bytes with no error, and the next read waits for a new line (the console does not stay at end of file); Tab is returned as 0x09 and shown as spaces; a buffer shorter than the line returns what fits and the rest stays for the next read; a buffer of 0 bytes waits for a line and leaves it unconsumed (observed; `cp1.inf` `toc:1421` says it is a null operation). The common engine, the length limit of each API and the delivery rules of each API are kept apart."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-347-tope-437",
+            "path": "docs/decisiones.md",
+            "quote": "(2) **Length limit, provisional.** The limit of `DosRead` is a parameter of its own, not taken from the 255 bytes of `KbdStringIn` (`cp1.inf`, `toc:2130`), and not observed in ArcaOS. At the limit, further characters are ignored without sound; Backspace and Esc keep editing; Enter is always accepted. The line, with its CR LF, stays below `GEN_MAX_BYTES` (440), so a line never fills a transfer chunk. Documented and tested."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-347-lecturas-diferidas",
+            "path": "docs/decisiones.md",
+            "quote": "(3) **Neutrality.** `console` returns neutral statuses; it knows no ordinal, no OS/2 structure and not APIRET 95: the facade translates. (4) **Wait.** A deferred reply, along the path of `pipes`, keeping D-223: the monitor does not touch the guest during the wait, and no window is reused while an operation can reach it; a pending read is cancelled before its window is released or reused. H10d adds the interruption (D-346, 2 and 4). (5) **Fragmentation.** The monitor stops at a chunk shorter than requested (D-224, 2): a console read never waits for a second line to fill the size asked; a read of 0 bytes reaches `console`. Both tested through the generated stubs."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-347-arbitraje-y-propiedad",
+            "path": "docs/decisiones.md",
+            "quote": "(6) **Arbitration, provisional.** An active line read owns the input until it completes or is cancelled; the other reads, `KbdCharIn` included, wait in order of arrival; output is served meanwhile. Not contrasted with ArcaOS. (7) **Ownership of the line, provisional.** A finished line partly consumed stays in the session, even if the reading process ends. A line still being edited is dropped when its read is cancelled (end of the thread or of the process)."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-347-pruebas-de-linea",
+            "path": "docs/decisiones.md",
+            "quote": "(9) **Closing.** Tests: two threads reading at once; `DosRead` with `KbdCharIn`; the end of a thread while it edits a line, and of a process with a pending read; a partial read that splits CR from LF; a read of 0 bytes followed by a normal one; a read after Ctrl+Z; a write from another thread during a pending read; standard input redirected to a file or a pipe, with no console discipline; the limit of (2). In B, `H10LEE` contrasted with ArcaOS, keys injected through VNC on 127.0.0.1; the native client reads the console with `io.read` in A (QMP) and B (D-101); `H10SH` reads its commands with `DosRead`. The existing tests keep their expectations; `ci.sh --run` green. Relation with OS/2 PPC: the line engine carries the semantics of `KbdStringIn`, which exists in the 32-bit API of PPC (`os2powerpc/apibas`), consistent with the single implementation of VIO, KBD and MOU."
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-ctrl-z-intermedio",
+            "path": "docs/specs/H10.md",
+            "quote": "**Ctrl+Z after the first character [PROV]:** the bytes before Ctrl+Z are"
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-controles-sin-regla",
+            "path": "docs/specs/H10.md",
+            "quote": "**Other control characters and keys without a character [PROV]:** a"
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-348-entrega",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **Purpose and responsibilities.** Ctrl+C for the interpreter of H10e, not a general signal subsystem. The personality decides who receives a signal, when, and what it means; the neutral servers can interrupt an operation of a thread and know no signal, focus or APIRET; the monitor only takes the state of the guest, writes the frame that the personality orders and enters."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-348-foco-y-pendientes",
+            "path": "docs/decisiones.md",
+            "quote": "(2) **Target.** Thread 1 of the live process with a counter above 0 that set the focus last. With no such process, provisional: signal 3 (`XCPT_SIGNAL_KILLPROC`) to the live OS/2 processes of the session whose keyboard produced the key, never to another session nor to native processes. (3) **Held signals.** One of each type, not queued: held while a handler of that type has neither acknowledged it nor returned `XCPT_CONTINUE_EXECUTION`; keys before the delivery merge into one. A synchronous `DosExecPgm` is never interrupted."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-348-protocolo-interrupcion",
+            "path": "docs/decisiones.md",
+            "quote": "(4) **Interruption protocol.** `interrupt` (`raise`, `clear`; callers: personality) in `console`, `pipes` and `time`, with one mark per thread. `os2` first notifies the thread and then raises. A pending call is answered `INTERRUPTED` once; a request that would wait and finds the mark is answered at once; one that can finish gives its result. The mark dies inside `signal_take`, before its reply, while the thread waits in that call; when `os2` stops thread 1, before it restarts it; and in `proclife.exit`. No operation number: a thread has one IPC at a time; to be revised if it ever has two. Evidence: exhaustive model, docs/investigacion/h10/2026-12-22-h10d-modelo/, with its limits. (5) **APIRET.** 95 for the reads and writes of a pipe, `DosRead` of the console, `DosWaitChild`, `DosWaitThread` and `DosRequestMutexSem`; 322 for `DosSleep`; 95 for `KbdCharIn`, provisional. (6) **Typed text.** Keys still in the queue are kept (provisional); the line of the interrupted read is dropped; the line of a read of a process without the focus goes on; the rest of a finished line is kept."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-348-contexto-y-pruebas",
+            "path": "docs/decisiones.md",
+            "quote": "(7) **Gate.** The registers of the interrupted guest are obtained with a second exit by interrupt window, with no change in seL4. It is proved first, in B (Fusion): exact context in at least 100 000 interruptions, no instruction run except the one after `MOV SS` or `POP SS`, no side effect, and the hard positions of the spec. If it fails, the agent stops and designs no alternative; no change of the microkernel is authorized. (8) **Tests of the races.** Deterministic: every order in the host over the real cores, stop points in B, and deferred replies equal to answered plus dropped. (9) **Deviation.** `DosKillProcess` ends the process at once instead of sending signal 3 (`cp2.inf`, `toc:861`). Out of scope: Ctrl+Break, `DosSendSignalException`, Must Complete, `DosKillThread` and 16-bit handlers. (10) **Stages** d1 (gate, protocol and host model), d2 (delivery) and d3 (contrast and closing); only d1 is authorized. Relation with OS/2 PPC: not documented (no result for `XCPT_SIGNAL` nor `SignalExceptionFocus` in `os2powerpc/`)."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-348-precisiones-d1-d3",
+            "path": "docs/decisiones.md",
+            "quote": "**Precision of 23 December 2026, approved by the promoter (stage d1, point 8).** The signal core stays in d2. In d1 the host test uses a driver in `test/` that plays `os2` and thread 1, behind an interface that the signal core will implement, over the real cores of `console`, `pipes` and `time`; the life of the mark and the decision to wait live in pure cores, also in `time`. In d1, I3, I5, I6, the filter by session and the mutants of the side of `os2` are proved for the protocol, not for the product. The waits inside `os2` go to d2, which repeats the whole test with the real core. **Closing of d1, 23 December 2026, approved by the promoter.** (a) Known limit F1: data that completes a read between the stop of a thread and its drain is given to a stopped thread and lost (as D-252, 4); accepted while no API ends one thread and leaves its process running. (b) Provisional, precises (4): a line read of a marked thread, with a whole line typed but still in the keyboard queue, answers `INTERRUPTED` and keeps the keys. (c) d2 authorized. **Two types of signal at once, 23 December 2026, approved by the promoter; precises (3) and (4).** State per type: pending and held, with the order of arrival; eligible (pending and not held) is computed. A held type does not hold the other one, and the acknowledgement or the return releases only its type, checked by `os2`. `signal_take` delivers the first eligible signal in order of arrival, provisional (not documented nor observed); if another one is eligible, it clears, notifies and raises again before its reply. Different types may nest, with no guarantee of the moment. A mark always belongs to an eligible signal. Source of the hold per type: `cp2.inf`, `toc:861` (text not verified in the corpus). **Focus of a process that is ending, 23 December 2026, approved by the promoter; precises (2).** From the start of its termination a process is not a candidate; the signal goes to the previous holder in the original order of the focus, and to the session only without another holder. Observed in ArcaOS with the holder already ended (f3); provisional while its exit routines run. The target is chosen when `os2` attends the key and does not change. The protocol of termination does not change. Known limit, outside H10d: Ctrl+C does not stop an exit routine that never returns, because `DosKillProcess` has no effect on a process that is already ending. **Closing of part 1 of d2, 23 December 2026, approved by the promoter** (Spec H10, «Closing of part 1 of stage d2»). The mutant of the regained focus is accepted as equivalent. The walk does not combine focus, termination and the reads of a second process: declared limit of coverage. Before part 2: scripts in which the wait of `os2` never ends by itself, with two mutants, and a few directed tests with one fixed sequence each. `h10dn` stays out of `scripts/ci.sh` for now and runs again in A and B at the closing of d2. Part 2 authorized. **Expectations that change in d2, 23 December 2026, approved by the promoter** (Spec H10, «Expectations that change in d2»). `c1.controls` without Ctrl+C; `d10` compared with ArcaOS again, where `H10LEE.EXE` ends, with `codeTerminate` 3 by rule 7; `h8i` does not send Ctrl+C to `ECO.EXE` (D-316). `h10de` gets a case of `KbdCharIn`, 95 [PROV]. In B, P2 of the neutral servers has no forced order: known limit, covered by the host test. D-310 stays until H10d closes. **Closing of d2, 24 December 2026, approved by the promoter** (Spec H10, «Closing of stage d2»). The two addresses of DOSCALLS that moved in `B-h7b` are accepted: their cause is confirmed in the module. Known limit: a `DosWrite` blocked in a pipe is proved only in the host; d3 starts with its case in B. d3 authorized, without new ArcaOS sessions."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-310-senal-con-suscriptor",
+            "path": "docs/decisiones.md",
+            "quote": "Precisión del 24 de diciembre de 2026 (cierre de H10d; D-327, 5): la desviación termina para Ctrl+C en las sesiones OS/2, donde con `os2` suscrito a la tecla de interrupción es una señal (D-348). Sin suscriptor, `console` sigue entregando la tecla 0x03. Ctrl+Break sigue sin entregarse como señal (Spec H10, H10d, sección 8)."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-128-lectura-interrumpida-95",
+            "path": "docs/decisiones.md",
+            "quote": "Precisión del 24 de diciembre de 2026 (H10d, d3; aprobada por el promotor): `pcbActual` de `DosRead` = 0 con 95 (`ERROR_INTERRUPT`). Cuatro observaciones de ArcaOS, con la variable en `0xEEEEEEEE` antes de la llamada: b1 y m3 (`SIG2.TXT`), r2 (`SIG3.TXT`) y e.leer.foco (`SIGF.TXT`). `DosRead` deja de estar fuera, solo con ese código. En una operación por ventana, `on_error` se admite solo en la salida que lleva la cuenta; las demás siguen rechazadas. El 0 es cierto porque un trozo de continuación nunca responde `INTERRUPTED` (D-296, 2): con 95 no se copió ningún dato. Un código nuevo en una operación por ventana exige comprobar lo mismo. `DosWrite` con 95 queda fuera, sin observación."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-349-registro-rf",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **Exact context.** Point 1 asks for an exact context in every general register, ESP, EIP, CS and in EFLAGS except RF (bit 16). (2) **RF apart.** RF is checked apart in every capture, with three rules: (a) the window does not change RF: the RF of the exit with reason 7 equals the RF of the VMCS at the NOTIF that asked for it; (b) the monitor does not write RF between an exit and the next entry, unless a spec says so; (c) every VM exit for `VMCALL` or `CPUID` saves RF = 0 (Intel SDM vol. 3C, §28.3.3, printed pp. 28-24 and 28-25: an instruction that causes VM exits unconditionally saves 0; §26.1.2 lists both). The report gives the counts of captures with RF = 1 inside a `REP` string instruction and outside one. Reason: RF is not a function of the position; by §19.3.1.1 (vol. 3B, printed p. 19-9) and §28.3.3 it depends on the events since the last instruction started, some of them invisible to seL4 under nested VT-x (I-14). (3) **d2.** The state of the vCPU that the monitor keeps between exits and changes of thread keeps and restores RF as it is, without normalizing it: the path that reads it from the VMCS (`leer_estado`, `monitor/monitor.c`) and the one that writes it back (`aplicar_estado`, same file). This does not change the `CONTEXTRECORD` of OS/2: in `contexto_construir` (`monitor/contexto.c`) RF is still not taken from the record (`EFL_DEL_CONTEXTO`, `monitor/contexto.h`) and keeps the value of the current state."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-350-binario-01",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **Binary.** H10 closes with `H10SH.EXE` 0.1, SHA-256 `1d8a36c5…29817c17`, the binary that ran in ArcaOS. Three defects found by reading its code are recorded in I-15, not reproduced in ArcaOS nor in os2sel4, and not corrected in H10."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-350-imagenes-de-cierre",
+            "path": "docs/decisiones.md",
+            "quote": "(2) **Images.** `h10` (B: VGA, PS/2, `H10SH.EXE` from the startup list) and `h10t` (B: a launcher that repeats the session of R1 without keys). `h10n` is left out: H10e adds nothing to the neutral servers, and `h10bn`, `h10cn` and `h10dn` cover in A and B what H10 added, except the read of an executable through a hold, covered by the host tests and by `h10a` in B. If H10e needed a new operation in a neutral server, the work stops and this point is reviewed."
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-5-original",
+            "path": "docs/specs/H10.md",
+            "quote": "it also asked for `CHKDSK` without `/F` in ArcaOS on that image."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-350-criterio-5-ajustado",
+            "path": "docs/decisiones.md",
+            "quote": "(3) **Criterion 5 of H10 changes.** Before: the image passes the host checker and `CHKDSK` without `/F` in ArcaOS. Now: every image that H10e writes passes the host checker; the `CHKDSK` already observed, without errors on five images written by os2sel4 (H9c and H10b), stands as the evidence of ArcaOS, and no new session is made. Limit: ArcaOS has not checked a volume written by the interpreter, nor one written after `1c1554f`; the checker is of the project and can share a wrong reading of the format with `fat16.c`. The work stops, and the promoter decides about a session, if the binary or `SESION.TXT` changes, if a change alters the bytes that FAT16 writes, if the checker reports a finding that the test does not expect, or if the session shows a difference that the existing evidence does not explain."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-350-salida-del-interprete",
+            "path": "docs/decisiones.md",
+            "quote": "(4) **`EXIT`.** In `h10`, when the interpreter ends, nothing starts another one. It is a limitation of this stage, not a decision on the architecture: who starts the session and restarts its shell stays open."
+          },
+          {
+            "authority": "normative",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-d-350-ci-y-contraste",
+            "path": "docs/decisiones.md",
+            "quote": "(5) **`scripts/ci.sh`,** explicit exception: `h10t` enters in e1 and the automatic part of `h10` in e2. `h10ds` stays out; it runs at the closing of e2 and, after H10, in the cases of section 10 of H10e. (6) **Rounds.** e1 (bounds check of FAT16, missing tests, `h10t`) and e2 (`h10`, closing), with a review by the promoter between them."
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-1",
+            "path": "docs/specs/H10.md",
+            "quote": "The scripted session of D-336 (2) gives the same transcript in B and in"
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-2",
+            "path": "docs/specs/H10.md",
+            "quote": "Two different LX programs run from `E:`, receive their arguments and"
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-3",
+            "path": "docs/specs/H10.md",
+            "quote": "`SET PATH=` changes which program is found, and the child receives the"
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-4",
+            "path": "docs/specs/H10.md",
+            "quote": "A child starts in the drive and directory of its parent; a change made by"
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-6",
+            "path": "docs/specs/H10.md",
+            "quote": "A pipe connects two processes, and the reader sees the end of the data."
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-7",
+            "path": "docs/specs/H10.md",
+            "quote": "Ctrl+C interrupts the program in the foreground, and the interpreter goes"
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-8",
+            "path": "docs/specs/H10.md",
+            "quote": "The inventory of D-328 shows no import that is absent or provisional, and"
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-9",
+            "path": "docs/specs/H10.md",
+            "quote": "The native client passes in A and B (D-336, 4): `h10bn`, `h10cn` and `h10dn`"
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-10",
+            "path": "docs/specs/H10.md",
+            "quote": "An internal command in a pipe, and a creation in a full subdirectory, fail"
+          },
+          {
+            "authority": "approved_spec",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-h10-criterio-11",
+            "path": "docs/specs/H10.md",
+            "quote": "The existing images do not change in COM1, except differences approved"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-limite-arcaos-disco",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "ArcaOS has not\nchecked a volume written by the interpreter, nor one written after `1c1554f`."
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-limite-manual",
+            "path": "docs/specs/H10.md",
+            "quote": "Steps 3, 6 and 8 have no\n  capture: the promoter confirmed them."
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-revision-ci",
+            "path": "docs/specs/H10.md",
+            "quote": "Code of e2: `1777a45`, `8e6e34e`, `160f9c6` and `8fa8caf`;"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-limite-h10ds",
+            "path": "docs/specs/H10.md",
+            "quote": "Times are not compared, nor `sleeps_interrupted` in m4, f5 and r3."
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-condicion-binario",
+            "path": "docs/specs/H10.md",
+            "quote": "with the binaries that\n  ran in ArcaOS (same SHA-256)"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-limite-ci",
+            "path": "docs/specs/H10.md",
+            "quote": "Of the 122 files compared with the baseline, 116 are equal and 6\ndiffer only in known categories."
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-1",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 1 | Same session, same binary | [OBS] S1 of `h10t` against `SH.TXT` of R1, three lines that E1 and E3 cover: `docs/investigacion/h10/2026-12-25-h10e-e1/evidencia/cierre/h10t/s1-diferencias.txt` (`a7ccc38`); again in the closing of e2 (section 9). `SH.TXT`: `docs/investigacion/h10/2026-12-17-r1/arcaos/salida/` (`8e0a6cc`) | Nothing |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-2",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 2 | Two programs from `E:`, arguments, environment, handles | [OBS] S1 and S2 of e1 (`a7ccc38`); `h10a` (`docs/investigacion/h10/2026-12-18-h10a/`, `c12daee`); line 4 of `h10` (`evidencia/paso2/`) | Nothing |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-3",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 3 | `SET PATH=` | [OBS] S1 of e1 (`sh.path`, `sh.path2`, `sh.env`, `a7ccc38`); `h10b` (`67f2e89`); in `h10`, without `SET`, the `PATH` of the startup list finds `H10ADOS` and reaches the child of the pipe (lines 4 and 5) | Nothing |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-4",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 4 | Drive and directory of the parent; independence | [OBS] S1 (`sh.actual`) and S2 of e1 (`a7ccc38`); `h10b` (`67f2e89`); line 2 of `h10` (`disk=3`, `dir_c=\"\"`) | Nothing |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-5",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 5 | Redirected file after a reboot; host checker | [OBS] S3 of e1 and the host checker after both boots (`a7ccc38`); the host checker on every disk that `h10` wrote in e2 (sections 4 and 5). See the limit below | Nothing for the criterion as changed by D-350 (3) |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-6",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 6 | Pipe and end of the data | [OBS] S1 and S2 (`sh.eco`) of e1 (`a7ccc38`); line 5 of `h10`; `PIPES.EXE` in `h7`; `test/pipes` | Nothing |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-7",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 7 | Ctrl+C | [OBS] `test-h10ds`, 111 of 111 on the final code (section 7); steps 11 and 12 of the demonstration, runs 1 and 2 (section 14); R1 and the second session of ArcaOS (`docs/investigacion/h10/2026-12-24-h10d-d3/`, `eebfb7b`) | Nothing: the part on the screen was seen in the demonstration, steps 11 and 12 (section 14). Updated on 26 December 2026 |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-8",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 8 | Inventory; no path for the interpreter | [OBS] Section 8 (`evidencia/inventario/`) | Nothing |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-9",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 9 | Native client in A and B | [OBS] `test-h10bn`, `test-h10cn` and `test-h10dn` in A and B, in the closing run of e2 (section 9) | Nothing |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-10",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 10 | Explicit failures | [OBS] S2 of e1: the internal command in a pipe and the creation in a full subdirectory fail, and the host saw no change (`a7ccc38`) | Nothing |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-criterio-11",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "| 11 | COM1 of the existing images | [OBS] Comparison with the baseline (section 9) | Nothing new: the six differences are of the categories of the closings of I-8 and e1, for the review of the promoter |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-carga",
+            "path": "docs/specs/H10.md",
+            "quote": "green with `test-h10a`. The loader reads every module\nthrough `files`, the bootfs included;"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-fat",
+            "path": "docs/specs/H10.md",
+            "quote": "39 of 39 checks in os2sel4, `CHKDSK` without\nerrors and the same bytes read in ArcaOS."
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-lectura-hilo-host",
+            "path": "docs/specs/H10.md",
+            "quote": "covered only by the host tests\n  (`reads_end_of_thread_while_editing`)"
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-linea",
+            "path": "docs/specs/H10.md",
+            "quote": "`test-h10c` in B with 243 checks and\nno failure."
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-limite-p2",
+            "path": "docs/specs/H10.md",
+            "quote": "has no forced order in B; the host test\n  covers it."
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-interrupcion",
+            "path": "docs/specs/H10.md",
+            "quote": "`h10de` passes 52 of 52, and `h10dn` 13 of 13 in A and B."
+          },
+          {
+            "authority": "evidence",
+            "commit": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "id": "h10-obs-manual-exit",
+            "path": "docs/investigacion/h10/2026-12-25-h10e-e2/README.md",
+            "quote": "with no prompt (run 2, capture of the promoter and capture of\n  the script)."
+          }
+        ],
+        "entities": [
+          {
+            "citation": "h10-acta",
+            "id": "H10",
+            "schema_version": 1,
+            "status": "closed",
+            "title": "H10: intérprete de comandos",
+            "type": "spec"
+          },
+          {
+            "citation": "h10-d-336",
+            "id": "D-336",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Scope and closing criterion of H10 (Q1, Q9, Q10; applies D-101, D-318 and D-328)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-337",
+            "id": "D-337",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "The interpreter (Q2; precises D-328)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-338",
+            "id": "D-338",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Stages of H10 (Q3, Q4; confirms D-327, 3)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-339",
+            "id": "D-339",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Directories and paths (Q5; replaces D-254, 4, when H10b closes; precises D-288 and D-318)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-340",
+            "id": "D-340",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Search of programs and DLLs (Q6; precises D-149 and D-291)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-341",
+            "id": "D-341",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Console input and device names (Q7, Q8)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-343",
+            "id": "D-343",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Design of H10a: the loader as a client of `files` (Spec H10, H10a; report of R1 `docs/investigacion/h10/2026-12-17-r1/README.md`, `e792985` and `8e0a6cc`; precises D-149, D-280, D-289 and D-291)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-344",
+            "id": "D-344",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Design of H10b: directories and paths (Spec H10, H10b; report of R1, sections 6 and 7; precises D-254 (4), D-283, D-288, D-339 and D-343)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-346",
+            "id": "D-346",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Semantics of Ctrl+C for H10d (precises D-106, D-301, D-327 and D-341; evidence: the two ArcaOS sessions before H10c, docs/investigacion/h10/2026-12-21-pre-h10c-2/README.md (`326ceee`; first session `6cbb1db`))",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-347",
+            "id": "D-347",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Design of H10c: `DosRead` of the console (Spec H10, H10c; precises D-224, D-310, D-311, D-341 and D-346; evidence: R1 section 5 and the ArcaOS sessions before H10c)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-348",
+            "id": "D-348",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Design of H10d: Ctrl+C as `XCPT_SIGNAL` (Spec H10, H10d; precises D-106, D-223, D-301, D-327, D-346 and D-347; on the closing of H10d, D-310 ends, D-327, 5)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-349",
+            "id": "D-349",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "RF of EFLAGS in the gate of H10d (precises D-348",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-350",
+            "id": "D-350",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Design of H10e: interpreter and closing of H10 (Spec H10, H10e; precises D-328, D-336",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-128",
+            "id": "D-128",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Estados (concreta D-110): `idl/core/status.toml` define `OK` 0, `NO_MEMORY` 1, `INVALID_ARGUMENT` 2, `INVALID_ADDRESS` 3, `ACCESS_DENIED` 4, `NOT_FOUND` 5, `ALREADY_EXISTS` 6, `QUOTA_EXCEEDED` 7, `BUSY` 8, `INTERRUPTED` 9, `NOT_SUPPORTED` 10, `INTERNAL` 11, `INVALID_HANDLE` 12 e `IO_ERROR` 13 (agregado el 16 de octubre de 2026: falla de E/S del dispositivo, traducida por omisión a 29 `ERROR_WRITE_FAULT`; con un estado distinto de `OK` no se escriben salidas, de modo que `DosWrite` no informa escrituras parciales hasta tener evidencia de S0). Cada operación del núcleo declara los estados que puede devolver (`errors`). `api/errors.toml` define la traducción a APIRET por omisión, con fuente, y cada API puede redefinirla; `stubgen` falla si un estado alcanzable no tiene traducción. `INTERNAL` no se traduce a APIRET: el monitor lo informa con `os2proc.exception` (`kind` = 5), como D-92. Los servicios de `idl/os2/` responden APIRET. El contexto estructurado se difiere hasta que una operación lo necesite. Modifica D-54, D-56 y D-79 en los valores de error.  Precisión del 11 de noviembre de 2026 (S12 R4; cierra el pendiente de D-173): se agrega el estado 15, «método u operación inválidos» (nombre neutro que fija la implementación, por ejemplo `INVALID_REQUEST`). `files` lo devuelve en `io.seek` con `whence` 3, y el mapa lo traduce a 1 en `DosSetFilePtr` (fila «Observado en ArcaOS 5.0.8, sonda `SEEK`»). `INVALID_ARGUMENT` sigue significando la posición negativa (→ 131) y la consola sigue con `NOT_SUPPORTED` (→ 132, D-173). Motivo: no dar dos sentidos a un estado existente. Ninguna otra operación lo devuelve todavía. Precisión del 12 de noviembre de 2026 (S12 R5): una salida del mapa puede declarar `on_error = { value = v, status = [APIRET, ...] }`. Si el APIRET resultante está en la lista, el monitor escribe `v` en esa salida y no escribe ninguna otra; con otro código rige la regla general (no se escriben salidas). La lista es obligatoria y solo contiene códigos observados; `stubgen` la valida y genera el código (D-32). Aplicación: `pcbActual` de `DosWrite` = 0 con 5, y `phFile` de `DosOpen` = 0 con 5, 12 y 110 (sonda `ARCHIVOS`, 10 de noviembre de 2026; ArcaOS escribe 0 en esos casos y os2sel4 dejaba el valor anterior). `pulAction` en una falla y `DosRead` quedan fuera, sin observación. El 0 de `pcbActual` no resuelve las escrituras parciales de D-224 (3), que siguen provisionales. Motivo: reproducir lo observado sin convertir una observación parcial en una regla para todos los errores. Revisión externa del 12 de noviembre de 2026 considerada: se adoptó la lista de códigos. Precisión del 24 de diciembre de 2026 (H10d, d3; aprobada por el promotor): `pcbActual` de `DosRead` = 0 con 95 (`ERROR_INTERRUPT`). Cuatro observaciones de ArcaOS, con la variable en `0xEEEEEEEE` antes de la llamada: b1 y m3 (`SIG2.TXT`), r2 (`SIG3.TXT`) y e.leer.foco (`SIGF.TXT`). `DosRead` deja de estar fuera, solo con ese código. En una operación por ventana, `on_error` se admite solo en la salida que lleva la cuenta; las demás siguen rechazadas. El 0 es cierto porque un trozo de continuación nunca responde `INTERRUPTED` (D-296, 2): con 95 no se copió ningún dato. Un código nuevo en una operación por ventana exige comprobar lo mismo. `DosWrite` con 95 queda fuera, sin observación",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-203",
+            "id": "D-203",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Modifica D-202. `DosExecPgm` valida el EXE y todo su árbol de módulos antes de crear el hijo, y resuelve ordinales y nombres después. Antes de crear el hijo, APIRET directo con el objeto en `pObjname`: EXE inexistente → 2 con el nombre tal como se invocó; archivo que no es LX → 193 con la ruta completa (en os2sel4, `C:\\<NOMBRE>`, D-152); DLL inexistente → 2 con el nombre del módulo sin extensión. Después de crear el hijo, APIRET 0 y `RESULTCODES` según su salida: ordinal o nombre importado ausente → `TC_HARDERROR` con `codeResult` 14 (valor observado, sin significado atribuido); inicialización de DLL fallida → `TC_EXIT` con 295. `DosExecPgm` no devuelve 126 ni 127: se cierra el pendiente de la bitácora del 18 de octubre. Con un APIRET distinto de 0, os2sel4 no escribe `RESULTCODES` (desviación documentada: ArcaOS escribe valores sin fuente que varían por caso, `0xFFE0/0xFFFF` y `0/0x1518`; no se imita un comportamiento no confirmado), y la comparación dual excluye esos campos. La lista documentada de retornos (*Control Program Guide and Reference*, `cp1.inf`, «DosExecPgm Return Value») incluye 127 y 182, que ArcaOS no devuelve en estos casos, y omite 193, que sí devuelve; rige lo observado (D-178). Consecuencia para el hito 6: `os2_exec` separa la validación de módulos (antes de `proc.create`) de la resolución de símbolos (después). **Precision of 21 December 2026 (I-10), approved by the promoter; evidence: the two ArcaOS sessions before H10c, docs/investigacion/h10/2026-12-21-pre-h10c-2/README.md (`326ceee`; first session `6cbb1db`).** A file whose first two bytes are `MZ`, `LX` or `NE`, whatever fails after them, or a file of 0 or 1 byte, gives 193; any other file of at least 2 bytes gives 191. A missing relative directory gives 3, a missing drive 15, a wildcard 206 and a directory in place of the EXE 5; the name goes into `pObjname` as given, and no `.EXE` is added (a name without extension gives 2). For a DLL, `pObjname` always holds the module name; a directory in place of the DLL counts as not found (2). A device failure during a load gives 21 (`ERROR_NOT_READY`) with the path in `pObjname`, provisional: it was observed on a drive without a diskette, not on a read error in the middle of a load; inside os2sel4 it stays distinct from a lack of memory (D-343, 8), and replaces the provisional 8. `cbObjname` keeps `cbObjname` − 1 bytes and a zero (1: only the zero). **Precision of 22 December 2026 (maintenance after H10c), approved by the promoter.** The search of the EXE keeps its order (D-340, 4) and goes on after a candidate that fails. When no candidate is a file: if a candidate failed by the device, 21 with the full path of the first one that failed that way in `pObjname` (provisional, not observed); otherwise the reason of the first candidate (2, 3, 5, 15 or 206) with the name as given. Once a candidate is chosen, a failure of its load ends the call: no other candidate of `PATH` is run. 21 is given when `files.exists`, `files.hold` or `files.read` answer `IO_ERROR` or `CORRUPT` during a load, for an EXE and for a DLL; for `CORRUPT` it is provisional too. The two statuses stay distinct inside os2sel4 and in the log of COM2. For 191, 193 and 21 of an EXE, `pObjname` holds the full path. A directory in place of a DLL lets the search go on to the next entry of `LIBPATH`. Error 32 on a DLL gives the name of the module (observed, x9)",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d-334",
+            "id": "D-334",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Name rules, entries and extended attributes of H9c writing, after the ArcaOS probe of H9c R1 (Spec H9, H9c; report `docs/investigacion/h9/2026-12-13-h9c-r1/README.md`, `a3dc57b`; precises D-330, D-332 and D-333). Outcomes observed in ArcaOS (copies of the H9 template, 13 December 2026); os2sel4 decides what it does with them",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-d254-directorio-anterior",
+            "id": "D-254",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Plan de S12, archivos",
+            "type": "decision"
+          },
+          {
+            "citation": "h10-obs-criterio-1",
+            "id": "h10-obs-criterio-1",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 1",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-criterio-2",
+            "id": "h10-obs-criterio-2",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 2",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-criterio-3",
+            "id": "h10-obs-criterio-3",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 3",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-criterio-4",
+            "id": "h10-obs-criterio-4",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 4",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-criterio-5",
+            "id": "h10-obs-criterio-5",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 5",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-criterio-6",
+            "id": "h10-obs-criterio-6",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 6",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-criterio-7",
+            "id": "h10-obs-criterio-7",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 7",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-criterio-8",
+            "id": "h10-obs-criterio-8",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 8",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-criterio-9",
+            "id": "h10-obs-criterio-9",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 9",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-criterio-10",
+            "id": "h10-obs-criterio-10",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 10",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-criterio-11",
+            "id": "h10-obs-criterio-11",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Evidencia de cierre del criterio 11",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-carga",
+            "id": "h10-obs-carga",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Cierre de H10a, carga por files",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-fat",
+            "id": "h10-obs-fat",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Contraste integrado de H10b",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-linea",
+            "id": "h10-obs-linea",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "243 comprobaciones de lectura en B",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-interrupcion",
+            "id": "h10-obs-interrupcion",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Pruebas h10de y h10dn",
+            "type": "evidence"
+          },
+          {
+            "citation": "h10-obs-manual-exit",
+            "id": "h10-obs-manual-exit",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Pantalla tras EXIT en VMware Fusion",
+            "type": "evidence"
+          }
+        ],
+        "issues": [
+          {
+            "citation": "h10-limite-arcaos-disco",
+            "id": "h10-disco-contraste-pendiente",
+            "kind": "incomplete_source",
+            "reason": "El verificador de host comparte implementación de formato con el proyecto. La comprobación de ArcaOS cubre imágenes anteriores.",
+            "scopes": [
+              "criterio-5"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-350/criterio-5-ajustado@a8f3eda64a045d8c7662d2f93f7a741f666d0da9"
+            ]
+          },
+          {
+            "citation": "h10-d-350-salida-del-interprete",
+            "id": "h10-reinicio-shell",
+            "kind": "incomplete_source",
+            "reason": "Sigue pendiente quién inicia la sesión y quién vuelve a arrancar el intérprete.",
+            "scopes": [
+              "salida-del-interprete"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-350/salida-del-interprete@a8f3eda64a045d8c7662d2f93f7a741f666d0da9"
+            ]
+          },
+          {
+            "citation": "h10-h10-ctrl-z-intermedio",
+            "id": "h10-diferencia-ctrl-z",
+            "kind": "incomplete_source",
+            "reason": "Queda abierta la compatibilidad del caso Ctrl+Z después de datos en ArcaOS.",
+            "scopes": [
+              "ctrl-z-intermedio"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-347/H10/ctrl-z-intermedio@a8f3eda64a045d8c7662d2f93f7a741f666d0da9"
+            ]
+          },
+          {
+            "citation": "h10-d-350-binario-01",
+            "id": "h10-i15",
+            "kind": "implementation_difference",
+            "reason": "El cierre registra tres defectos de I-15 sin reproducción ni corrección.",
+            "scopes": [
+              "binario-01"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-350/binario-01@a8f3eda64a045d8c7662d2f93f7a741f666d0da9"
+            ]
+          },
+          {
+            "citation": "h10-lectura-hilo-host",
+            "id": "h10-cancelacion-hilo-b",
+            "kind": "incomplete_source",
+            "reason": "El fin de un solo hilo con lectura pendiente se comprobó en host. B cubrió la terminación del proceso.",
+            "scopes": [
+              "editor-de-linea"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-347/editor-de-linea@a8f3eda64a045d8c7662d2f93f7a741f666d0da9"
+            ]
+          }
+        ],
+        "provisions": [
+          {
+            "citation": "h10-d-336-contraste-dual",
+            "decision": "D-336",
+            "id": "D-336/contraste-dual@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "contraste-dual",
+            "owner": "D-336",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "contraste-dual"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-336-cliente-nativo",
+            "decision": "D-336",
+            "id": "D-336/cliente-nativo@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "cliente-nativo",
+            "owner": "D-336",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "cliente-nativo"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-336-imagenes-previas",
+            "decision": "D-336",
+            "id": "D-336/imagenes-previas@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "imagenes-previas",
+            "owner": "D-336",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "imagenes"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-336-virtualbox-previo",
+            "decision": "D-336",
+            "id": "D-336/virtualbox-previo@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "virtualbox-previo",
+            "owner": "D-336",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "plataforma"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-336-fusion",
+            "decision": "D-336",
+            "id": "D-336/fusion@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "fusion",
+            "owner": "D-336",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "plataforma"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-336-exclusiones",
+            "decision": "D-336",
+            "id": "D-336/exclusiones@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "exclusiones",
+            "owner": "D-336",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "exclusiones"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-337-aplicacion-ordinaria",
+            "decision": "D-337",
+            "id": "D-337/aplicacion-ordinaria@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "aplicacion-ordinaria",
+            "owner": "D-337",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "aplicacion-ordinaria"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-337-comandos",
+            "decision": "D-337",
+            "id": "D-337/comandos@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "comandos",
+            "owner": "D-337",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "comandos"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-337-path-del-interprete",
+            "decision": "D-337",
+            "id": "D-337/path-del-interprete@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "path-del-interprete",
+            "owner": "D-337",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "path-del-interprete"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-337-pipe-externo",
+            "decision": "D-337",
+            "id": "D-337/pipe-externo@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "pipe-externo",
+            "owner": "D-337",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "pipe-externo"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-338-rondas",
+            "decision": "D-338",
+            "id": "D-338/rondas@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "rondas",
+            "owner": "D-338",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "rondas"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-339-subdirectorios-existentes",
+            "decision": "D-339",
+            "id": "D-339/subdirectorios-existentes@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "subdirectorios-existentes",
+            "owner": "D-339",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "subdirectorios-existentes"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-339-estado-e-inicio",
+            "decision": "D-339",
+            "id": "D-339/estado-e-inicio@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "estado-e-inicio",
+            "owner": "D-339",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "directorio-actual"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d254-directorio-anterior",
+            "decision": "D-254",
+            "id": "D-254/directorio-fijo@34508215b948b0c3327ab7c70b9b01688c10a66e",
+            "key": "directorio-fijo",
+            "owner": "D-254",
+            "revision": "34508215b948b0c3327ab7c70b9b01688c10a66e",
+            "schema_version": 1,
+            "scopes": [
+              "directorio-actual"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-339-subdirectorio-lleno",
+            "decision": "D-339",
+            "id": "D-339/subdirectorio-lleno@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "subdirectorio-lleno",
+            "owner": "D-339",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "subdirectorio-lleno"
+            ],
+            "status": "provisional"
+          },
+          {
+            "citation": "h10-d-339-marca-fin",
+            "decision": "D-339",
+            "id": "D-339/marca-fin@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "marca-fin",
+            "owner": "D-339",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "marca-fin"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-340-path-y-libpath",
+            "decision": "D-340",
+            "id": "D-340/path-y-libpath@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "path-y-libpath",
+            "owner": "D-340",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "path-y-libpath"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-341-entrada-y-dispositivos",
+            "decision": "D-341",
+            "id": "D-341/entrada-y-dispositivos@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "entrada-y-dispositivos",
+            "owner": "D-341",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "entrada-y-dispositivos"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-343-lectura-neutral",
+            "decision": "D-343",
+            "id": "D-343/lectura-neutral@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "lectura-neutral",
+            "owner": "D-343",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "lectura-neutral"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-343-retencion-del-hijo",
+            "decision": "D-343",
+            "id": "D-343/retencion-del-hijo@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "retencion-del-hijo",
+            "owner": "D-343",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "retencion-del-hijo"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-343-ventana-y-reserva",
+            "decision": "D-343",
+            "id": "D-343/ventana-y-reserva@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "ventana-y-reserva",
+            "owner": "D-343",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "ventana-y-reserva"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-343-vida-retenciones",
+            "decision": "D-343",
+            "id": "D-343/vida-retenciones@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "vida-retenciones",
+            "owner": "D-343",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "vida-retenciones"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-343-medicion",
+            "decision": "D-343",
+            "id": "D-343/medicion@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "medicion",
+            "owner": "D-343",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "medicion"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-343-cobertura-cliente",
+            "decision": "D-343",
+            "id": "D-343/cobertura-cliente@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "cobertura-cliente",
+            "owner": "D-343",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "cobertura-cliente"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-344-resolucion",
+            "decision": "D-344",
+            "id": "D-344/resolucion@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "resolucion",
+            "owner": "D-344",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "resolucion"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-344-identidad-fat",
+            "decision": "D-344",
+            "id": "D-344/identidad-fat@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "identidad-fat",
+            "owner": "D-344",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "identidad-fat"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-344-enumeracion",
+            "decision": "D-344",
+            "id": "D-344/enumeracion@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "enumeracion",
+            "owner": "D-344",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "enumeracion"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-344-buscar-y-cargar",
+            "decision": "D-344",
+            "id": "D-344/buscar-y-cargar@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "buscar-y-cargar",
+            "owner": "D-344",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "buscar-y-cargar"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-344-precisiones-b",
+            "decision": "D-344",
+            "id": "D-344/precisiones-b@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "precisiones-b",
+            "owner": "D-344",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "precisiones-b"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-344-liberacion-identidades",
+            "decision": "D-344",
+            "id": "D-344/liberacion-identidades@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "liberacion-identidades",
+            "owner": "D-344",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "liberacion-identidades"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-288-mapa-por-imagen",
+            "decision": "D-288",
+            "id": "D-288/mapa-por-imagen@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "mapa-por-imagen",
+            "owner": "D-288",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "unidades-y-rutas"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-203-pobjname-en-h10",
+            "decision": "D-203",
+            "id": "D-203/pobjname-en-h10@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "pobjname-en-h10",
+            "owner": "D-203",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "pobjname-en-h10"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-334-holgura",
+            "decision": "D-334",
+            "id": "D-334/holgura@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "holgura",
+            "owner": "D-334",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "holgura"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-346-segundo-aviso",
+            "decision": "D-346",
+            "id": "D-346/segundo-aviso@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "segundo-aviso",
+            "owner": "D-346",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "segundo-aviso"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-346-lectura-interrumpida",
+            "decision": "D-346",
+            "id": "D-346/lectura-interrumpida@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "lectura-interrumpida",
+            "owner": "D-346",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "lectura-interrumpida"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-346-exec-interrumpido",
+            "decision": "D-346",
+            "id": "D-346/exec-interrumpido@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "exec-interrumpido",
+            "owner": "D-346",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "exec-interrumpido"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-346-carreras-observadas",
+            "decision": "D-346",
+            "id": "D-346/carreras-observadas@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "carreras-observadas",
+            "owner": "D-346",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "carreras-observadas"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-347-editor-de-linea",
+            "decision": "D-347",
+            "id": "D-347/editor-de-linea@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "editor-de-linea",
+            "owner": "D-347",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "editor-de-linea"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-347-tope-437",
+            "decision": "D-347",
+            "id": "D-347/tope-437@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "tope-437",
+            "owner": "D-347",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "tope-437"
+            ],
+            "status": "provisional"
+          },
+          {
+            "citation": "h10-d-347-lecturas-diferidas",
+            "decision": "D-347",
+            "id": "D-347/lecturas-diferidas@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "lecturas-diferidas",
+            "owner": "D-347",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "lecturas-diferidas"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-347-arbitraje-y-propiedad",
+            "decision": "D-347",
+            "id": "D-347/arbitraje-y-propiedad@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "arbitraje-y-propiedad",
+            "owner": "D-347",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "arbitraje-y-propiedad"
+            ],
+            "status": "provisional"
+          },
+          {
+            "citation": "h10-d-347-pruebas-de-linea",
+            "decision": "D-347",
+            "id": "D-347/pruebas-de-linea@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "pruebas-de-linea",
+            "owner": "D-347",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "pruebas-de-linea"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-ctrl-z-intermedio",
+            "decision": "D-347",
+            "id": "D-347/H10/ctrl-z-intermedio@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "ctrl-z-intermedio",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "ctrl-z-intermedio"
+            ],
+            "status": "provisional"
+          },
+          {
+            "citation": "h10-h10-controles-sin-regla",
+            "decision": "D-347",
+            "id": "D-347/H10/controles-sin-regla@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "controles-sin-regla",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "controles-sin-regla"
+            ],
+            "status": "provisional"
+          },
+          {
+            "citation": "h10-d-348-entrega",
+            "decision": "D-348",
+            "id": "D-348/entrega@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "entrega",
+            "owner": "D-348",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "entrega"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-348-foco-y-pendientes",
+            "decision": "D-348",
+            "id": "D-348/foco-y-pendientes@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "foco-y-pendientes",
+            "owner": "D-348",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "foco-y-pendientes"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-348-protocolo-interrupcion",
+            "decision": "D-348",
+            "id": "D-348/protocolo-interrupcion@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "protocolo-interrupcion",
+            "owner": "D-348",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "protocolo-interrupcion"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-348-contexto-y-pruebas",
+            "decision": "D-348",
+            "id": "D-348/contexto-y-pruebas@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "contexto-y-pruebas",
+            "owner": "D-348",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "contexto-y-pruebas"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-348-precisiones-d1-d3",
+            "decision": "D-348",
+            "id": "D-348/precisiones-d1-d3@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "precisiones-d1-d3",
+            "owner": "D-348",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "precisiones-d1-d3"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-310-senal-con-suscriptor",
+            "decision": "D-310",
+            "id": "D-310/senal-con-suscriptor@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "senal-con-suscriptor",
+            "owner": "D-310",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "ctrl-c"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-128-lectura-interrumpida-95",
+            "decision": "D-128",
+            "id": "D-128/lectura-interrumpida-95@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "lectura-interrumpida-95",
+            "owner": "D-128",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "lectura-interrumpida-95"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-349-registro-rf",
+            "decision": "D-349",
+            "id": "D-349/registro-rf@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "registro-rf",
+            "owner": "D-349",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "registro-rf"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-350-binario-01",
+            "decision": "D-350",
+            "id": "D-350/binario-01@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "binario-01",
+            "owner": "D-350",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "binario-01"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-350-imagenes-de-cierre",
+            "decision": "D-350",
+            "id": "D-350/imagenes-de-cierre@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "imagenes-de-cierre",
+            "owner": "D-350",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "imagenes"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-5-original",
+            "decision": "D-350",
+            "id": "D-350/H10/criterio-5-original@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-5-original",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-5"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-350-criterio-5-ajustado",
+            "decision": "D-350",
+            "id": "D-350/criterio-5-ajustado@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-5-ajustado",
+            "owner": "D-350",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-5"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-350-salida-del-interprete",
+            "decision": "D-350",
+            "id": "D-350/salida-del-interprete@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "salida-del-interprete",
+            "owner": "D-350",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "salida-del-interprete"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-d-350-ci-y-contraste",
+            "decision": "D-350",
+            "id": "D-350/ci-y-contraste@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "ci-y-contraste",
+            "owner": "D-350",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "ci-y-contraste"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-1",
+            "decision": "D-336",
+            "id": "D-336/H10/criterio-1@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-1",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-1"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-2",
+            "decision": "D-336",
+            "id": "D-336/H10/criterio-2@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-2",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-2"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-3",
+            "decision": "D-336",
+            "id": "D-336/H10/criterio-3@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-3",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-3"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-4",
+            "decision": "D-336",
+            "id": "D-336/H10/criterio-4@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-4",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-4"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-6",
+            "decision": "D-336",
+            "id": "D-336/H10/criterio-6@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-6",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-6"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-7",
+            "decision": "D-336",
+            "id": "D-336/H10/criterio-7@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-7",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-7"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-8",
+            "decision": "D-336",
+            "id": "D-336/H10/criterio-8@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-8",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-8"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-9",
+            "decision": "D-336",
+            "id": "D-336/H10/criterio-9@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-9",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-9"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-10",
+            "decision": "D-336",
+            "id": "D-336/H10/criterio-10@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-10",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-10"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h10-h10-criterio-11",
+            "decision": "D-336",
+            "id": "D-336/H10/criterio-11@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "key": "criterio-11",
+            "owner": "H10",
+            "revision": "a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-11"
+            ],
+            "status": "approved"
+          }
+        ],
+        "relations": [
+          {
+            "citation": "h10-d-336",
+            "id": "h10-d-336-spec",
+            "origin": "D-336",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-337",
+            "id": "h10-d-337-spec",
+            "origin": "D-337",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-338",
+            "id": "h10-d-338-spec",
+            "origin": "D-338",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-339",
+            "id": "h10-d-339-spec",
+            "origin": "D-339",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-340",
+            "id": "h10-d-340-spec",
+            "origin": "D-340",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-341",
+            "id": "h10-d-341-spec",
+            "origin": "D-341",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-343",
+            "id": "h10-d-343-spec",
+            "origin": "D-343",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-344",
+            "id": "h10-d-344-spec",
+            "origin": "D-344",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-346",
+            "id": "h10-d-346-spec",
+            "origin": "D-346",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-347",
+            "id": "h10-d-347-spec",
+            "origin": "D-347",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-348",
+            "id": "h10-d-348-spec",
+            "origin": "D-348",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-349",
+            "id": "h10-d-349-spec",
+            "origin": "D-349",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-350",
+            "id": "h10-d-350-spec",
+            "origin": "D-350",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-128",
+            "id": "h10-d-128-spec",
+            "origin": "D-128",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "related_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-203",
+            "id": "h10-d-203-spec",
+            "origin": "D-203",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "related_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-334",
+            "id": "h10-d-334-spec",
+            "origin": "D-334",
+            "provenance": "explicit",
+            "target": "H10",
+            "type": "related_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-336-fusion",
+            "extent": "partial",
+            "id": "h10-plataforma-sustituida",
+            "origin": "D-336/fusion@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "scopes": [
+              "plataforma"
+            ],
+            "target": "D-336/virtualbox-previo@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "type": "supersedes",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-339-estado-e-inicio",
+            "extent": "partial",
+            "id": "h10-directorio-fijo-sustituido",
+            "origin": "D-339/estado-e-inicio@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "scopes": [
+              "directorio-actual"
+            ],
+            "target": "D-254/directorio-fijo@34508215b948b0c3327ab7c70b9b01688c10a66e",
+            "type": "supersedes",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-288-mapa-por-imagen",
+            "extent": "partial",
+            "id": "h10-mapa-unidades-precisado",
+            "origin": "D-288/mapa-por-imagen@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "scopes": [
+              "unidades-y-rutas"
+            ],
+            "target": "D-288/unidades-y-rutas@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-310-senal-con-suscriptor",
+            "extent": "partial",
+            "id": "h10-ctrl-c-precisado",
+            "origin": "D-310/senal-con-suscriptor@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "scopes": [
+              "ctrl-c"
+            ],
+            "target": "D-310/ctrl-c@34508215b948b0c3327ab7c70b9b01688c10a66e",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-350-imagenes-de-cierre",
+            "extent": "partial",
+            "id": "h10-imagenes-sustituidas",
+            "origin": "D-350/imagenes-de-cierre@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "scopes": [
+              "imagenes"
+            ],
+            "target": "D-336/imagenes-previas@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "type": "supersedes",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-d-350-criterio-5-ajustado",
+            "extent": "partial",
+            "id": "h10-criterio-5-sustituido",
+            "origin": "D-350/criterio-5-ajustado@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "scopes": [
+              "criterio-5"
+            ],
+            "target": "D-350/H10/criterio-5-original@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "type": "supersedes",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-1",
+            "id": "h10-evidencia-criterio-1",
+            "origin": "D-336/H10/criterio-1@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-1",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-2",
+            "id": "h10-evidencia-criterio-2",
+            "origin": "D-336/H10/criterio-2@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-2",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-3",
+            "id": "h10-evidencia-criterio-3",
+            "origin": "D-336/H10/criterio-3@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-3",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-4",
+            "id": "h10-evidencia-criterio-4",
+            "origin": "D-336/H10/criterio-4@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-4",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-5",
+            "id": "h10-evidencia-criterio-5",
+            "origin": "D-350/criterio-5-ajustado@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-5",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-6",
+            "id": "h10-evidencia-criterio-6",
+            "origin": "D-336/H10/criterio-6@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-6",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-7",
+            "id": "h10-evidencia-criterio-7",
+            "origin": "D-336/H10/criterio-7@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-7",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-8",
+            "id": "h10-evidencia-criterio-8",
+            "origin": "D-336/H10/criterio-8@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-8",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-9",
+            "id": "h10-evidencia-criterio-9",
+            "origin": "D-336/H10/criterio-9@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-9",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-10",
+            "id": "h10-evidencia-criterio-10",
+            "origin": "D-336/H10/criterio-10@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-10",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-criterio-11",
+            "id": "h10-evidencia-criterio-11",
+            "origin": "D-336/H10/criterio-11@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-criterio-11",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-carga",
+            "id": "h10-evidencia-carga",
+            "origin": "D-343/lectura-neutral@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-carga",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-fat",
+            "id": "h10-evidencia-fat",
+            "origin": "D-344/identidad-fat@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-fat",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-linea",
+            "id": "h10-evidencia-linea",
+            "origin": "D-347/editor-de-linea@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-linea",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-interrupcion",
+            "id": "h10-evidencia-interrupcion",
+            "origin": "D-348/protocolo-interrupcion@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-interrupcion",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h10-obs-manual-exit",
+            "id": "h10-evidencia-manual-exit",
+            "origin": "D-350/salida-del-interprete@a8f3eda64a045d8c7662d2f93f7a741f666d0da9",
+            "provenance": "explicit",
+            "target": "h10-obs-manual-exit",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          }
+        ]
+      },
+      "requires": []
+    },
+    {
+      "audit_events": [
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-025",
+          "id": "h10-deteccion-bug-025",
+          "revision": null,
+          "source": {
+            "commit": "08ef72214dd734ec2c8b4211cf12e1b39755a9e1",
+            "path": "docs/revision-bugs/h10-2026-12-28.md",
+            "quote": "| [BUG-025](componentes/interprete-h10.md#bug-025--p2--una-redirección-de-añadido-fallida-deja-abierto-el-archivo) | P2 | `>>` deja abierto el archivo si falla el posicionamiento al final después de abrirlo. |"
+          },
+          "stage": "detection"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-026",
+          "id": "h10-deteccion-bug-026",
+          "revision": null,
+          "source": {
+            "commit": "08ef72214dd734ec2c8b4211cf12e1b39755a9e1",
+            "path": "docs/revision-bugs/h10-2026-12-28.md",
+            "quote": "| [BUG-026](componentes/interprete-h10.md#bug-026--p2--un-set-rechazado-elimina-el-valor-anterior) | P2 | Un `SET PATH` rechazado por falta de espacio borra el valor anterior. |"
+          },
+          "stage": "detection"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-027",
+          "id": "h10-deteccion-bug-027",
+          "revision": null,
+          "source": {
+            "commit": "08ef72214dd734ec2c8b4211cf12e1b39755a9e1",
+            "path": "docs/revision-bugs/h10-2026-12-28.md",
+            "quote": "| [BUG-027](componentes/validacion-h10e.md) | P3 | La demostración manual registra como completa una terminación por `kill` o una salida con código 7. |"
+          },
+          "stage": "detection"
+        }
+      ],
+      "candidates": [],
+      "changes": [],
+      "dependencies": [],
+      "evidence": [],
+      "id": "h10-auditoria",
+      "impacts": [],
+      "records": {
+        "citations": [],
+        "entities": [],
+        "issues": [],
+        "provisions": [],
+        "relations": []
+      },
+      "requires": []
+    }
+  ],
+  "version": 1
+}

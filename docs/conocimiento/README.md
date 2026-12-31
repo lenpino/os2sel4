@@ -31,3 +31,7 @@ El expediente reúne los lotes semánticos provisionales de H7 y H7b, sus fuente
 ## Hito 8
 
 El expediente de la consola interactiva reúne la vigencia de D-306 a D-317, la evidencia de A y B y las salvedades del cierre. [Conocimiento semántico de H8](T1-H8/README.md)
+
+## Hito 10
+
+El expediente provisional reúne el intérprete, la carga desde disco, los directorios, la entrada de consola y Ctrl+C, junto con la evidencia de cierre y la auditoría posterior. [Conocimiento semántico de H10](T1-H10/README.md)
